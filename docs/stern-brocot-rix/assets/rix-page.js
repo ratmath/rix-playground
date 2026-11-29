@@ -38477,7 +38477,7 @@ symbolicNamespace._proto = {=
 `
   });
 
-  // ../packages/core/src/base-system.js
+  // node_modules/@ratmath/core/src/base-system.js
   class BaseSystem {
     #base;
     #radix;
@@ -38540,6 +38540,9 @@ symbolicNamespace._proto = {=
     }
     get digitOffset() {
       return this.#digitOffset;
+    }
+    get isPositional() {
+      return true;
     }
     get supportsPositionalFractions() {
       return this.#radix === this.#base && this.#digitOffset === 0;
@@ -38721,7 +38724,7 @@ symbolicNamespace._proto = {=
       return `${this.#name} (${charPreview})`;
     }
     equals(other) {
-      if (!(other instanceof BaseSystem)) {
+      if (!(other instanceof BaseSystem) || other.isPositional !== this.isPositional) {
         return false;
       }
       if (this.#base !== other.#base || this.#radix !== other.#radix || this.#digitOffset !== other.#digitOffset) {
@@ -38882,7 +38885,90 @@ symbolicNamespace._proto = {=
   BaseSystem.BASE62 = new BaseSystem("0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ".split(""), "Base 62");
   BaseSystem.BASE64 = new BaseSystem("0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ@&".split(""), "Base 64");
   BaseSystem.BASE60 = new BaseSystem("0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWX".split(""), "Base 60 (Mesopotamia)");
-  BaseSystem.ROMAN = new BaseSystem(["I", "V", "X", "L", "C", "D", "M"], "Roman Numerals");
+  var ROMAN_VALUES = [
+    [1000n, "M"],
+    [900n, "CM"],
+    [500n, "D"],
+    [400n, "CD"],
+    [100n, "C"],
+    [90n, "XC"],
+    [50n, "L"],
+    [40n, "XL"],
+    [10n, "X"],
+    [9n, "IX"],
+    [5n, "V"],
+    [4n, "IV"],
+    [1n, "I"]
+  ];
+
+  class RomanNumerals extends BaseSystem {
+    constructor() {
+      super(["I", "V", "X", "L", "C", "D", "M"], "Roman Numerals");
+    }
+    get isPositional() {
+      return false;
+    }
+    get supportsPositionalFractions() {
+      return false;
+    }
+    toDecimal(str) {
+      if (typeof str !== "string" || str.length === 0) {
+        throw new Error("Input must be a non-empty string");
+      }
+      const negative = str.startsWith("-");
+      const body = (negative ? str.slice(1) : str).toUpperCase();
+      if (!/^[IVXLCDM]+$/.test(body))
+        throw new Error(`Invalid Roman numeral '${str}'`);
+      let value = 0n;
+      let rest = body;
+      for (const [amount, symbol] of ROMAN_VALUES) {
+        while (rest.startsWith(symbol)) {
+          value += amount;
+          rest = rest.slice(symbol.length);
+        }
+      }
+      if (rest.length || value > 3999n || this.fromDecimal(value) !== body) {
+        throw new Error(`'${str}' is not a standard Roman numeral (1 to 3999)`);
+      }
+      return negative ? -value : value;
+    }
+    fromDecimal(value) {
+      if (typeof value !== "bigint")
+        throw new Error("Value must be a BigInt");
+      if (value < 0n)
+        return `-${this.fromDecimal(-value)}`;
+      if (value === 0n)
+        throw new Error("Roman numerals have no zero");
+      if (value > 3999n)
+        throw new RangeError("Roman numerals here run from 1 to 3999");
+      let out = "";
+      for (const [amount, symbol] of ROMAN_VALUES) {
+        while (value >= amount) {
+          out += symbol;
+          value -= amount;
+        }
+      }
+      return out;
+    }
+    isValidString(str) {
+      try {
+        this.toDecimal(str);
+        return true;
+      } catch {
+        return false;
+      }
+    }
+    withCaseSensitivity() {
+      return this;
+    }
+    equals(other) {
+      return other instanceof RomanNumerals;
+    }
+    toJSON() {
+      return { $ratmath: "BaseSystem", kind: "roman", name: "Roman Numerals" };
+    }
+  }
+  BaseSystem.ROMAN = new RomanNumerals;
   BaseSystem.registerPrefix("b", BaseSystem.BINARY);
   BaseSystem.registerPrefix("t", BaseSystem.TERNARY);
   BaseSystem.registerPrefix("q", BaseSystem.QUATERNARY);
@@ -38896,7 +38982,7 @@ symbolicNamespace._proto = {=
   BaseSystem.registerPrefix("m", BaseSystem.BASE60);
   BaseSystem.registerPrefix("y", BaseSystem.BASE64);
 
-  // ../packages/core/src/rational-literal.js
+  // node_modules/@ratmath/core/src/rational-literal.js
   var DIGITS = String.raw`\d(?:_?\d)*`;
   var MAX_EXPANDED_DIGITS = 1e5;
   function inputString(input, label = "number") {
@@ -38985,11 +39071,15 @@ symbolicNamespace._proto = {=
   }
   function parseRationalParts(input) {
     let value = inputString(input, "rational");
-    if (value.startsWith("~")) {
-      value = value.slice(1);
-    }
-    const continued = value.match(new RegExp(`^([+-]?${DIGITS})\\.~(${DIGITS}(?:~${DIGITS})*)$`));
+    const explicit = value.startsWith("~");
+    const cfText = explicit ? value.slice(1) : value;
+    const continued = cfText.match(new RegExp(`^([+-]?${DIGITS})\\.~(${DIGITS}(?:~${DIGITS})*)$`));
     if (continued) {
+      const signText = continued[1][0];
+      if (!explicit && (signText === "-" || signText === "+")) {
+        const [n, d] = parseRationalParts(continued[0].slice(1));
+        return [signText === "-" ? -n : n, d];
+      }
       const first = BigInt(cleanDigits(continued[1], { signed: true }));
       const tail = continued[2].split("~").map((term) => BigInt(cleanDigits(term)));
       if (tail.length === 1 && tail[0] === 0n) {
@@ -38997,6 +39087,8 @@ symbolicNamespace._proto = {=
       }
       return continuedFractionParts([first, ...tail]);
     }
+    if (explicit)
+      throw new Error(`Invalid continued fraction: ${input}`);
     const mixed = value.match(new RegExp(`^([+-]?)(${DIGITS})\\.\\.(${DIGITS})\\/(${DIGITS})$`));
     if (mixed) {
       const sign = mixed[1] === "-" ? -1n : 1n;
@@ -39027,6 +39119,17 @@ symbolicNamespace._proto = {=
     }
     throw new Error(`Invalid rational number: ${input}`);
   }
+  function negateContinuedFraction(terms) {
+    const [a0, a1, ...rest] = terms;
+    if (a1 === undefined)
+      return [-a0];
+    if (a1 > 1n)
+      return [-a0 - 1n, 1n, a1 - 1n, ...rest];
+    if (rest.length === 0)
+      return [-a0 - 1n];
+    const [a2, ...more] = rest;
+    return [-a0 - 1n, a2 + 1n, ...more];
+  }
   function continuedFractionParts(terms) {
     for (const term of terms.slice(1)) {
       if (term <= 0n) {
@@ -39041,7 +39144,7 @@ symbolicNamespace._proto = {=
     return [p, q];
   }
 
-  // ../packages/core/src/bigint.js
+  // node_modules/@ratmath/core/src/bigint.js
   function toExactBigInt(value, label = "Value") {
     if (typeof value === "number") {
       if (!Number.isSafeInteger(value)) {
@@ -39057,8 +39160,18 @@ symbolicNamespace._proto = {=
     }
     throw new TypeError(`${label} must be an integer number, string, or bigint`);
   }
+  function plainIntegerOperand(value) {
+    if (typeof value === "bigint")
+      return value;
+    if (typeof value !== "number")
+      return;
+    if (!Number.isSafeInteger(value)) {
+      throw new RangeError(`Operand ${value} is not a safe integer, so it may already be rounded; pass a bigint or an exact Core value instead`);
+    }
+    return BigInt(value);
+  }
 
-  // ../packages/core/src/reduced-arithmetic.js
+  // node_modules/@ratmath/core/src/reduced-arithmetic.js
   function gcd(a, b) {
     if (a < 0n)
       a = -a;
@@ -39103,7 +39216,7 @@ symbolicNamespace._proto = {=
     return den < 0n ? [-n, -den] : [n, den];
   }
 
-  // ../packages/core/src/rational.js
+  // node_modules/@ratmath/core/src/rational.js
   var POWERS_OF_5 = Object.freeze({
     16: 5n ** 16n,
     8: 5n ** 8n,
@@ -39116,23 +39229,76 @@ symbolicNamespace._proto = {=
       return 0;
     return int < 0n ? (-int).toString(2).length : int.toString(2).length;
   };
-  var roundedQuotient = function(numerator, denominator, mode) {
-    const quotient = numerator / denominator;
-    const remainder = numerator % denominator;
-    if (remainder === 0n || mode === "toward-zero")
-      return quotient;
-    if (mode === "floor")
-      return numerator < 0n ? quotient - 1n : quotient;
-    if (mode === "ceil")
-      return numerator > 0n ? quotient + 1n : quotient;
-    const twiceRemainder = (remainder < 0n ? -remainder : remainder) * 2n;
-    if (twiceRemainder < denominator)
-      return quotient;
-    const direction = numerator < 0n ? -1n : 1n;
-    if (twiceRemainder > denominator || mode === "half-up") {
-      return quotient + direction;
+  var ROUNDING_MODES = Object.freeze([
+    "half-up",
+    "half-down",
+    "half-even",
+    "half-odd",
+    "half-ceil",
+    "half-floor",
+    "floor",
+    "ceil",
+    "toward-zero",
+    "away-from-zero"
+  ]);
+  var NAMED_MODES = new Set(ROUNDING_MODES);
+  var floorQuotient = (numerator, denominator) => {
+    const q = numerator / denominator;
+    return numerator % denominator !== 0n && numerator < 0n ? q - 1n : q;
+  };
+  function isRoundingMode(mode) {
+    return typeof mode === "function" || NAMED_MODES.has(mode);
+  }
+  function checkRoundingMode(mode) {
+    if (!isRoundingMode(mode)) {
+      throw new TypeError(`Unknown rounding mode ${JSON.stringify(mode)}; use one of ${ROUNDING_MODES.join(", ")} or a function`);
     }
-    return quotient % 2n === 0n ? quotient : quotient + direction;
+    return mode;
+  }
+  var roundedQuotient = function(numerator, denominator, mode, makeInfo) {
+    const f = floorQuotient(numerator, denominator);
+    const r = numerator - f * denominator;
+    if (r === 0n)
+      return f;
+    const c = f + 1n;
+    if (typeof mode === "function") {
+      const out = mode(makeInfo(numerator, denominator, f, r));
+      const big = typeof out === "bigint" ? out : typeof out === "number" && Number.isSafeInteger(out) ? BigInt(out) : typeof out?.value === "bigint" ? out.value : null;
+      if (big !== f && big !== c) {
+        throw new RangeError("A custom rounding function must return the floor or the ceiling of the value it is given");
+      }
+      return big;
+    }
+    const negative = numerator < 0n;
+    switch (mode) {
+      case "floor":
+        return f;
+      case "ceil":
+        return c;
+      case "toward-zero":
+        return negative ? c : f;
+      case "away-from-zero":
+        return negative ? f : c;
+    }
+    const twice = 2n * r;
+    if (twice < denominator)
+      return f;
+    if (twice > denominator)
+      return c;
+    switch (mode) {
+      case "half-up":
+        return negative ? f : c;
+      case "half-down":
+        return negative ? c : f;
+      case "half-even":
+        return f % 2n === 0n ? f : c;
+      case "half-odd":
+        return f % 2n === 0n ? c : f;
+      case "half-ceil":
+        return c;
+      default:
+        return f;
+    }
   };
   var continuedFractionOptions = function(options, defaultLimit) {
     if (options === undefined) {
@@ -39184,6 +39350,9 @@ symbolicNamespace._proto = {=
     return bound;
   }
   function exactParts(other) {
+    const plain = plainIntegerOperand(other);
+    if (plain !== undefined)
+      return [plain, 1n];
     if (typeof other?.value === "bigint" && other.denominator === undefined) {
       return [other.value, 1n];
     }
@@ -39265,6 +39434,9 @@ symbolicNamespace._proto = {=
       return result;
     }
     static #canonicalParts(other) {
+      const plain = plainIntegerOperand(other);
+      if (plain !== undefined)
+        return [plain, 1n];
       if (other == null || typeof other !== "object")
         return null;
       const prototype = Object.getPrototypeOf(other);
@@ -39422,6 +39594,8 @@ symbolicNamespace._proto = {=
       }
     }
     possibleRelationsTo(other) {
+      if (plainIntegerOperand(other) !== undefined)
+        other = new Rational(other);
       if (other?.isCertifiedApproximation === true)
         other = other.enclosure;
       if (other?.constructor?.name === "Integer")
@@ -39496,32 +39670,63 @@ symbolicNamespace._proto = {=
       return this.#numerator < 0n ? this.negate() : new Rational(this.#numerator, this.#denominator);
     }
     floor() {
-      return roundedQuotient(this.#numerator, this.#denominator, "floor");
+      return new Rational.#Integer(roundedQuotient(this.#numerator, this.#denominator, "floor"));
     }
     ceil() {
-      return roundedQuotient(this.#numerator, this.#denominator, "ceil");
+      return new Rational.#Integer(roundedQuotient(this.#numerator, this.#denominator, "ceil"));
     }
     trunc() {
-      return roundedQuotient(this.#numerator, this.#denominator, "toward-zero");
+      return new Rational.#Integer(roundedQuotient(this.#numerator, this.#denominator, "toward-zero"));
     }
-    round(mode = "half-even") {
-      if (!new Set(["half-even", "half-up", "toward-zero", "floor", "ceil"]).has(mode)) {
-        throw new TypeError("Unknown rounding mode");
-      }
-      return roundedQuotient(this.#numerator, this.#denominator, mode);
+    round(mode = "half-up") {
+      checkRoundingMode(mode);
+      return new Rational.#Integer(roundedQuotient(this.#numerator, this.#denominator, mode, Rational.#roundingInfo));
     }
-    roundTo(places, mode = "half-even") {
+    static #roundingInfo(numerator, denominator, f, r) {
+      const I = Rational.#Integer;
+      return Object.freeze({
+        value: new Rational(numerator, denominator),
+        floor: new I(f),
+        ceil: new I(f + 1n),
+        fraction: new Rational(r, denominator)
+      });
+    }
+    roundTo(places, mode = "half-up") {
       if (!Number.isSafeInteger(places)) {
         throw new RangeError("Decimal places must be a safe integer");
       }
-      if (!new Set(["half-even", "half-up", "toward-zero", "floor", "ceil"]).has(mode)) {
-        throw new TypeError("Unknown rounding mode");
-      }
+      checkRoundingMode(mode);
       const scale = 10n ** BigInt(Math.abs(places));
       if (places >= 0) {
-        return new Rational(roundedQuotient(this.#numerator * scale, this.#denominator, mode), scale);
+        return new Rational(roundedQuotient(this.#numerator * scale, this.#denominator, mode, Rational.#roundingInfo), scale);
       }
-      return new Rational(roundedQuotient(this.#numerator, this.#denominator * scale, mode) * scale);
+      return new Rational(roundedQuotient(this.#numerator, this.#denominator * scale, mode, Rational.#roundingInfo) * scale);
+    }
+    digitAt(k, base = 10) {
+      const b = Rational.#placeBase(base);
+      if (!Number.isSafeInteger(k))
+        throw new RangeError("Place must be a safe integer");
+      let n = this.#numerator < 0n ? -this.#numerator : this.#numerator;
+      let d = this.#denominator;
+      if (k >= 0)
+        d *= b ** BigInt(k);
+      else
+        n *= b ** BigInt(-k);
+      return Number(n / d % b);
+    }
+    placeValue(k, base = 10) {
+      const b = Rational.#placeBase(base);
+      const digit = BigInt(this.digitAt(k, base)) * (this.#numerator < 0n ? -1n : 1n);
+      return k >= 0 ? new Rational(digit * b ** BigInt(k)) : new Rational(digit, b ** BigInt(-k));
+    }
+    static #placeBase(base) {
+      if (!Number.isSafeInteger(base) || base < 2)
+        throw new RangeError("Base must be an integer of at least 2");
+      return BigInt(base);
+    }
+    static #Integer = null;
+    static _registerInteger(IntegerClass) {
+      Rational.#Integer = IntegerClass;
     }
     toJSON() {
       return {
@@ -40155,7 +40360,11 @@ symbolicNamespace._proto = {=
       if (typeof cfString !== "string") {
         throw new TypeError("Continued fraction must be a string");
       }
-      const cfMatch = cfString.match(/^(-?\d+)\.~(.*)$/);
+      if (/^[-+]\d/.test(cfString) && cfString.includes(".~")) {
+        const terms = Rational.#continuedFractionString(cfString.slice(1));
+        return cfString[0] === "-" ? negateContinuedFraction(terms) : terms;
+      }
+      const cfMatch = cfString.match(/^~?(-?\d+)\.~(.*)$/);
       if (!cfMatch) {
         throw new Error("Invalid continued fraction format");
       }
@@ -40309,7 +40518,8 @@ symbolicNamespace._proto = {=
       const intPart = cf[0];
       const cfTerms = cf.slice(1);
       const suffix = complete ? "" : "~...";
-      return `${intPart}.~${cfTerms.join("~")}${suffix}`;
+      const sign = intPart < 0n ? "~" : "";
+      return `${sign}${intPart}.~${cfTerms.join("~")}${suffix}`;
     }
     static fromContinuedFractionString(cfString) {
       return Rational.fromContinuedFraction(Rational.#continuedFractionString(cfString));
@@ -40426,7 +40636,22 @@ symbolicNamespace._proto = {=
     }
   }
 
-  // ../packages/core/src/rational-interval.js
+  // node_modules/@ratmath/core/src/rational-interval.js
+  function liftPlain(other) {
+    const value = plainIntegerOperand(other);
+    return value === undefined ? other : new Rational(value);
+  }
+  function asInterval(other) {
+    other = liftPlain(other);
+    if (other?.isCertifiedApproximation === true)
+      return other.enclosure;
+    if (typeof other?.value === "bigint" && other.denominator === undefined) {
+      other = new Rational(other.value);
+    }
+    if (other instanceof Rational)
+      return new RationalInterval(other, other);
+    return other;
+  }
   function hasTerminatingDecimal(value) {
     let denominator = value.denominator;
     while (denominator % 2n === 0n)
@@ -40556,6 +40781,7 @@ symbolicNamespace._proto = {=
       return this.#high;
     }
     add(other) {
+      other = liftPlain(other);
       if (other?.isCertifiedApproximation === true) {
         return this.add(other.enclosure);
       }
@@ -40575,6 +40801,7 @@ symbolicNamespace._proto = {=
       }
     }
     subtract(other) {
+      other = liftPlain(other);
       if (other?.isCertifiedApproximation === true) {
         return this.subtract(other.enclosure);
       }
@@ -40594,6 +40821,7 @@ symbolicNamespace._proto = {=
       }
     }
     multiply(other) {
+      other = liftPlain(other);
       if (other?.isCertifiedApproximation === true) {
         return this.multiply(other.enclosure);
       }
@@ -40625,6 +40853,7 @@ symbolicNamespace._proto = {=
       }
     }
     divide(other) {
+      other = liftPlain(other);
       if (other?.isCertifiedApproximation === true) {
         return this.divide(other.enclosure);
       }
@@ -40669,6 +40898,7 @@ symbolicNamespace._proto = {=
       }
     }
     possibleRelationsTo(other) {
+      other = liftPlain(other);
       if (other?.isCertifiedApproximation === true)
         other = other.enclosure;
       if (other?.value !== undefined && typeof other.value === "bigint") {
@@ -40764,9 +40994,11 @@ symbolicNamespace._proto = {=
       return result;
     }
     overlaps(other) {
+      other = asInterval(other);
       return !(this.#high.lessThan(other.low) || other.high.lessThan(this.#low));
     }
     contains(other) {
+      other = asInterval(other);
       return this.#low.lessThanOrEqual(other.low) && this.#high.greaterThanOrEqual(other.high);
     }
     containsValue(value) {
@@ -40778,9 +41010,11 @@ symbolicNamespace._proto = {=
       return this.#low.lessThanOrEqual(zero) && this.#high.greaterThanOrEqual(zero);
     }
     equals(other) {
+      other = asInterval(other);
       return this.#low.equals(other.low) && this.#high.equals(other.high);
     }
     intersection(other) {
+      other = asInterval(other);
       if (!this.overlaps(other)) {
         return null;
       }
@@ -40789,6 +41023,7 @@ symbolicNamespace._proto = {=
       return new RationalInterval(newLow, newHigh);
     }
     union(other) {
+      other = asInterval(other);
       const adjacentRight = this.#high.equals(other.low);
       const adjacentLeft = other.high.equals(this.#low);
       if (!this.overlaps(other) && !adjacentRight && !adjacentLeft) {
@@ -41066,7 +41301,7 @@ symbolicNamespace._proto = {=
     }
   }
 
-  // ../packages/core/src/rational-interval-set.js
+  // node_modules/@ratmath/core/src/rational-interval-set.js
   function asRational(value, name) {
     if (value === null)
       return null;
@@ -41246,6 +41481,13 @@ symbolicNamespace._proto = {=
   function asIntervalSet(value) {
     if (value instanceof RationalIntervalSet)
       return value;
+    const plain = plainIntegerOperand(value);
+    if (plain !== undefined)
+      value = new Rational(plain);
+    if (typeof value?.value === "bigint" && value.denominator === undefined)
+      value = new Rational(value.value);
+    if (value instanceof Rational)
+      value = new RationalInterval(value, value);
     return new RationalIntervalSet(value);
   }
   function formatEndpoint(value, negative) {
@@ -41379,7 +41621,7 @@ symbolicNamespace._proto = {=
     }
   }
 
-  // ../packages/core/src/range-arithmetic.js
+  // node_modules/@ratmath/core/src/range-arithmetic.js
   var ZERO = Rational.zero;
   var ONE = Rational.one;
   var RESULT_SCHEMA = "ratmath.range-operation-result@1";
@@ -41731,7 +41973,17 @@ symbolicNamespace._proto = {=
     });
   }
 
-  // ../packages/core/src/fraction.js
+  // node_modules/@ratmath/core/src/fraction.js
+  function liftOperand(other) {
+    const plain = plainIntegerOperand(other);
+    if (plain !== undefined)
+      return new Fraction(plain, 1n);
+    if (typeof other?.value === "bigint" && other.denominator === undefined) {
+      return new Fraction(other.value, 1n);
+    }
+    return other;
+  }
+
   class Fraction {
     #numerator;
     #denominator;
@@ -41780,21 +42032,25 @@ symbolicNamespace._proto = {=
       });
     }
     add(other) {
+      other = liftOperand(other);
       if (this.#denominator !== other.denominator) {
         throw new Error("Addition only supported for equal denominators");
       }
       return Fraction.#fromComponents(this.#numerator + other.numerator, this.#denominator);
     }
     subtract(other) {
+      other = liftOperand(other);
       if (this.#denominator !== other.denominator) {
         throw new Error("Subtraction only supported for equal denominators");
       }
       return Fraction.#fromComponents(this.#numerator - other.numerator, this.#denominator);
     }
     multiply(other) {
+      other = liftOperand(other);
       return Fraction.#fromComponents(this.#numerator * other.numerator, this.#denominator * other.denominator);
     }
     divide(other) {
+      other = liftOperand(other);
       if (other.numerator === 0n) {
         throw new Error("Division by zero");
       }
@@ -41909,18 +42165,23 @@ symbolicNamespace._proto = {=
       return `${this.#numerator}/${this.#denominator}`;
     }
     equals(other) {
+      other = liftOperand(other);
       return this.#numerator === other.numerator && this.#denominator === other.denominator;
     }
     lessThan(other) {
+      other = liftOperand(other);
       return Fraction.#compareValues(this, other) < 0;
     }
     lessThanOrEqual(other) {
+      other = liftOperand(other);
       return Fraction.#compareValues(this, other) <= 0;
     }
     greaterThan(other) {
+      other = liftOperand(other);
       return Fraction.#compareValues(this, other) > 0;
     }
     greaterThanOrEqual(other) {
+      other = liftOperand(other);
       return Fraction.#compareValues(this, other) >= 0;
     }
     E(exponent) {
@@ -41941,6 +42202,7 @@ symbolicNamespace._proto = {=
       };
     }
     mediant(other) {
+      other = liftOperand(other);
       if (this.isInfinite && other.isInfinite) {
         if (this.#numerator === -1n && other.numerator === 1n) {
           return new Fraction(0n, 1n);
@@ -42152,7 +42414,7 @@ symbolicNamespace._proto = {=
     }
   }
 
-  // ../packages/core/src/fraction-interval.js
+  // node_modules/@ratmath/core/src/fraction-interval.js
   class FractionInterval {
     #low;
     #high;
@@ -42175,7 +42437,14 @@ symbolicNamespace._proto = {=
       return this.#high;
     }
     mediantSplit() {
-      const mediant = Fraction.mediant(this.#low, this.#high);
+      let [a, b] = [this.#low, this.#high];
+      const sa = a.denominator < 0n ? -1 : a.denominator > 0n ? 1 : 0;
+      const sb = b.denominator < 0n ? -1 : b.denominator > 0n ? 1 : 0;
+      if (sa !== sb) {
+        const flip = (f) => f.denominator < 0n ? new Fraction(-f.numerator, -f.denominator) : f;
+        [a, b] = [flip(a), flip(b)];
+      }
+      const mediant = Fraction.mediant(a, b);
       return [
         new FractionInterval(this.#low, mediant),
         new FractionInterval(mediant, this.#high)
@@ -42242,6 +42511,10 @@ symbolicNamespace._proto = {=
       return `${this.#low.toString()}:${this.#high.toString()}`;
     }
     equals(other) {
+      if (other?.low === undefined) {
+        const point = new Fraction(1n, 1n).multiply(other);
+        return this.#low.equals(point) && this.#high.equals(point);
+      }
       return this.#low.equals(other.low) && this.#high.equals(other.high);
     }
     E(exponent) {
@@ -42254,7 +42527,11 @@ symbolicNamespace._proto = {=
     }
   }
 
-  // ../packages/core/src/integer.js
+  // node_modules/@ratmath/core/src/integer.js
+  function liftPlain2(other) {
+    const value = plainIntegerOperand(other);
+    return value === undefined ? other : new Integer(value);
+  }
   function integerDivisor(other, zeroMessage) {
     if (!(other instanceof Integer)) {
       throw new TypeError("Floor division and modulo require an Integer divisor");
@@ -42285,6 +42562,7 @@ symbolicNamespace._proto = {=
       return this.#value;
     }
     add(other) {
+      other = liftPlain2(other);
       if (other?.isCertifiedApproximation === true) {
         return other._operateExactLeft("add", this);
       }
@@ -42303,6 +42581,7 @@ symbolicNamespace._proto = {=
       }
     }
     subtract(other) {
+      other = liftPlain2(other);
       if (other?.isCertifiedApproximation === true) {
         return other._operateExactLeft("subtract", this);
       }
@@ -42321,6 +42600,7 @@ symbolicNamespace._proto = {=
       }
     }
     multiply(other) {
+      other = liftPlain2(other);
       if (other?.isCertifiedApproximation === true) {
         return other._operateExactLeft("multiply", this);
       }
@@ -42339,6 +42619,7 @@ symbolicNamespace._proto = {=
       }
     }
     divide(other) {
+      other = liftPlain2(other);
       if (other?.isCertifiedApproximation === true) {
         return other._operateExactLeft("divide", this);
       }
@@ -42364,6 +42645,7 @@ symbolicNamespace._proto = {=
       }
     }
     possibleRelationsTo(other) {
+      other = liftPlain2(other);
       const point = new Rational(this.#value, 1n);
       if (other?.isCertifiedApproximation === true)
         other = other.enclosure;
@@ -42384,17 +42666,20 @@ symbolicNamespace._proto = {=
       throw new TypeError("Possible relations require a Core numeric value");
     }
     floorDivide(other) {
+      other = liftPlain2(other);
       const divisor = integerDivisor(other, "Division by zero");
       const quotient = this.#value / divisor;
       const remainder = this.#value % divisor;
       return new Integer(remainder !== 0n && remainder < 0n !== divisor < 0n ? quotient - 1n : quotient);
     }
     floorModulo(other) {
+      other = liftPlain2(other);
       const divisor = integerDivisor(other, "Modulo by zero");
       const remainder = this.#value % divisor;
       return new Integer(remainder !== 0n && remainder < 0n !== divisor < 0n ? remainder + divisor : remainder);
     }
     divmod(other) {
+      other = liftPlain2(other);
       const divisor = integerDivisor(other, "Division by zero");
       let quotient = this.#value / divisor;
       let remainder = this.#value % divisor;
@@ -42405,6 +42690,7 @@ symbolicNamespace._proto = {=
       return [new Integer(quotient), new Integer(remainder)];
     }
     modulo(other) {
+      other = liftPlain2(other);
       if (other.value === 0n) {
         throw new Error("Modulo by zero");
       }
@@ -42432,6 +42718,7 @@ symbolicNamespace._proto = {=
       return new Integer(this.#value ** exp);
     }
     equals(other) {
+      other = liftPlain2(other);
       if (other instanceof Rational) {
         return other.denominator === 1n && this.#value === other.numerator;
       }
@@ -42442,6 +42729,7 @@ symbolicNamespace._proto = {=
       return Number.isNaN(order) ? 0 : order;
     }
     #order(other) {
+      other = liftPlain2(other);
       let left = this.#value;
       let right;
       if (other instanceof Rational) {
@@ -42496,6 +42784,7 @@ symbolicNamespace._proto = {=
       return this.#value < 0n;
     }
     gcd(other) {
+      other = liftPlain2(other);
       let a = this.#value < 0n ? -this.#value : this.#value;
       let b = other.value < 0n ? -other.value : other.value;
       while (b !== 0n) {
@@ -42506,12 +42795,47 @@ symbolicNamespace._proto = {=
       return new Integer(a);
     }
     lcm(other) {
+      other = liftPlain2(other);
       if (this.#value === 0n || other.value === 0n) {
         return new Integer(0);
       }
       const gcd = this.gcd(other);
       const product = this.multiply(other).abs();
       return product.divide(gcd);
+    }
+    round(mode = "half-up") {
+      checkRoundingMode(mode);
+      return this;
+    }
+    floor() {
+      return this;
+    }
+    ceil() {
+      return this;
+    }
+    trunc() {
+      return this;
+    }
+    digits(base = 10) {
+      if (!Number.isSafeInteger(base) || base < 2)
+        throw new RangeError("Base must be an integer of at least 2");
+      const b = BigInt(base);
+      let n = this.value < 0n ? -this.value : this.value;
+      if (n === 0n)
+        return [0];
+      const out = [];
+      while (n > 0n) {
+        out.push(Number(n % b));
+        n /= b;
+      }
+      return out.reverse();
+    }
+    digitAt(k, base = 10) {
+      return this.toRational().digitAt(k, base);
+    }
+    placeValue(k, base = 10) {
+      const v = this.toRational().placeValue(k, base);
+      return v.denominator === 1n ? new Integer(v.numerator) : v;
     }
     toString(base) {
       if (base === undefined) {
@@ -42598,8 +42922,9 @@ symbolicNamespace._proto = {=
       return { $ratmath: "Integer", value: this.#value.toString() };
     }
   }
+  Rational._registerInteger(Integer);
 
-  // ../packages/core/src/certified-approximation.js
+  // node_modules/@ratmath/core/src/certified-approximation.js
   var Relation = Object.freeze({
     LESS: 1,
     EQUAL: 2,
@@ -42654,6 +42979,9 @@ symbolicNamespace._proto = {=
     return new CertifiedApproximation(candidate, enclosure, options);
   }
   function operand(value) {
+    const plain = plainIntegerOperand(value);
+    if (plain !== undefined)
+      value = new Integer(plain);
     if (value instanceof CertifiedApproximation) {
       return { candidate: value.candidate, enclosure: value.enclosure, approximation: true };
     }
@@ -42731,6 +43059,9 @@ symbolicNamespace._proto = {=
     return typeof sourceId === "string" || typeof sourceId === "number" ? sourceId : null;
   }
   function relationEnclosure(value) {
+    const plain = plainIntegerOperand(value);
+    if (plain !== undefined)
+      value = new Integer(plain);
     if (value instanceof CertifiedApproximation)
       return value.enclosure;
     if (value instanceof RationalInterval)
@@ -43052,7 +43383,8 @@ symbolicNamespace._proto = {=
     if (extended.length <= maxTerms)
       return exactScalar(rational);
     const [first, ...tail] = coefficients;
-    const original = tail.length ? `${first}.~${tail.join("~")}?` : `${first}.~?`;
+    const sign = first < 0n ? "~" : "";
+    const original = tail.length ? `${sign}${first}.~${tail.join("~")}?` : `${sign}${first}.~?`;
     return certifiedContinuedFractionPrefix({
       coefficients,
       original,
@@ -43062,7 +43394,7 @@ symbolicNamespace._proto = {=
     });
   }
 
-  // ../packages/core/src/type-promotion.js
+  // node_modules/@ratmath/core/src/type-promotion.js
   class TypePromotion {
     constructor() {
       throw new TypeError("TypePromotion is a static utility class");
@@ -43207,7 +43539,7 @@ symbolicNamespace._proto = {=
     }
   }
 
-  // ../packages/core/src/numeral-system.js
+  // node_modules/@ratmath/core/src/numeral-system.js
   var NUMERAL_SYSTEM_SCHEMA = "ratmath.numeral-system@1";
   var NUMERAL_LIMITS = Object.freeze({ tokens: 256, tokenLength: 32, sourceLength: 65536, digits: 4096, bits: 16384 });
   var reserved = /[\s+\-*/^!()[\]:.#~_`?\\]/u;
@@ -43328,7 +43660,10 @@ symbolicNamespace._proto = {=
         fail("invalid radix shift");
       source = shifts[0];
       let result;
-      if (source.includes(".~")) {
+      if (source.includes(".~") && source.startsWith("-")) {
+        result = this.parse(source.slice(1) + (shifts.length === 2 ? `_^${shifts[1]}` : "")).negate();
+        return exact(result);
+      } else if (source.includes(".~")) {
         const parts = source.replace(/^~/, "").replace(".~", "~").split("~");
         if (parts.length < 2 || parts.length > 256)
           fail("continued-fraction term budget exceeded");
@@ -43520,7 +43855,7 @@ symbolicNamespace._proto = {=
     }
   }
 
-  // ../packages/core/src/number-parser.js
+  // node_modules/@ratmath/core/src/number-parser.js
   function parseDecimalValue(input) {
     const [numerator, denominator] = parseDecimalParts(input);
     return new Rational(numerator, denominator);
@@ -43631,12 +43966,16 @@ symbolicNamespace._proto = {=
       });
     }
     const explicitCf = value.startsWith("~");
+    if (!explicitCf && /^[-+]\d(?:_?\d)*\.~/.test(value)) {
+      const positive = parseApproximation(value.slice(1));
+      return value[0] === "-" ? positive.negate() : positive;
+    }
     const cfValue = explicitCf ? value.slice(1) : value;
-    const cf = cfValue.match(new RegExp(`^([+-]?${DIGITS})\\.~(${DIGITS}(?:~${DIGITS})*)\\?(${DIGITS}(?:~${DIGITS})*)?$`));
+    const cf = cfValue.match(new RegExp(`^([+-]?${DIGITS})\\.~((?:${DIGITS}(?:~${DIGITS})*)?)\\?(${DIGITS}(?:~${DIGITS})*)?$`));
     if (cf) {
       const certified = [
         BigInt(cleanDigits(cf[1], { signed: true })),
-        ...cf[2].split("~").map((term) => BigInt(cleanDigits(term)))
+        ...cf[2] ? cf[2].split("~").map((term) => BigInt(cleanDigits(term))) : []
       ];
       const provisional = cf[3] ? cf[3].split("~").map((term) => BigInt(cleanDigits(term))) : [];
       return certifiedContinuedFractionPrefix({
@@ -46134,7 +46473,7 @@ symbolicNamespace._proto = {=
         pos: [position, position, position + match[0].length]
       };
     }
-    match = remaining.match(/^-?(?:0z\[\d+\]|0[a-zA-Z])[0-9a-zA-Z]+(?:\.[0-9a-zA-Z]*)?#[0-9a-zA-Z]+/);
+    match = remaining.match(/^-?(?:0z\[\d+\]|0[a-zA-Z])[0-9a-zA-Z]+(?:\.[0-9a-zA-Z]*)?#[0-9a-zA-Z]+(?:_\^[+-]?[0-9a-zA-Z]+)?/);
     if (match) {
       return {
         type: "Number",
@@ -46170,7 +46509,7 @@ symbolicNamespace._proto = {=
         pos: [position, position, position + match[0].length]
       };
     }
-    match = remaining.match(/^-?(?:0z\[\d+\]|0[a-zA-Z])[0-9a-zA-Z]*\.[0-9a-zA-Z]*/);
+    match = remaining.match(/^-?(?:0z\[\d+\]|0[a-zA-Z])[0-9a-zA-Z]*\.[0-9a-zA-Z]*(?:_\^[+-]?[0-9a-zA-Z]+)?/);
     if (match) {
       return {
         type: "Number",
@@ -46179,7 +46518,7 @@ symbolicNamespace._proto = {=
         pos: [position, position, position + match[0].length]
       };
     }
-    match = remaining.match(/^-?(?:0z\[\d+\]|0[a-zA-Z])[0-9a-zA-Z]*/);
+    match = remaining.match(/^-?(?:0z\[\d+\]|0[a-zA-Z])[0-9a-zA-Z]*(?:_\^[+-]?[0-9a-zA-Z]+)?/);
     if (match) {
       return {
         type: "Number",
@@ -46641,6 +46980,20 @@ symbolicNamespace._proto = {=
           return specHeader;
         }
       }
+      if (sigil === "?" && after === ":") {
+        const afterColon = input[position + 3];
+        if (!isWhitespace(afterColon) && afterColon !== "/") {
+          const { line, col } = posToLineCol(input, position);
+          throw new Error(`Piecewise opener '{?:' must be followed by a space and a /variables; integers/ header at line ${line}:${col}`);
+        }
+        return {
+          type: "Symbol",
+          original: "{?:",
+          value: "{?:",
+          containerName: null,
+          pos: [position, position, position + 3]
+        };
+      }
       if (isWhitespace(after) || after === "/") {
         return {
           type: "Symbol",
@@ -46861,6 +47214,16 @@ symbolicNamespace._proto = {=
       pos: [position, position, end]
     };
   }
+  function matchChainLink(remaining) {
+    const after = remaining[2];
+    if (remaining.startsWith(":!") && after !== "=")
+      return ":!";
+    if (remaining.startsWith("_:") && (after === undefined || !/[=:<>~+\/%]/.test(after)))
+      return "_:";
+    if (remaining.startsWith(":_") && (after === undefined || !identifierPart.test(codePointAt(remaining, 2))) && after !== ">" && after !== "^")
+      return ":_";
+    return null;
+  }
   function tryMatchSymbol(input, position) {
     const remaining = input.slice(position);
     if (/^\/(?:==|:=|~=|::=|~~=)\s*\/(?=[\s}])/.test(remaining)) {
@@ -46869,6 +47232,15 @@ symbolicNamespace._proto = {=
         original: "/",
         value: "/",
         pos: [position, position, position + 1]
+      };
+    }
+    const chainLink = matchChainLink(remaining);
+    if (chainLink) {
+      return {
+        type: "Symbol",
+        original: chainLink,
+        value: chainLink,
+        pos: [position, position, position + chainLink.length]
       };
     }
     for (const symbol of symbols) {
@@ -58167,6 +58539,7 @@ format:
     "}": { precedence: 0, type: "grouping" },
     "{=": { precedence: 0, type: "brace_sigil" },
     "{?": { precedence: 0, type: "brace_sigil" },
+    "{?:": { precedence: 0, type: "brace_sigil" },
     "{;": { precedence: 0, type: "brace_sigil" },
     "{|": { precedence: 0, type: "brace_sigil" },
     "{:": { precedence: 0, type: "brace_sigil" },
@@ -58191,6 +58564,23 @@ format:
     "|": { precedence: 0, type: "separator" },
     "|}": { precedence: 0, type: "separator" }
   };
+  function semanticChainFromIntervalDivision(node) {
+    if (node?.type !== "IntervalDivision")
+      return null;
+    const head = node.interval?.type === "String" && node.interval.kind === "colon" ? [{ name: node.interval.value, exclude: false }] : semanticChainFromIntervalDivision(node.interval);
+    if (!head)
+      return null;
+    let link = node.count;
+    let exclude = false;
+    if (link?.type === "UnaryOperation" && link.operator === "!") {
+      exclude = true;
+      link = link.operand;
+    }
+    if (link?.type !== "SystemIdentifier" && link?.type !== "UserIdentifier")
+      return null;
+    const name = String(link.original ?? link.name).trim();
+    return [...head, { name, exclude }];
+  }
 
   class RixParseError extends Error {
     constructor(message, options = {}) {
@@ -58212,7 +58602,7 @@ format:
   function scanIntervalRun(tokens, start, splitOperators = new Set) {
     const isOpen = (value) => typeof value === "string" && (value === "(" || value === "[" || value === "~[" || value === "~{" || value.startsWith("{"));
     const isClose = (value) => typeof value === "string" && (value === ")" || value === "]" || value.endsWith("}") && !value.startsWith("{"));
-    const endsOperand = (token) => token.type === "Number" || token.type === "ActiveBaseNumber" || token.type === "Identifier" || token.type === "OuterIdentifier" || token.type === "PlaceHolder" || token.type === "String" || isClose(token.value);
+    const endsOperand = (token) => token.type === "Number" || token.type === "ActiveBaseNumber" || token.unbounded === true || token.type === "Identifier" || token.type === "OuterIdentifier" || token.type === "PlaceHolder" || token.type === "String" || isClose(token.value);
     const top = [];
     let index = start;
     while (index < tokens.length) {
@@ -58277,13 +58667,50 @@ format:
     }
     return { end, stop: index, members: new Set(top.filter((at) => at < end)), tokens: top };
   }
+  function expandChainLinks(tokens) {
+    if (!tokens.some((token) => token.type === "Symbol" && (token.value === ":!" || token.value === "_:" || token.value === ":_"))) {
+      return tokens;
+    }
+    const out = [];
+    for (const token of tokens) {
+      if (token.type !== "Symbol" || !(token.value === ":!" || token.value === "_:" || token.value === ":_")) {
+        out.push(token);
+        continue;
+      }
+      const [start, at] = token.pos;
+      const lead = token.original.slice(0, token.original.length - 2);
+      const colon = (from, strict) => ({
+        type: "Symbol",
+        value: ":",
+        original: from === start ? `${lead}${strict ? ":!" : ":"}` : ":",
+        pos: [from, from === start ? at : from, (from === start ? at : from) + (strict ? 2 : 1)],
+        ...strict ? { strict: true } : {},
+        link: token.value
+      });
+      const blank = (from) => ({
+        type: "Symbol",
+        value: "_",
+        original: from === start ? `${lead}_` : "_",
+        pos: [from, from === start ? at : from, (from === start ? at : from) + 1],
+        unbounded: true,
+        link: token.value
+      });
+      if (token.value === ":!")
+        out.push(colon(start, true));
+      else if (token.value === "_:")
+        out.push(blank(start), colon(at + 1, false));
+      else
+        out.push(colon(start, false), blank(at + 1));
+    }
+    return out;
+  }
 
   class Parser {
     constructor(tokens, systemLookup, source = "", customOperators = new Map, limits = sourceLimits()) {
       this.limits = limits;
       this.expressionDepth = 0;
       this.nodeCount = 0;
-      this.tokens = tokens.map((token) => token.type === "String" && token.kind !== "comment" ? { ...token, text: token.value, value: STRING_TOKEN_VALUE } : token);
+      this.tokens = expandChainLinks(tokens).map((token) => token.type === "String" && token.kind !== "comment" ? { ...token, text: token.value, value: STRING_TOKEN_VALUE } : token);
       this.systemLookup = systemLookup || (() => ({ type: "identifier" }));
       this.source = source;
       this.customOperators = customOperators;
@@ -58647,7 +59074,7 @@ format:
             return this.parseMathematicalContext();
           } else if (token.value === ":::") {
             return this.parseSymbolicVariable(false);
-          } else if (token.value === "{=" || token.value === "{?" || token.value === "{;" || token.value === "{|" || token.value === "{:" || token.value === "{@" || token.value === "{#" || token.value === "{.." || token.value === "{>" || token.value === "{~" || token.value === "{^" || token.value === "{$" || token.value === "{$$") {
+          } else if (token.value === "{=" || token.value === "{?" || token.value === "{?:" || token.value === "{;" || token.value === "{|" || token.value === "{:" || token.value === "{@" || token.value === "{#" || token.value === "{.." || token.value === "{>" || token.value === "{~" || token.value === "{^" || token.value === "{$" || token.value === "{$$") {
             if (token.value === "{#") {
               return this.parseSystemSpecLiteral();
             }
@@ -58689,7 +59116,7 @@ format:
               });
             }
             const nextVal = this.current.value;
-            if (nextVal === "{" || nextVal === "{;" || nextVal === "{?" || nextVal === "{=" || nextVal === "{|" || nextVal === "{:" || nextVal === "{@" || nextVal === "{#" || nextVal === "{$" || nextVal === "{$$" || nextVal === "{.." || nextVal === "{^" || nextVal === "{>") {
+            if (nextVal === "{" || nextVal === "{;" || nextVal === "{?" || nextVal === "{?:" || nextVal === "{=" || nextVal === "{|" || nextVal === "{:" || nextVal === "{@" || nextVal === "{#" || nextVal === "{$" || nextVal === "{$$" || nextVal === "{.." || nextVal === "{^" || nextVal === "{>") {
               let inner;
               if (nextVal === "{") {
                 inner = this.parseBraceContainer();
@@ -58807,7 +59234,8 @@ format:
             this.advance();
             return this.createNode("NULL", {
               original: token.original,
-              pos: token.pos
+              pos: token.pos,
+              ...token.unbounded ? { unbounded: true } : {}
             });
           } else if (token.value === "$$") {
             this.advance();
@@ -59370,6 +59798,16 @@ format:
             original: left.original + operator.original + right.original
           });
         }
+        const semanticChain = semanticChainFromIntervalDivision(right);
+        if (semanticChain) {
+          return this.createNode("SemanticHas", {
+            expression: left,
+            name: semanticChain[0].name,
+            chain: semanticChain,
+            pos: left.pos,
+            original: left.original + operator.original + right.original
+          });
+        }
         return this.createNode("BinaryOperation", {
           operator: operator.value,
           left,
@@ -59418,7 +59856,8 @@ format:
           left: assignmentLeft,
           right,
           pos: left.pos,
-          original: left.original + operator.original
+          original: left.original + operator.original,
+          ...operator.strict ? { strict: true } : {}
         });
       }
     }
@@ -60590,6 +61029,91 @@ format:
         original: this.source ? this.source.slice(startToken.pos[0], end) : startToken.original
       });
     }
+    parsePiecewiseHeader() {
+      if (this.current.value !== "/") {
+        this.error("A piecewise literal needs a /variables; integers/ header, as in {?: /x; n/ n:x:!n+1 ? x - n }");
+      }
+      const startToken = this.current;
+      this.advance();
+      const readName = (what) => {
+        const token = this.current;
+        if (token.type !== "Identifier")
+          this.error(`Expected ${what} name in piecewise header`);
+        const name = token.original.trim();
+        const pattern = what === "type" ? /^[A-Za-z][A-Za-z0-9_]*$/ : /^[a-z][A-Za-z0-9_]*$/;
+        if (!pattern.test(name))
+          this.error(`Piecewise ${what} names must start with a ${what === "type" ? "letter" : "lowercase letter"} and contain only letters, digits, or underscores`);
+        this.advance();
+        return name;
+      };
+      const variables = [readName("variable")];
+      while (this.current.value === ",") {
+        this.advance();
+        variables.push(readName("variable"));
+      }
+      const integers = [];
+      if (this.current.value === ";") {
+        this.advance();
+        do {
+          if (this.current.value === ",")
+            this.advance();
+          const name = readName("integer");
+          const types = [];
+          while (this.current.value === "::") {
+            this.advance();
+            let exclude = false;
+            if (this.current.value === "!") {
+              exclude = true;
+              this.advance();
+            }
+            types.push({ name: readName("type"), exclude });
+          }
+          let neighbor = null;
+          if ([">", ">=", "<", "<="].includes(this.current.value)) {
+            const relation = this.current.value;
+            this.advance();
+            neighbor = { relation, of: readName("integer") };
+          }
+          integers.push({ name, types, ...neighbor ? { neighbor } : {} });
+        } while (this.current.value === ",");
+      }
+      let name = null;
+      const traits = [];
+      while (this.current.value !== "/" && this.current.type !== "End") {
+        if (this.current.type === "ActiveBaseNumber" && /^#[A-Za-z][A-Za-z0-9_]*$/.test(this.current.original.trim())) {
+          if (name !== null)
+            this.error("Header may only specify one name");
+          name = this.current.original.trim().slice(1);
+          this.advance();
+          continue;
+        }
+        if (this.current.value === "#") {
+          this.advance();
+          if (name !== null)
+            this.error("Header may only specify one name");
+          name = this.parseHeaderDirectiveName();
+          continue;
+        }
+        if (this.current.value === ":") {
+          this.advance();
+          traits.push(this.parseHeaderDirectiveName());
+          continue;
+        }
+        this.error(`Invalid directive ${JSON.stringify(this.current.value)} in piecewise header; expected '; integers', '#name', or ':trait'`);
+      }
+      if (this.current.value !== "/")
+        this.error("Unterminated piecewise /.../ header");
+      const end = this.current.pos[2];
+      this.advance();
+      return this.createNode("PiecewiseHeader", {
+        variables,
+        integers,
+        name,
+        traits,
+        pos: [startToken.pos[0], startToken.pos[1], end],
+        original: this.source ? this.source.slice(startToken.pos[0], end) : startToken.original
+      });
+    }
     parseValueOutfit() {
       const startToken = this.current;
       this.advance();
@@ -60618,6 +61142,7 @@ format:
         "{..": "ArrayContainer",
         "{=": "MapContainer",
         "{?": "CaseContainer",
+        "{?:": "PiecewiseContainer",
         "{;": "BlockContainer",
         "{|": "SetContainer",
         "{:": "TupleContainer",
@@ -60629,7 +61154,7 @@ format:
         "{~": "HaloContainer"
       };
       const nodeType = sigilTypeMap[effectiveSigil];
-      const temporalSigils = new Set(["{?", "{;", "{@", "{$", "{$$"]);
+      const temporalSigils = new Set(["{?", "{?:", "{;", "{@", "{$", "{$$"]);
       const isTemporal = temporalSigils.has(effectiveSigil);
       const closerMap = {
         "{|": ["|}", "}"]
@@ -60654,7 +61179,7 @@ format:
       const pushHoleSlot = () => {
         elements.push(this.createNode("Hole", { original: "" }));
       };
-      const header = effectiveSigil === "{=" || effectiveSigil === "{|" || effectiveSigil === "{:" || effectiveSigil === "{.." ? this.parseSemanticHeader() : null;
+      const header = effectiveSigil === "{?:" ? this.parsePiecewiseHeader() : effectiveSigil === "{=" || effectiveSigil === "{|" || effectiveSigil === "{:" || effectiveSigil === "{.." ? this.parseSemanticHeader() : null;
       const imports = (effectiveSigil === "{;" || effectiveSigil === "{@" || effectiveSigil === "{$" || effectiveSigil === "{$$") && this.startsImportHeader() ? this.parseImportHeader() : [];
       const elements = [];
       const parseElement = effectiveSigil === "{=" ? () => this.parseMapConstructorEntry() : effectiveSigil === "{|" || effectiveSigil === "{:" || effectiveSigil === "{.." ? () => this.parseCapturedConstructorElement() : isTemporal ? () => this.parseCommaSequenceExpression(0) : () => this.parseExpression(0);
@@ -60713,7 +61238,9 @@ format:
       if (!isCloser(this.current.value)) {
         this.error(`Expected closing ${primaryCloser} for ${nodeType}`);
       }
+      const closerToken = this.current;
       this.advance();
+      const sourceText = effectiveSigil === "{?:" && this.source ? this.source.slice(startToken.pos[1], closerToken.pos[2]) : null;
       if (effectiveSigil === "{~" && (elements.length < 2 || elements.length > 3)) {
         this.error("Halo neighborhood requires target, positive epsilon, and optional limits map");
       }
@@ -60726,6 +61253,7 @@ format:
         ...effectiveSigil === "{$" && options.asyncLimit !== undefined ? { concurrencyLimit: options.asyncLimit } : {},
         ...effectiveSigil === "{$" && options.asyncTimeout !== undefined ? { timeoutSeconds: options.asyncTimeout } : {},
         ...header ? { header } : {},
+        ...sourceText ? { sourceText } : {},
         ...imports.length > 0 ? { imports } : {},
         elements,
         pos: startToken.pos,
@@ -62466,12 +62994,978 @@ ${indentStr})`;
     return `{${entries.join(", ")}}`;
   }
 
+  // node_modules/@ratmath/core/src/time.js
+  var NOT_A_DATE_LIBRARY = "Classroom helpers only: no time zones, daylight saving, leap seconds or historical calendars. " + "For real dates and times use Temporal (or @js-temporal/polyfill), Luxon or date-fns.";
+  var quantityFactory = null;
+  function _registerQuantityFactory(Q) {
+    quantityFactory = Q;
+  }
+
+  // node_modules/@ratmath/core/src/units.js
+  var BASE_DIMENSIONS = Object.freeze([
+    "Mass",
+    "Length",
+    "Time",
+    "Current",
+    "Temperature",
+    "Amount",
+    "Luminosity",
+    "Angle",
+    "Information",
+    "Money"
+  ]);
+  var BASE_SYMBOLS = Object.freeze({
+    Mass: "kg",
+    Length: "m",
+    Time: "s",
+    Current: "A",
+    Temperature: "K",
+    Amount: "mol",
+    Luminosity: "cd",
+    Angle: "rad",
+    Information: "bit",
+    Money: "USD"
+  });
+  var ZERO2 = new Integer(0n);
+  var ONE2 = new Integer(1n);
+  function exactRational2(value, label = "value") {
+    if (value instanceof Integer || value instanceof Rational)
+      return normalize2(value);
+    if (typeof value === "bigint")
+      return new Integer(value);
+    if (typeof value === "number" && Number.isSafeInteger(value))
+      return new Integer(BigInt(value));
+    if (typeof value === "string") {
+      const parsed = parseScalarText(value);
+      if (parsed instanceof Integer || parsed instanceof Rational)
+        return normalize2(parsed);
+    }
+    throw new TypeError(`${label} must be an exact rational`);
+  }
+  function normalize2(value) {
+    return value instanceof Rational && value.denominator === 1n ? new Integer(value.numerator) : value;
+  }
+  var DECIMAL_E = /^([-+]?)(\d*)(?:\.(\d*))?[eE]([-+]?\d+)$/;
+  function parseScalarText(text) {
+    const source = String(text).trim();
+    const match = DECIMAL_E.exec(source);
+    if (match && (match[2] || match[3])) {
+      const [, sign, whole, part = "", exponent] = match;
+      let numerator = BigInt((whole || "0") + part);
+      if (sign === "-")
+        numerator = -numerator;
+      const shift = BigInt(exponent) - BigInt(part.length);
+      return normalize2(shift >= 0n ? new Integer(numerator * 10n ** shift) : new Rational(numerator, 10n ** -shift));
+    }
+    return parseNumber(source);
+  }
+  function isCoreScalar(value) {
+    return value instanceof Integer || value instanceof Rational || value instanceof RationalInterval || value instanceof CertifiedApproximation;
+  }
+  var PI_LOW = new Rational("3.14159265358979323846264338327950288");
+  var PI_HIGH = new Rational("3.14159265358979323846264338327950289");
+  var PI_ENCLOSURE = new RationalInterval(PI_LOW, PI_HIGH);
+  var piPowers = new Map;
+  var coreScalars = Object.freeze({
+    isScalar: isCoreScalar,
+    from(value) {
+      if (isCoreScalar(value))
+        return value;
+      if (typeof value === "bigint")
+        return new Integer(value);
+      if (typeof value === "number" && Number.isSafeInteger(value))
+        return new Integer(BigInt(value));
+      if (typeof value === "string")
+        return parseScalarText(value);
+      if (typeof value === "number") {
+        throw new TypeError(`Cannot use inexact number ${value} as a magnitude; pass a string such as "${value}"`);
+      }
+      throw new TypeError(`Cannot use ${value === null ? "null" : typeof value} as a magnitude`);
+    },
+    add: (a, b) => TypePromotion.add(a, b),
+    subtract: (a, b) => TypePromotion.subtract(a, b),
+    multiply: (a, b) => TypePromotion.multiply(a, b),
+    divide: (a, b) => TypePromotion.divide(a, b),
+    negate: (a) => typeof a.negate === "function" ? a.negate() : TypePromotion.negate(a),
+    pow: (a, n) => a.pow(n),
+    relation: (a, b) => possibleRelations(a, b),
+    pi(k) {
+      if (!piPowers.has(k))
+        piPowers.set(k, PI_ENCLOSURE.pow(k));
+      return piPowers.get(k);
+    }
+  });
+  function makeDimensions(entries) {
+    const out = {};
+    for (const name of BASE_DIMENSIONS) {
+      const exponent = entries[name];
+      if (exponent)
+        out[name] = exponent;
+    }
+    for (const [name, exponent] of Object.entries(entries)) {
+      if (!(name in out) && exponent)
+        out[name] = exponent;
+    }
+    return Object.freeze(out);
+  }
+  function combineDimensions(a, b, sign) {
+    const out = { ...a };
+    for (const [name, exponent] of Object.entries(b))
+      out[name] = (out[name] || 0) + sign * exponent;
+    return makeDimensions(out);
+  }
+  function scaleDimensions(a, n) {
+    return makeDimensions(Object.fromEntries(Object.entries(a).map(([k, e]) => [k, e * n])));
+  }
+  function dimensionsEqual(a, b) {
+    const ka = Object.keys(a);
+    return ka.length === Object.keys(b).length && ka.every((k) => a[k] === b[k]);
+  }
+  function formatDimensions(dimensions) {
+    const parts = Object.entries(dimensions).map(([k, e]) => e === 1 ? k : `${k}^${e}`);
+    return parts.length ? parts.join("*") : "Dimensionless";
+  }
+  function checkInteger(n, label = "exponent") {
+    if (typeof n === "bigint")
+      n = Number(n);
+    if (n instanceof Integer)
+      n = Number(n.value);
+    if (!Number.isSafeInteger(n))
+      throw new TypeError(`Unit ${label} must be an integer`);
+    return n;
+  }
+  var SUPERSCRIPT = { "-": "⁻", 0: "⁰", 1: "¹", 2: "²", 3: "³", 4: "⁴", 5: "⁵", 6: "⁶", 7: "⁷", 8: "⁸", 9: "⁹" };
+
+  class Unit {
+    constructor(name, options = {}) {
+      if (typeof name !== "string" || !name)
+        throw new TypeError("A unit needs a name");
+      this.name = name;
+      this.dimensions = makeDimensions(options.dimensions || {});
+      this.scale = exactRational2(options.scale ?? ONE2, "Unit scale");
+      if (signOf(this.scale) <= 0) {
+        throw new RangeError("Unit scale must be positive");
+      }
+      this.piPower = checkInteger(options.piPower ?? 0, "pi power");
+      this.kind = options.kind || "linear";
+      if (!["linear", "affine", "difference"].includes(this.kind))
+        throw new TypeError(`Unknown unit kind '${this.kind}'`);
+      this.offset = exactRational2(options.offset ?? ZERO2, "Unit offset");
+      if (this.kind !== "affine" && !isZero2(this.offset))
+        throw new TypeError("Only an affine unit has an offset");
+      if (this.kind === "affine" && this.piPower !== 0)
+        throw new TypeError("An affine unit cannot carry pi");
+      this.differenceUnit = options.differenceUnit || null;
+      this.group = options.group || null;
+      this.prefixes = options.prefixes || null;
+      if (this.prefixes !== null && this.prefixes !== "SI" && this.prefixes !== "SI+binary") {
+        throw new TypeError(`Unit prefixes must be "SI" or "SI+binary"`);
+      }
+      this.factors = Object.freeze(options.factors || [[this, 1]]);
+      Object.freeze(this);
+    }
+    get isNamed() {
+      return this.factors.length === 1 && this.factors[0][0] === this && this.factors[0][1] === 1;
+    }
+    get isDimensionless() {
+      return Object.keys(this.dimensions).length === 0;
+    }
+    multiply(other) {
+      return compound(this, other, 1);
+    }
+    divide(other) {
+      return compound(this, other, -1);
+    }
+    inverse() {
+      return compound(null, this, -1);
+    }
+    pow(exponent) {
+      const n = checkInteger(exponent);
+      requireLinear(this);
+      if (n === 1)
+        return this;
+      return buildCompound(this.factors.map(([u, e]) => [u, e * n]), scaleDimensions(this.dimensions, n), normalize2(this.scale.pow(n)), this.piPower * n);
+    }
+    isCompatible(other) {
+      return dimensionsEqual(this.dimensions, other.dimensions);
+    }
+    equals(other) {
+      return other instanceof Unit && this.isCompatible(other) && this.kind === other.kind && this.piPower === other.piPower && this.scale.equals(other.scale) && this.offset.equals(other.offset);
+    }
+    toString({ style = "ascii" } = {}) {
+      if (this.isNamed)
+        return this.name;
+      const unicode = style === "unicode";
+      const times = unicode ? "·" : "*";
+      const power = (n) => n === 1 ? "" : unicode ? [...String(n)].map((c) => SUPERSCRIPT[c]).join("") : `^${n}`;
+      const top = [];
+      const bottom = [];
+      for (const [unit, e] of this.factors)
+        (e > 0 ? top : bottom).push(`${unit.name}${power(Math.abs(e))}`);
+      if (!top.length && !bottom.length)
+        return "1";
+      const numerator = top.length ? top.join(times) : "1";
+      if (!bottom.length)
+        return numerator;
+      return `${numerator}/${bottom.length > 1 ? `(${bottom.join(times)})` : bottom[0]}`;
+    }
+  }
+  function signOf(r) {
+    const n = r instanceof Integer ? r.value : r.numerator;
+    return n > 0n ? 1 : n < 0n ? -1 : 0;
+  }
+  function isZero2(r) {
+    return signOf(r) === 0;
+  }
+  var rmul = (a, b) => normalize2(TypePromotion.multiply(a, b));
+  var rdiv = (a, b) => normalize2(TypePromotion.divide(a, b));
+  var rsub = (a, b) => normalize2(TypePromotion.subtract(a, b));
+  function requireLinear(unit) {
+    if (unit.kind === "affine") {
+      throw new Error(`Affine unit '${unit.name}' cannot be used in a compound unit (a product, quotient or power); convert to K first`);
+    }
+  }
+  function compound(left, right, sign) {
+    if (!(right instanceof Unit))
+      throw new TypeError("Expected a Unit");
+    if (left)
+      requireLinear(left);
+    requireLinear(right);
+    const factors = new Map;
+    const add = (unit, e) => {
+      const [key, prev] = [unit.name, factors.get(unit.name)];
+      const next = (prev ? prev[1] : 0) + e;
+      if (next === 0)
+        factors.delete(key);
+      else
+        factors.set(key, [prev ? prev[0] : unit, next]);
+    };
+    if (left)
+      for (const [u, e] of left.factors)
+        add(u, e);
+    for (const [u, e] of right.factors)
+      add(u, sign * e);
+    const scale = left ? sign > 0 ? rmul(left.scale, right.scale) : rdiv(left.scale, right.scale) : rdiv(ONE2, right.scale);
+    return buildCompound([...factors.values()], combineDimensions(left ? left.dimensions : {}, right.dimensions, sign), scale, (left ? left.piPower : 0) + sign * right.piPower);
+  }
+  function buildCompound(factors, dimensions, scale, piPower) {
+    if (factors.length === 1 && factors[0][1] === 1)
+      return factors[0][0];
+    const unit = Object.create(Unit.prototype);
+    const name = Unit.prototype.toString.call({ isNamed: false, factors });
+    Object.assign(unit, {
+      name,
+      dimensions,
+      scale: normalize2(scale),
+      piPower,
+      kind: "linear",
+      offset: ZERO2,
+      differenceUnit: null,
+      group: null,
+      prefixes: null,
+      factors: Object.freeze(factors)
+    });
+    return Object.freeze(unit);
+  }
+  var SUPER_DIGITS = { "⁰": "0", "¹": "1", "²": "2", "³": "3", "⁴": "4", "⁵": "5", "⁶": "6", "⁷": "7", "⁸": "8", "⁹": "9", "⁻": "-" };
+  var NAME = /^[\p{L}_°][\p{L}\p{Nd}_]*/u;
+  function parseUnitExpression(source, lookup) {
+    const text = String(source);
+    let i = 0;
+    const skip = () => {
+      while (i < text.length && /\s/.test(text[i]))
+        i++;
+    };
+    const fail = (msg) => {
+      throw new SyntaxError(`${msg} in unit '${text}' at character ${i + 1}`);
+    };
+    function exponent() {
+      skip();
+      if (text[i] === "^") {
+        i++;
+        skip();
+        const m = /^[-+]?\d+/.exec(text.slice(i)) || /^\([-+]?\d+\)/.exec(text.slice(i));
+        if (!m)
+          fail("Expected an integer exponent");
+        i += m[0].length;
+        return Number(m[0].replace(/[()]/g, ""));
+      }
+      let digits = "";
+      while (i < text.length && text[i] in SUPER_DIGITS)
+        digits += SUPER_DIGITS[text[i++]];
+      if (digits) {
+        if (!/^-?\d+$/.test(digits))
+          fail("Bad superscript exponent");
+        return Number(digits);
+      }
+      return 1;
+    }
+    function primary() {
+      skip();
+      if (text[i] === "(") {
+        i++;
+        const value = product();
+        skip();
+        if (text[i] !== ")")
+          fail("Expected ')'");
+        i++;
+        return value;
+      }
+      if (text[i] === "1" && !/\d/.test(text[i + 1] || "")) {
+        i++;
+        return null;
+      }
+      const m = NAME.exec(text.slice(i));
+      if (!m)
+        fail("Expected a unit name");
+      i += m[0].length;
+      return lookup(m[0]);
+    }
+    function factor() {
+      const base = primary();
+      const e = exponent();
+      if (base === null) {
+        if (e !== 1)
+          fail("Cannot raise 1 to a power");
+        return null;
+      }
+      return e === 1 ? base : base.pow(e);
+    }
+    const times = (a, b) => a === null ? b : b === null ? a : a.multiply(b);
+    const over = (a, b) => b === null ? a : a === null ? b.inverse() : a.divide(b);
+    function product() {
+      let value = factor();
+      for (;; ) {
+        skip();
+        const c = text[i];
+        if (c === "*" || c === "·" || c === "⋅") {
+          i++;
+          value = times(value, factor());
+        } else if (c === "/") {
+          i++;
+          value = over(value, factor());
+        } else if (c !== undefined && c !== ")" && (NAME.test(text.slice(i)) || c === "("))
+          value = times(value, factor());
+        else
+          return value;
+      }
+    }
+    skip();
+    if (i >= text.length)
+      throw new SyntaxError("A unit expression cannot be empty");
+    const result = product();
+    skip();
+    if (i < text.length)
+      fail("Unexpected input");
+    if (result === null)
+      fail("A unit expression needs a unit");
+    return result;
+  }
+  function toUnit(system, unit) {
+    if (unit instanceof Unit)
+      return unit;
+    if (typeof unit === "string")
+      return system.parse(unit);
+    throw new TypeError("Expected a Unit or a unit expression string");
+  }
+
+  class Quantity {
+    constructor(value, unit, { point, system = units } = {}) {
+      if (!(system instanceof UnitSystem))
+        throw new TypeError("Quantity system must be a UnitSystem");
+      this.system = system;
+      this.unit = toUnit(system, unit);
+      this.value = system.scalars.from(value);
+      this.point = point ?? this.unit.kind === "affine";
+      if (this.point && this.unit.kind === "difference")
+        throw new TypeError("A difference unit cannot hold a point");
+      if (!this.point && this.unit.kind === "affine")
+        throw new TypeError(`'${this.unit.name}' values are points`);
+      Object.freeze(this);
+    }
+    get dimensions() {
+      return this.unit.dimensions;
+    }
+    #make(value, unit, point = false) {
+      return new Quantity(value, unit, { point, system: this.system });
+    }
+    #factor(from, to) {
+      const s = this.system.scalars;
+      const ratio = rdiv(from.scale, to.scale);
+      const k = from.piPower - to.piPower;
+      return k === 0 ? ratio : s.multiply(ratio, s.pi(k));
+    }
+    #linearIn(target) {
+      if (this.unit === target)
+        return this.value;
+      return this.system.scalars.multiply(this.value, this.#factor(this.unit, target));
+    }
+    #sameDimensions(other, what) {
+      if (!dimensionsEqual(this.dimensions, other.dimensions)) {
+        throw new Error(`Incompatible dimensions for ${what}: ${formatDimensions(this.dimensions)} and ${formatDimensions(other.dimensions)}`);
+      }
+    }
+    #other(other) {
+      if (other instanceof Quantity)
+        return other;
+      throw new TypeError("Expected a Quantity");
+    }
+    valueIn(target) {
+      return this.to(target).value;
+    }
+    to(target) {
+      const unit = toUnit(this.system, target);
+      this.#sameDimensions(unit, "conversion");
+      if (this.point && unit.kind === "difference")
+        throw new Error(`Cannot convert a temperature point to the difference unit '${unit.name}'`);
+      if (!this.point && unit.kind === "affine" && this.unit.kind === "difference") {
+        throw new Error(`Cannot convert the difference unit '${this.unit.name}' to the point scale '${unit.name}'`);
+      }
+      const point = this.point || unit.kind === "affine";
+      if (unit === this.unit)
+        return this;
+      const s = this.system.scalars;
+      let value = this.#linearIn(unit);
+      if (point) {
+        const shift = rsub(this.unit.kind === "affine" ? this.unit.offset : ZERO2, unit.kind === "affine" ? unit.offset : ZERO2);
+        if (!isZero2(shift))
+          value = s.add(value, rdiv(shift, unit.scale));
+      }
+      return this.#make(value, unit, point);
+    }
+    toBase() {
+      return this.to(this.system.coherentUnit(this.dimensions));
+    }
+    simplify() {
+      const named = this.system.namedCoherentUnit(this.dimensions);
+      return this.to(named || this.system.coherentUnit(this.dimensions));
+    }
+    add(other) {
+      other = this.#other(other);
+      this.#sameDimensions(other, "addition");
+      const s = this.system.scalars;
+      if (this.point && other.point)
+        throw new Error("Cannot add two temperature points; add a difference instead");
+      if (other.point)
+        return this.#make(s.add(this.#linearIn(other.unit), other.value), other.unit, true);
+      return this.#make(s.add(this.value, other.#linearIn(this.unit)), this.unit, this.point);
+    }
+    subtract(other) {
+      other = this.#other(other);
+      this.#sameDimensions(other, "subtraction");
+      const s = this.system.scalars;
+      if (other.point && !this.point && this.unit.kind === "difference") {
+        throw new Error("Cannot subtract a temperature point from a difference");
+      }
+      if (other.point) {
+        const value = s.subtract(this.value, other.to(this.unit).value);
+        return this.#make(value, differenceUnitOf(this.unit), false);
+      }
+      return this.#make(s.subtract(this.value, other.#linearIn(this.unit)), this.unit, this.point);
+    }
+    negate() {
+      if (this.point && this.unit.kind === "affine")
+        throw new Error("Cannot negate a temperature point");
+      return this.#make(this.system.scalars.negate(this.value), this.unit, this.point);
+    }
+    multiply(other) {
+      return this.#product(other, 1);
+    }
+    divide(other) {
+      return this.#product(other, -1);
+    }
+    #product(other, sign) {
+      const s = this.system.scalars;
+      if (other instanceof Quantity) {
+        if (this.unit.kind === "affine" || other.unit.kind === "affine") {
+          throw new Error("Temperatures on the degC or degF scale cannot be multiplied or divided; convert to K");
+        }
+        const value = sign > 0 ? s.multiply(this.value, other.value) : s.divide(this.value, other.value);
+        return this.#collapse(value, sign > 0 ? this.unit.multiply(other.unit) : this.unit.divide(other.unit));
+      }
+      if (other instanceof Unit)
+        return this.#product(this.#make(ONE2, other), sign);
+      const scalar = s.from(other);
+      if (this.point && this.unit.kind === "affine")
+        throw new Error("Cannot scale a temperature point");
+      return this.#make(sign > 0 ? s.multiply(this.value, scalar) : s.divide(this.value, scalar), this.unit, false);
+    }
+    #collapse(value, unit) {
+      if (!unit.isDimensionless)
+        return this.#make(value, unit, false);
+      const s = this.system.scalars;
+      const factor = this.#factor(unit, this.system.coherentUnit({}));
+      return factor instanceof Integer && factor.value === 1n ? value : s.multiply(value, factor);
+    }
+    inverse() {
+      if (this.unit.kind === "affine")
+        throw new Error("Temperatures on the degC or degF scale cannot be inverted; convert to K");
+      return this.#make(this.system.scalars.divide(ONE2, this.value), this.unit.inverse());
+    }
+    pow(exponent) {
+      const n = checkInteger(exponent);
+      if (this.unit.kind === "affine")
+        throw new Error("Temperatures on the degC or degF scale cannot be raised to a power");
+      if (n === 0)
+        return ONE2;
+      return this.#collapse(this.system.scalars.pow(this.value, n), this.unit.pow(n));
+    }
+    relation(other) {
+      other = this.#other(other);
+      this.#sameDimensions(other, "comparison");
+      if (this.point !== other.point && (this.unit.kind === "difference" || other.unit.kind === "difference")) {
+        throw new Error("Cannot compare a temperature point with a difference");
+      }
+      const value = this.point || other.point ? other.to(this.unit).value : other.#linearIn(this.unit);
+      return this.system.scalars.relation(this.value, value);
+    }
+    compare(other) {
+      const mask = this.relation(other);
+      if (mask === Relation.LESS)
+        return -1;
+      if (mask === Relation.EQUAL)
+        return 0;
+      if (mask === Relation.GREATER)
+        return 1;
+      throw new Error("Quantity order is undecided: the magnitudes overlap");
+    }
+    equals(other) {
+      return other instanceof Quantity && dimensionsEqual(this.dimensions, other.dimensions) && this.relation(other) === Relation.EQUAL;
+    }
+    toClock({ seconds = false, wrap, round } = {}) {
+      if (!dimensionsEqual(this.dimensions, { Time: 1 }))
+        throw new TypeError("toClock needs a duration (a time quantity)");
+      const total = this.to("s").value;
+      if (!(total instanceof Integer || total instanceof Rational))
+        throw new TypeError("toClock needs an exact duration");
+      let r = total instanceof Integer ? new Rational(total.value) : total;
+      const step = seconds ? 1n : 60n;
+      if (round) {
+        r = new Rational(r.divide(new Rational(step)).round(round).value * step);
+      } else if (!seconds && r.numerator % (60n * r.denominator) !== 0n) {
+        throw new RangeError("Duration is not a whole number of minutes (pass round, or seconds: true)");
+      }
+      const negative = r.numerator < 0n;
+      if (negative)
+        r = r.negate();
+      const whole = r.floor().value;
+      let frac = r.subtract(new Rational(whole));
+      let h = whole / 3600n;
+      const m = whole / 60n % 60n;
+      const sec = whole % 60n;
+      if (wrap !== undefined) {
+        if (wrap !== 12 && wrap !== 24)
+          throw new RangeError("wrap must be 12 or 24");
+        if (negative)
+          throw new RangeError("A time of day cannot be negative");
+        h %= BigInt(wrap);
+        if (wrap === 12 && h === 0n)
+          h = 12n;
+      }
+      const two = (n) => n.toString().padStart(2, "0");
+      let text = `${negative ? "-" : ""}${h}:${two(m)}`;
+      if (seconds) {
+        text += `:${two(sec)}`;
+        if (frac.numerator !== 0n) {
+          const dec = frac.toDecimal(40);
+          if (!/^0\.\d+$/.test(dec) || !new Rational(dec.replace("0.", ""), 10n ** BigInt(dec.length - 2)).equals(frac)) {
+            throw new RangeError("Fractional seconds do not end as a decimal (pass round)");
+          }
+          text += dec.slice(1);
+        }
+      }
+      return text;
+    }
+    toString({ style = "ascii", format = (v) => v.toString() } = {}) {
+      const unit = this.unit.toString({ style });
+      return unit === "1" ? format(this.value) : `${format(this.value)} ${unit}`;
+    }
+  }
+  function differenceUnitOf(unit) {
+    if (unit.differenceUnit)
+      return unit.differenceUnit;
+    if (unit.kind !== "affine")
+      return unit;
+    return new Unit(`delta${unit.name}`, { dimensions: unit.dimensions, scale: unit.scale, kind: "difference" });
+  }
+  var SI_PREFIXES = [
+    ["Q", "quetta", 30],
+    ["R", "ronna", 27],
+    ["Y", "yotta", 24],
+    ["Z", "zetta", 21],
+    ["E", "exa", 18],
+    ["P", "peta", 15],
+    ["T", "tera", 12],
+    ["G", "giga", 9],
+    ["M", "mega", 6],
+    ["k", "kilo", 3],
+    ["h", "hecto", 2],
+    ["da", "deca", 1],
+    ["d", "deci", -1],
+    ["c", "centi", -2],
+    ["m", "milli", -3],
+    ["µ", "micro", -6],
+    ["μ", null, -6],
+    ["u", null, -6],
+    ["n", "nano", -9],
+    ["p", "pico", -12],
+    ["f", "femto", -15],
+    ["a", "atto", -18],
+    ["z", "zepto", -21],
+    ["y", "yocto", -24],
+    ["r", "ronto", -27],
+    ["q", "quecto", -30]
+  ];
+  var BINARY_PREFIXES = [
+    ["Ki", "kibi", 10],
+    ["Mi", "mebi", 20],
+    ["Gi", "gibi", 30],
+    ["Ti", "tebi", 40],
+    ["Pi", "pebi", 50],
+    ["Ei", "exbi", 60]
+  ];
+  function prefixScale(prefix) {
+    const [, , e, binary] = prefix;
+    if (binary)
+      return new Integer(1n << BigInt(e));
+    return e >= 0 ? new Integer(10n ** BigInt(e)) : new Rational(1n, 10n ** BigInt(-e));
+  }
+
+  class UnitSystem {
+    #entries = new Map;
+    #lower = new Map;
+    #units = [];
+    #prefixed = new Map;
+    constructor({ scalars = coreScalars } = {}) {
+      for (const k of ["isScalar", "from", "add", "subtract", "multiply", "divide", "negate", "pow", "relation", "pi"]) {
+        if (typeof scalars[k] !== "function")
+          throw new TypeError(`scalars.${k} must be a function`);
+      }
+      this.scalars = scalars;
+    }
+    extend({ scalars = this.scalars } = {}) {
+      const copy = new UnitSystem({ scalars });
+      for (const [k, v] of this.#entries)
+        copy.#entries.set(k, v);
+      for (const [k, v] of this.#lower)
+        copy.#lower.set(k, v);
+      copy.#units = [...this.#units];
+      return copy;
+    }
+    define(name, definition, options = {}) {
+      let spec;
+      if (definition instanceof Unit) {
+        spec = {
+          dimensions: definition.dimensions,
+          scale: definition.scale,
+          piPower: definition.piPower,
+          kind: definition.kind,
+          offset: definition.offset,
+          differenceUnit: definition.differenceUnit
+        };
+      } else if (definition instanceof Quantity) {
+        if (definition.unit.kind === "affine")
+          throw new TypeError("Define a unit from a linear quantity");
+        spec = this.#specFrom(definition.value, definition.unit);
+      } else if (typeof definition === "string") {
+        const { value, unit } = this.#splitQuantityText(definition);
+        spec = this.#specFrom(value, unit);
+      } else if (definition && typeof definition === "object") {
+        spec = definition;
+      } else {
+        throw new TypeError("A unit definition must be a Unit, Quantity, string or { dimensions }");
+      }
+      const unit = new Unit(name, {
+        dimensions: spec.dimensions,
+        scale: spec.scale,
+        piPower: spec.piPower,
+        kind: options.kind ?? spec.kind,
+        offset: options.offset ?? spec.offset,
+        differenceUnit: options.differenceUnit ?? spec.differenceUnit,
+        group: options.group ?? null,
+        prefixes: options.prefixes ?? null
+      });
+      const keys = [name, ...options.aliases || []];
+      if (!options.replace) {
+        for (const key of keys)
+          if (this.#entries.has(key))
+            throw new Error(`Unit '${key}' is already defined`);
+      }
+      for (const key of keys)
+        this.#add(key, unit);
+      return unit;
+    }
+    register(key, unit, { replace = false, prefixes = true } = {}) {
+      if (typeof key !== "string" || !key)
+        throw new TypeError("register needs a name");
+      if (!(unit instanceof Unit))
+        throw new TypeError("register needs a Unit");
+      if (!replace && this.#entries.has(key))
+        throw new Error(`Unit '${key}' is already defined`);
+      this.#add(key, unit, prefixes);
+      return unit;
+    }
+    #add(key, unit, prefixes = true) {
+      const word = key !== unit.name && /^\p{Ll}{3,}$/u.test(key);
+      const mode = prefixes && unit.prefixes ? word ? "name" : "symbol" : null;
+      this.#entries.set(key, { unit, prefix: mode, binary: unit.prefixes === "SI+binary" });
+      if (/^\p{L}{3,}$/u.test(key))
+        this.#lower.set(key.toLowerCase(), key);
+      if (!this.#units.includes(unit))
+        this.#units.push(unit);
+      this.#prefixed.clear();
+    }
+    #specFrom(value, unit) {
+      const scale = this.scalars.multiply(value, unit.scale);
+      if (!(scale instanceof Integer || scale instanceof Rational)) {
+        throw new TypeError("A unit definition needs an exact rational magnitude");
+      }
+      return { dimensions: unit.dimensions, scale, piPower: unit.piPower };
+    }
+    #splitQuantityText(text) {
+      const source = String(text).trim();
+      const m = /^([-+]?(?:\d|\.\d)\S*)\s+(.+)$/s.exec(source);
+      if (m)
+        return { value: this.scalars.from(m[1]), unit: this.parse(m[2]) };
+      return { value: ONE2, unit: this.parse(source) };
+    }
+    has(name) {
+      try {
+        this.get(name);
+        return true;
+      } catch {
+        return false;
+      }
+    }
+    get(name) {
+      const entry = this.#entries.get(name);
+      if (entry)
+        return entry.unit;
+      const prefixed = this.#prefixed.get(name) || this.#tryPrefix(name);
+      if (prefixed)
+        return prefixed;
+      const lower = this.#lower.get(name.toLowerCase());
+      if (lower)
+        return this.#entries.get(lower).unit;
+      throw new Error(`Unknown unit '${name}'`);
+    }
+    #tryPrefix(name) {
+      const tables = [
+        ...SI_PREFIXES.map(([sym, word, e]) => [sym, word, e, false]),
+        ...BINARY_PREFIXES.map(([sym, word, e]) => [sym, word, e, true])
+      ];
+      for (const prefix of tables) {
+        const [sym, word, , isBinary] = prefix;
+        for (const [text, mode] of [[sym, "symbol"], [word, "name"]]) {
+          if (!text || !name.startsWith(text) || name.length === text.length)
+            continue;
+          const entry = this.#entries.get(name.slice(text.length));
+          if (!entry || entry.prefix !== mode || isBinary && !entry.binary)
+            continue;
+          const base = entry.unit;
+          const unit = new Unit(name, {
+            dimensions: base.dimensions,
+            scale: rmul(base.scale, prefixScale(prefix)),
+            piPower: base.piPower,
+            group: base.group
+          });
+          this.#prefixed.set(name, unit);
+          return unit;
+        }
+      }
+      return null;
+    }
+    parse(expression) {
+      return parseUnitExpression(expression, (name) => this.get(name));
+    }
+    quantity(value, unit) {
+      if (unit === undefined) {
+        if (typeof value !== "string")
+          throw new TypeError('quantity(text) needs a string such as "9.8 m/s^2"');
+        const parts = this.#splitQuantityText(value);
+        if (!/^\s*[-+]?(?:\d|\.\d)/.test(value))
+          throw new SyntaxError(`Expected a magnitude before the unit in '${value}'`);
+        return new Quantity(parts.value, parts.unit, { system: this });
+      }
+      return new Quantity(value, unit, { system: this });
+    }
+    coherentUnit(dimensions) {
+      let unit = null;
+      for (const [name, e] of Object.entries(dimensions)) {
+        const symbol = BASE_SYMBOLS[name];
+        if (!symbol)
+          throw new Error(`No base unit for dimension '${name}'`);
+        const base = this.get(symbol).pow(e);
+        unit = unit ? unit.multiply(base) : base;
+      }
+      return unit || DIMENSIONLESS;
+    }
+    namedCoherentUnit(dimensions) {
+      return this.#units.find((u) => u.kind === "linear" && u.piPower === 0 && u.scale.equals(ONE2) && dimensionsEqual(u.dimensions, dimensions)) || null;
+    }
+    groups() {
+      const out = new Map;
+      for (const unit of this.#units) {
+        if (!unit.group)
+          continue;
+        if (!out.has(unit.group))
+          out.set(unit.group, []);
+        out.get(unit.group).push(unit);
+      }
+      return [...out].map(([title, list]) => ({ title, units: list }));
+    }
+    names() {
+      return [...this.#entries.keys()];
+    }
+  }
+  var DIMENSIONLESS = Object.freeze(Object.assign(Object.create(Unit.prototype), {
+    name: "1",
+    dimensions: Object.freeze({}),
+    scale: ONE2,
+    piPower: 0,
+    kind: "linear",
+    offset: ZERO2,
+    differenceUnit: null,
+    group: null,
+    prefixes: null,
+    factors: Object.freeze([])
+  }));
+  function standardCatalogue(system) {
+    const def = (name, definition, options = {}) => system.define(name, definition, options);
+    const SI = { prefixes: "SI" };
+    let group = null;
+    const g = (title) => {
+      group = title;
+    };
+    const d = (name, definition, options = {}) => def(name, definition, { group, ...options });
+    g("Length");
+    d("m", { dimensions: { Length: 1 } }, { ...SI, aliases: ["metre", "meter"] });
+    g("Mass");
+    d("kg", { dimensions: { Mass: 1 } }, { aliases: ["kilogram"] });
+    d("g", "0.001 kg", { ...SI, aliases: ["gram"] });
+    g("Time");
+    d("s", { dimensions: { Time: 1 } }, { ...SI, aliases: ["second", "sec"] });
+    g("Electricity");
+    d("A", { dimensions: { Current: 1 } }, { ...SI, aliases: ["ampere", "amp"] });
+    g("Temperature");
+    d("K", { dimensions: { Temperature: 1 } }, { ...SI, aliases: ["kelvin"] });
+    g("Amount");
+    d("mol", { dimensions: { Amount: 1 } }, { ...SI, aliases: ["mole"] });
+    g("Luminosity");
+    d("cd", { dimensions: { Luminosity: 1 } }, { ...SI, aliases: ["candela"] });
+    g("Angle");
+    d("rad", { dimensions: { Angle: 1 } }, { ...SI, aliases: ["radian"] });
+    g("Information");
+    d("bit", { dimensions: { Information: 1 } }, { prefixes: "SI+binary", aliases: ["bits"] });
+    g("Length");
+    d("in", "0.0254 m", { aliases: ["inch"] });
+    d("ft", "12 in", { aliases: ["foot", "feet"] });
+    d("yd", "3 ft", { aliases: ["yard"] });
+    d("mi", "5280 ft", { aliases: ["mile"] });
+    d("nmi", "1852 m", { aliases: ["nautical_mile"] });
+    d("Å", "1E-10 m", { aliases: ["angstrom"] });
+    d("au", "149597870700 m");
+    d("ly", "9460730472580800 m", { aliases: ["lightyear"] });
+    d("pc", { dimensions: { Length: 1 }, scale: 149597870700n * 648000n, piPower: -1 }, { aliases: ["parsec"] });
+    g("Mass");
+    d("t", "1000 kg", { aliases: ["tonne"] });
+    d("lb", "0.45359237 kg", { aliases: ["pound"] });
+    d("oz", "1/16 lb", { aliases: ["ounce"] });
+    g("Time");
+    d("min", "60 s", { aliases: ["minute"] });
+    d("h", "60 min", { aliases: ["hr", "hour"] });
+    d("day", "24 h", { aliases: ["days"] });
+    d("week", "7 day", { aliases: ["wk"] });
+    d("yr", "365.25 day", { aliases: ["year"] });
+    g("Area");
+    d("ha", "10000 m^2", { aliases: ["hectare"] });
+    d("acre", "4046.8564224 m^2", { aliases: ["acres"] });
+    g("Volume");
+    d("L", "0.001 m^3", { ...SI, aliases: ["litre", "liter"] });
+    d("gal", "231 in^3", { aliases: ["gallon"] });
+    d("qt", "1/4 gal", { aliases: ["quart"] });
+    d("pt", "1/2 qt", { aliases: ["pint"] });
+    d("cup", "1/2 pt", { aliases: ["cups"] });
+    d("floz", "1/8 cup", { aliases: ["fluid_ounce"] });
+    d("tbsp", "1/2 floz", { aliases: ["tablespoon"] });
+    d("tsp", "1/3 tbsp", { aliases: ["teaspoon"] });
+    g("Speed");
+    d("mph", "1 mi/h");
+    d("kph", "1 km/h");
+    d("kn", "1 nmi/h", { aliases: ["knot"] });
+    g("Frequency");
+    d("Hz", "1 1/s", { ...SI, aliases: ["hertz"] });
+    g("Force");
+    d("N", "1 kg*m/s^2", { ...SI, aliases: ["newton"] });
+    d("lbf", "9.80665 lb*m/s^2", { aliases: ["pound_force"] });
+    g("Energy");
+    d("J", "1 N*m", { ...SI, aliases: ["joule"] });
+    d("cal", "4.184 J", { ...SI, aliases: ["calorie"] });
+    d("eV", "1.602176634E-19 J", { ...SI, aliases: ["electronvolt"] });
+    d("Wh", "3600 J", SI);
+    g("Power");
+    d("W", "1 J/s", { ...SI, aliases: ["watt"] });
+    d("hp", "550 ft*lbf/s", { aliases: ["horsepower"] });
+    g("Pressure");
+    d("Pa", "1 N/m^2", { ...SI, aliases: ["pascal"] });
+    d("bar", "100000 Pa", SI);
+    d("atm", "101325 Pa", { aliases: ["atmosphere"] });
+    d("psi", "1 lbf/in^2");
+    d("Torr", "101325/760 Pa", { aliases: ["torr"] });
+    d("mmHg", "133.322387415 Pa");
+    g("Electricity");
+    d("C", "1 A*s", { ...SI, aliases: ["coulomb"] });
+    d("V", "1 W/A", { ...SI, aliases: ["volt"] });
+    d("Ω", "1 V/A", { ...SI, aliases: ["ohm"] });
+    d("F", "1 C/V", { ...SI, aliases: ["farad"] });
+    d("S", "1 A/V", { ...SI, aliases: ["siemens"] });
+    d("Wb", "1 V*s", { ...SI, aliases: ["weber"] });
+    d("T", "1 Wb/m^2", { ...SI, aliases: ["tesla"] });
+    d("H", "1 Wb/A", { ...SI, aliases: ["henry"] });
+    d("Ah", "3600 C", SI);
+    g("Temperature");
+    d("deltaK", { dimensions: { Temperature: 1 }, kind: "difference" });
+    const deltaDegC = d("deltaDegC", { dimensions: { Temperature: 1 }, kind: "difference" });
+    const deltaDegF = d("deltaDegF", { dimensions: { Temperature: 1 }, scale: new Rational(5n, 9n), kind: "difference" });
+    d("degC", { dimensions: { Temperature: 1 }, kind: "affine", offset: new Rational(27315n, 100n) }, { aliases: ["°C", "celsius"], differenceUnit: deltaDegC });
+    d("degF", { dimensions: { Temperature: 1 }, scale: new Rational(5n, 9n), kind: "affine", offset: new Rational(45967n, 180n) }, { aliases: ["°F", "fahrenheit"], differenceUnit: deltaDegF });
+    g("Angle");
+    d("deg", { dimensions: { Angle: 1 }, scale: new Rational(1n, 180n), piPower: 1 }, { aliases: ["°", "degree"] });
+    d("arcmin", "1/60 deg");
+    d("arcsec", "1/60 arcmin");
+    d("gon", { dimensions: { Angle: 1 }, scale: new Rational(1n, 200n), piPower: 1 }, { aliases: ["grad"] });
+    d("turn", { dimensions: { Angle: 1 }, scale: 2n, piPower: 1 }, { aliases: ["rev", "revolution"] });
+    d("rpm", "1 turn/min");
+    g("Information");
+    d("B", "8 bit", { prefixes: "SI+binary", aliases: ["byte", "bytes"] });
+    g("Money");
+    d("USD", { dimensions: { Money: 1 } }, { aliases: ["dollar", "dollars"] });
+    d("cent", "1/100 USD", { aliases: ["cents", "¢"] });
+    d("penny", "1 cent", { aliases: ["pennies"] });
+    d("nickel", "5 cent", { aliases: ["nickels"] });
+    d("dime", "10 cent", { aliases: ["dimes"] });
+    d("quarter", "25 cent", { aliases: ["quarters"] });
+    return system;
+  }
+  var units = standardCatalogue(new UnitSystem);
+  function Q(value, unit) {
+    return units.quantity(value, unit);
+  }
+  var constants = Object.freeze({
+    c: Q("299792458 m/s"),
+    h: Q("6.62607015E-34 J*s"),
+    e: Q("1.602176634E-19 C"),
+    kB: Q("1.380649E-23 J/K"),
+    NA: Q("6.02214076E23 1/mol"),
+    R: Q("1.380649E-23 J/K").multiply(Q("6.02214076E23 1/mol")),
+    g0: Q("9.80665 m/s^2"),
+    G: Q(new RationalInterval(parseScalarText("6.67415E-11"), parseScalarText("6.67445E-11")), "m^3/(kg*s^2)")
+  });
+  _registerQuantityFactory(Q);
+
   // src/runtime/quantities.js
   function int3(value) {
     return new Integer(BigInt(value));
-  }
-  function rat(numerator, denominator = 1n) {
-    return denominator === 1n ? new Integer(numerator) : new Rational(numerator, denominator);
   }
   function stringValue4(value, label = "name") {
     if (typeof value === "string")
@@ -62483,126 +63977,9 @@ ${indentStr})`;
   function isScalar(value) {
     return isRationalScalar(value) || value instanceof RationalInterval || isExactValue(value);
   }
-  function isIntervalScalar(value) {
-    return value instanceof RationalInterval;
-  }
-  function addQuantityScalars(left, right) {
-    return isIntervalScalar(left) || isIntervalScalar(right) ? TypePromotion.add(left, right) : addScalars(left, right);
-  }
-  function subtractQuantityScalars(left, right) {
-    return isIntervalScalar(left) || isIntervalScalar(right) ? TypePromotion.subtract(left, right) : subtractScalars(left, right);
-  }
-  function multiplyQuantityScalars(left, right) {
-    return isIntervalScalar(left) || isIntervalScalar(right) ? TypePromotion.multiply(left, right) : multiplyScalars(left, right);
-  }
-  function divideQuantityScalars(left, right) {
-    return isIntervalScalar(left) || isIntervalScalar(right) ? TypePromotion.divide(left, right) : divideScalars(left, right);
-  }
-  function negateQuantityScalar(value) {
-    return isIntervalScalar(value) ? TypePromotion.negate(value) : negateScalar(value);
-  }
-  function powQuantityScalar(value, exponent) {
-    return isIntervalScalar(value) ? value.pow(integerExponent2(exponent)) : powScalar(value, exponent);
-  }
-  function cloneDimensions(dimensions = {}) {
-    return Object.fromEntries(Object.entries(dimensions).filter(([, exponent]) => exponent !== 0));
-  }
-  function combineDimensions(left, right, sign = 1) {
-    const dimensions = cloneDimensions(left);
-    for (const [name, exponent] of Object.entries(right)) {
-      const next = (dimensions[name] || 0) + sign * exponent;
-      if (next === 0)
-        delete dimensions[name];
-      else
-        dimensions[name] = next;
-    }
-    return dimensions;
-  }
-  function scaleDimensions(dimensions, exponent) {
-    return Object.fromEntries(Object.entries(dimensions).map(([name, power]) => [name, power * exponent]).filter(([, power]) => power !== 0));
-  }
-  function dimensionsEqual(left, right) {
-    const a = Object.entries(cloneDimensions(left)).sort();
-    const b = Object.entries(cloneDimensions(right)).sort();
-    return a.length === b.length && a.every(([name, exponent], index) => name === b[index][0] && exponent === b[index][1]);
-  }
-  function describeDimensions(dimensions) {
-    const entries = Object.entries(dimensions).sort();
-    return entries.length ? entries.map(([name, exponent]) => exponent === 1 ? name : `${name}^${exponent}`).join("*") : "Dimensionless";
-  }
-  function unitExt(name) {
-    return new Map([["key", { type: "string", value: name }], ["immutable", int3(1)]]);
-  }
-  function createUnit(name, options = {}) {
-    const symbol = options.symbol || name;
-    return Object.freeze({
-      type: "unit",
-      name,
-      symbol,
-      dimensions: cloneDimensions(options.dimensions),
-      scale: options.scale || int3(1),
-      offset: options.offset || int3(0),
-      affine: options.affine === true,
-      difference: options.difference === true,
-      differenceUnit: options.differenceUnit || null,
-      _ext: unitExt(name)
-    });
-  }
-  function isUnitValue(value) {
-    return value?.type === "unit" || value?.type === "unit_expr";
-  }
-  function factorKey(factor) {
-    return factor.name || factor.symbol;
-  }
-  function factorsFromUnit(unit) {
-    if (unit.type === "unit_expr")
-      return new Map(unit.factors);
-    return new Map([[unit, 1]]);
-  }
-  function createUnitExpr(dimensions, scale, factors) {
-    return {
-      type: "unit_expr",
-      dimensions: cloneDimensions(dimensions),
-      scale,
-      offset: int3(0),
-      affine: false,
-      factors: new Map([...factors.entries()].filter(([, exponent]) => exponent !== 0))
-    };
-  }
-  function ensureLinearUnit(unit) {
-    if (unit?.affine)
-      throw new Error(`Affine unit '${unit.symbol}' cannot be used in a compound unit expression`);
-  }
-  function multiplyUnits(left, right) {
-    ensureLinearUnit(left);
-    ensureLinearUnit(right);
-    const factors = factorsFromUnit(left);
-    for (const [factor, exponent] of factorsFromUnit(right)) {
-      const next = (factors.get(factor) || 0) + exponent;
-      if (next === 0)
-        factors.delete(factor);
-      else
-        factors.set(factor, next);
-    }
-    return createUnitExpr(combineDimensions(left.dimensions, right.dimensions), multiplyScalars(left.scale, right.scale), factors);
-  }
-  function divideUnits(left, right) {
-    ensureLinearUnit(left);
-    ensureLinearUnit(right);
-    const factors = factorsFromUnit(left);
-    for (const [factor, exponent] of factorsFromUnit(right)) {
-      const next = (factors.get(factor) || 0) - exponent;
-      if (next === 0)
-        factors.delete(factor);
-      else
-        factors.set(factor, next);
-    }
-    return createUnitExpr(combineDimensions(left.dimensions, right.dimensions, -1), divideScalars(left.scale, right.scale), factors);
-  }
-  function invertUnit(unit) {
-    ensureLinearUnit(unit);
-    const factors = new Map([...factorsFromUnit(unit)].map(([factor, exponent]) => [factor, -exponent]));
-    return createUnitExpr(scaleDimensions(unit.dimensions, -1), divideScalars(int3(1), unit.scale), factors);
+  var isInterval = (value) => value instanceof RationalInterval;
+
+  class ExactOrderError extends Error {
   }
   function integerExponent2(value) {
     if (value instanceof Integer)
@@ -62611,168 +63988,157 @@ ${indentStr})`;
       return value;
     throw new Error("Unit exponent must be an integer");
   }
+  var defaultPi = createDefaultExactCollection()?.entries?.get("pi") ?? null;
+  var rixScalars = Object.freeze({
+    isScalar,
+    from(value) {
+      if (isScalar(value))
+        return value;
+      throw new Error("A unit must be applied to an exact scalar value");
+    },
+    add: (a, b) => isInterval(a) || isInterval(b) ? TypePromotion.add(a, b) : addScalars(a, b),
+    subtract: (a, b) => isInterval(a) || isInterval(b) ? TypePromotion.subtract(a, b) : subtractScalars(a, b),
+    multiply: (a, b) => isInterval(a) || isInterval(b) ? TypePromotion.multiply(a, b) : multiplyScalars(a, b),
+    divide: (a, b) => isInterval(a) || isInterval(b) ? TypePromotion.divide(a, b) : divideScalars(a, b),
+    negate: (a) => isInterval(a) ? TypePromotion.negate(a) : negateScalar(a),
+    pow: (a, n) => isInterval(a) ? a.pow(n) : powScalar(a, int3(n)),
+    relation(a, b) {
+      if (isExactValue(a) || isExactValue(b)) {
+        if (equalScalars(a, b))
+          return Relation.EQUAL;
+        throw new ExactOrderError("Exact symbolic quantity expressions are not ordered");
+      }
+      return possibleRelations(a, b);
+    },
+    pi: (k) => defaultPi ? powScalar(defaultPi, int3(k)) : coreScalars.pi(k)
+  });
+  var RIX_SYSTEM = units.extend({ scalars: rixScalars });
+  var unitWrappers = new WeakMap;
+  function unitExt(name) {
+    return new Map([["key", { type: "string", value: name }], ["immutable", int3(1)]]);
+  }
+  function wrapUnit(core) {
+    let value = unitWrappers.get(core);
+    if (value)
+      return value;
+    value = core.isNamed ? Object.freeze({
+      type: "unit",
+      name: core.name,
+      symbol: core.name,
+      dimensions: core.dimensions,
+      core,
+      _ext: unitExt(core.name)
+    }) : Object.freeze({
+      type: "unit_expr",
+      name: core.toString(),
+      dimensions: core.dimensions,
+      core
+    });
+    unitWrappers.set(core, value);
+    return value;
+  }
+  function coreUnit(value) {
+    if (!isUnitValue(value))
+      throw new Error("Expected a Unit or UnitExpr");
+    return value.core;
+  }
+  function isUnitValue(value) {
+    return (value?.type === "unit" || value?.type === "unit_expr") && value.core instanceof Unit;
+  }
+  function multiplyUnits(left, right) {
+    return wrapUnit(coreUnit(left).multiply(coreUnit(right)));
+  }
+  function divideUnits(left, right) {
+    return wrapUnit(coreUnit(left).divide(coreUnit(right)));
+  }
+  function invertUnit(unit) {
+    return wrapUnit(coreUnit(unit).inverse());
+  }
   function powUnit(unit, exponentValue) {
-    ensureLinearUnit(unit);
-    const exponent = integerExponent2(exponentValue);
-    const factors = new Map([...factorsFromUnit(unit)].map(([factor, power]) => [factor, power * exponent]));
-    return createUnitExpr(scaleDimensions(unit.dimensions, exponent), powScalar(unit.scale, int3(exponent)), factors);
+    return wrapUnit(coreUnit(unit).pow(integerExponent2(exponentValue)));
+  }
+  function unitsEquivalent(left, right) {
+    return coreUnit(left).equals(coreUnit(right));
+  }
+  function formatUnit(unit) {
+    return coreUnit(unit).toString();
+  }
+  function wrapQuantity(core) {
+    let base;
+    return {
+      type: "quantity",
+      core,
+      displayUnit: wrapUnit(core.unit),
+      dimensions: core.dimensions,
+      affinePoint: core.point,
+      get baseMagnitude() {
+        if (base === undefined)
+          base = core.toBase().value;
+        return base;
+      }
+    };
+  }
+  function fromCore(result) {
+    return result instanceof Quantity ? wrapQuantity(result) : result;
+  }
+  function isQuantity(value) {
+    return value?.type === "quantity" && value.core instanceof Quantity;
+  }
+  function coreQuantity(value) {
+    if (!isQuantity(value))
+      throw new Error("Expected a quantity");
+    return value.core;
   }
   function constructQuantity(magnitude, unit) {
     if (!isScalar(magnitude))
       throw new Error("A unit must be applied to an exact scalar value");
     if (!isUnitValue(unit))
       throw new Error("Quantity construction requires a Unit or UnitExpr");
-    const scaled = multiplyQuantityScalars(magnitude, unit.scale);
-    const baseMagnitude = unit.affine ? addQuantityScalars(scaled, unit.offset) : scaled;
-    return {
-      type: "quantity",
-      baseMagnitude,
-      dimensions: cloneDimensions(unit.dimensions),
-      displayUnit: unit,
-      affinePoint: unit.affine === true
-    };
-  }
-  function isQuantity(value) {
-    return value?.type === "quantity";
+    return wrapQuantity(new Quantity(magnitude, unit.core, { system: RIX_SYSTEM }));
   }
   function displayMagnitude(quantity) {
-    const unit = quantity.displayUnit;
-    const shifted = unit.affine ? subtractQuantityScalars(quantity.baseMagnitude, unit.offset) : quantity.baseMagnitude;
-    return divideQuantityScalars(shifted, unit.scale);
+    return coreQuantity(quantity).value;
   }
   function convertQuantity(quantity, target) {
     if (!isQuantity(quantity))
       throw new Error("ConvertUnit expects a quantity");
     if (!isUnitValue(target))
       throw new Error("ConvertUnit target must be a Unit or UnitExpr");
-    if (!dimensionsEqual(quantity.dimensions, target.dimensions)) {
-      throw new Error(`Incompatible unit dimensions: ${describeDimensions(quantity.dimensions)} cannot convert to ${describeDimensions(target.dimensions)}`);
-    }
-    if (quantity.affinePoint && target.difference) {
-      throw new Error("Cannot convert an affine quantity point to a difference unit");
-    }
-    if (!quantity.affinePoint && target.affine) {
-      throw new Error("Cannot convert a quantity difference to an affine coordinate unit");
-    }
-    return {
-      ...quantity,
-      displayUnit: target,
-      affinePoint: quantity.affinePoint || target.affine === true
-    };
+    return wrapQuantity(quantity.core.to(target.core));
   }
   function addQuantities(left, right) {
-    if (!dimensionsEqual(left.dimensions, right.dimensions)) {
-      throw new Error(`Incompatible quantity dimensions for addition: ${describeDimensions(left.dimensions)} and ${describeDimensions(right.dimensions)}`);
-    }
-    if (left.affinePoint && right.affinePoint) {
-      throw new Error("Cannot add two affine quantity points; add a temperature difference instead");
-    }
-    const point = left.affinePoint ? left : right.affinePoint ? right : null;
-    return {
-      type: "quantity",
-      baseMagnitude: addQuantityScalars(left.baseMagnitude, right.baseMagnitude),
-      dimensions: cloneDimensions(left.dimensions),
-      displayUnit: point?.displayUnit || left.displayUnit,
-      affinePoint: Boolean(point)
-    };
+    return wrapQuantity(coreQuantity(left).add(coreQuantity(right)));
   }
   function subtractQuantities(left, right) {
-    if (!dimensionsEqual(left.dimensions, right.dimensions)) {
-      throw new Error(`Incompatible quantity dimensions for subtraction: ${describeDimensions(left.dimensions)} and ${describeDimensions(right.dimensions)}`);
-    }
-    if (!left.affinePoint && right.affinePoint) {
-      throw new Error("Cannot subtract an affine quantity point from a quantity difference");
-    }
-    const pointDifference = left.affinePoint && right.affinePoint;
-    const displayUnit = pointDifference ? left.displayUnit.differenceUnit || createUnit(`delta${left.displayUnit.symbol}`, {
-      symbol: `delta${left.displayUnit.symbol}`,
-      dimensions: left.dimensions,
-      scale: left.displayUnit.scale,
-      difference: true
-    }) : left.displayUnit;
-    return {
-      type: "quantity",
-      baseMagnitude: subtractQuantityScalars(left.baseMagnitude, right.baseMagnitude),
-      dimensions: cloneDimensions(left.dimensions),
-      displayUnit,
-      affinePoint: left.affinePoint && !pointDifference
-    };
+    return wrapQuantity(coreQuantity(left).subtract(coreQuantity(right)));
   }
-  function displayProduct(left, right, divide = false) {
-    return divide ? divideUnits(left, right) : multiplyUnits(left, right);
+  function negateQuantity(quantity) {
+    return wrapQuantity(coreQuantity(quantity).negate());
   }
   function multiplyQuantityValues(left, right) {
-    if (isQuantity(left) && isQuantity(right)) {
-      if (left.affinePoint || right.affinePoint)
-        throw new Error("Affine quantity points cannot be multiplied");
-      const dimensions = combineDimensions(left.dimensions, right.dimensions);
-      const baseMagnitude = multiplyQuantityScalars(left.baseMagnitude, right.baseMagnitude);
-      if (Object.keys(dimensions).length === 0)
-        return baseMagnitude;
-      return {
-        type: "quantity",
-        baseMagnitude,
-        dimensions,
-        displayUnit: displayProduct(left.displayUnit, right.displayUnit),
-        affinePoint: false
-      };
-    }
-    const quantity = isQuantity(left) ? left : right;
-    const scalar = isQuantity(left) ? right : left;
-    if (!isScalar(scalar))
+    if (isQuantity(left))
+      return fromCore(left.core.multiply(isQuantity(right) ? right.core : right));
+    if (!isQuantity(right))
       throw new Error("Quantity multiplication requires a scalar or quantity");
-    return { ...quantity, baseMagnitude: multiplyQuantityScalars(quantity.baseMagnitude, scalar) };
+    if (!isScalar(left))
+      throw new Error("Quantity multiplication requires a scalar or quantity");
+    return fromCore(right.core.multiply(left));
   }
   function divideQuantityValues(left, right) {
-    if (isQuantity(left) && isQuantity(right)) {
-      if (left.affinePoint || right.affinePoint)
-        throw new Error("Affine quantity points cannot be divided");
-      const dimensions = combineDimensions(left.dimensions, right.dimensions, -1);
-      const baseMagnitude = divideQuantityScalars(left.baseMagnitude, right.baseMagnitude);
-      if (Object.keys(dimensions).length === 0)
-        return baseMagnitude;
-      return {
-        type: "quantity",
-        baseMagnitude,
-        dimensions,
-        displayUnit: displayProduct(left.displayUnit, right.displayUnit, true),
-        affinePoint: false
-      };
+    if (isQuantity(left)) {
+      if (!isQuantity(right) && !isScalar(right))
+        throw new Error("Unsupported quantity division");
+      return fromCore(left.core.divide(isQuantity(right) ? right.core : right));
     }
-    if (isQuantity(left) && isScalar(right)) {
-      return { ...left, baseMagnitude: divideQuantityScalars(left.baseMagnitude, right) };
-    }
-    if (isScalar(left) && isQuantity(right)) {
-      if (right.affinePoint)
-        throw new Error("Cannot divide by an affine quantity point");
-      return {
-        type: "quantity",
-        baseMagnitude: divideQuantityScalars(left, right.baseMagnitude),
-        dimensions: scaleDimensions(right.dimensions, -1),
-        displayUnit: invertUnit(right.displayUnit),
-        affinePoint: false
-      };
-    }
+    if (isScalar(left) && isQuantity(right))
+      return fromCore(right.core.inverse().multiply(left));
     throw new Error("Unsupported quantity division");
   }
   function powQuantity(quantity, exponentValue) {
-    if (quantity.affinePoint)
-      throw new Error("Affine quantity points cannot be exponentiated");
-    const exponent = integerExponent2(exponentValue);
-    const dimensions = scaleDimensions(quantity.dimensions, exponent);
-    const magnitude = powQuantityScalar(quantity.baseMagnitude, int3(exponent));
-    if (Object.keys(dimensions).length === 0)
-      return magnitude;
-    return {
-      type: "quantity",
-      baseMagnitude: magnitude,
-      dimensions,
-      displayUnit: powUnit(quantity.displayUnit, int3(exponent)),
-      affinePoint: false
-    };
+    return fromCore(coreQuantity(quantity).pow(integerExponent2(exponentValue)));
   }
-  function negateQuantity(quantity) {
-    return { ...quantity, baseMagnitude: negateQuantityScalar(quantity.baseMagnitude) };
+  function relationMask(left, right) {
+    return coreQuantity(left).relation(coreQuantity(right));
   }
   function quantityRelation(left, right, operation) {
     if (!dimensionsEqual(left.dimensions, right.dimensions)) {
@@ -62780,16 +64146,19 @@ ${indentStr})`;
         return false;
       if (operation === "neq")
         return true;
-      throw new Error(`Incompatible quantity dimensions for ordering: ${describeDimensions(left.dimensions)} and ${describeDimensions(right.dimensions)}`);
     }
-    if (isExactValue(left.baseMagnitude) || isExactValue(right.baseMagnitude)) {
+    let mask;
+    try {
+      mask = relationMask(left, right);
+    } catch (error) {
+      if (!(error instanceof ExactOrderError))
+        throw error;
       if (operation === "eq")
-        return equalScalars(left.baseMagnitude, right.baseMagnitude);
+        return false;
       if (operation === "neq")
-        return !equalScalars(left.baseMagnitude, right.baseMagnitude);
-      throw new Error("Exact symbolic quantity expressions are not ordered");
+        return true;
+      throw error;
     }
-    const mask = possibleRelations(left.baseMagnitude, right.baseMagnitude);
     switch (operation) {
       case "eq":
         return mask === Relation.EQUAL ? true : (mask & Relation.EQUAL) === 0 ? false : UNDECIDED;
@@ -62807,179 +64176,58 @@ ${indentStr})`;
         throw new Error(`Unknown quantity relation '${operation}'`);
     }
   }
-  function unitsEquivalent(left, right) {
-    return dimensionsEqual(left.dimensions, right.dimensions) && left.affine === right.affine && equalScalars(left.scale, right.scale) && equalScalars(left.offset || int3(0), right.offset || int3(0));
-  }
-  function formatUnit(unit) {
-    if (unit.type === "unit")
-      return unit.symbol;
-    const numerator = [];
-    const denominator = [];
-    const factors = [...unit.factors.entries()].sort(([a], [b]) => factorKey(a).localeCompare(factorKey(b)));
-    for (const [factor, exponent] of factors) {
-      const target = exponent > 0 ? numerator : denominator;
-      const power = Math.abs(exponent);
-      target.push(power === 1 ? factor.symbol : `${factor.symbol}^${power}`);
-    }
-    if (numerator.length === 0 && denominator.length === 0)
-      return "1";
-    const top = numerator.length ? numerator.join("*") : "1";
-    return denominator.length ? `${top}/${denominator.join("*")}` : top;
-  }
   function formatQuantity(quantity, formatScalar) {
     const magnitude = formatScalar(displayMagnitude(quantity));
     const separator = /^-?\d+\/\d+$/.test(magnitude) ? " " : "";
     return `${magnitude}${separator}~[${formatUnit(quantity.displayUnit)}]`;
   }
-  function unitEntry(collection, name) {
+  var collectionSystems = new WeakMap;
+  function checkCollection(collection) {
     if (!collection || collection.type !== "map" || !(collection.entries instanceof Map)) {
       throw new Error("Active Units value must be a RiX map collection");
     }
-    const value = collection.entries.get(name);
-    if (!isUnitValue(value))
-      throw new Error(`Unknown unit '${name}'`);
-    return value;
   }
-  function parseUnitExpression(source, collection) {
-    const input = String(source).replace(/\s+/g, "");
-    let index = 0;
-    function parsePrimary() {
-      if (input[index] === "(") {
-        index++;
-        const value = parseProduct();
-        if (input[index] !== ")")
-          throw new Error(`Expected ')' in unit expression '${source}'`);
-        index++;
-        return value;
-      }
-      const match = /^[\p{L}_][\p{L}\p{N}_]*/u.exec(input.slice(index));
-      if (!match)
-        throw new Error(`Invalid unit expression '${source}' at character ${index + 1}`);
-      index += match[0].length;
-      return unitEntry(collection, match[0]);
+  function systemFor(collection) {
+    checkCollection(collection);
+    const cached = collectionSystems.get(collection.entries);
+    if (cached && cached.size === collection.entries.size)
+      return cached.system;
+    const system = new UnitSystem({ scalars: rixScalars });
+    for (const [key, value] of collection.entries) {
+      if (!isUnitValue(value))
+        continue;
+      const folded = key !== value.core.name && !CORE_KEYS.has(key);
+      system.register(String(key), value.core, { replace: true, prefixes: !folded });
     }
-    function parsePower() {
-      let value = parsePrimary();
-      if (input[index] === "^") {
-        index++;
-        const match = /^-?\d+/.exec(input.slice(index));
-        if (!match)
-          throw new Error(`Expected integer exponent in unit expression '${source}'`);
-        index += match[0].length;
-        value = powUnit(value, int3(match[0]));
-      }
-      return value;
-    }
-    function parseProduct() {
-      let value = parsePower();
-      while (input[index] === "*" || input[index] === "/") {
-        const operator = input[index++];
-        const right = parsePower();
-        value = operator === "*" ? multiplyUnits(value, right) : divideUnits(value, right);
-      }
-      return value;
-    }
-    if (!input)
-      throw new Error("Unit expression cannot be empty");
-    const result = parseProduct();
-    if (index !== input.length)
-      throw new Error(`Invalid trailing input in unit expression '${source}'`);
-    return result;
+    collectionSystems.set(collection.entries, { system, size: collection.entries.size });
+    return system;
+  }
+  function parseUnitExpression2(source, collection) {
+    return wrapUnit(systemFor(collection).parse(String(source)));
   }
   function defineUnitFromValue(nameValue, definition) {
     const name = stringValue4(nameValue, "Unit name");
+    const scratch = new UnitSystem({ scalars: rixScalars });
     if (isUnitValue(definition)) {
-      return createUnit(name, {
-        symbol: name,
-        dimensions: definition.dimensions,
-        scale: definition.scale
-      });
+      if (definition.core.kind === "affine")
+        throw new Error("DefineUnit expects a linear Unit or Quantity definition");
+      return wrapUnit(scratch.define(name, definition.core));
     }
     if (!isQuantity(definition) || definition.affinePoint) {
       throw new Error("DefineUnit expects a linear Unit or Quantity definition");
     }
-    return createUnit(name, {
-      symbol: name,
-      dimensions: definition.dimensions,
-      scale: definition.baseMagnitude
-    });
+    return wrapUnit(scratch.define(name, definition.core));
   }
-  function createDefaultUnitCollection(exactCollection = createDefaultExactCollection()) {
+  var CORE_KEYS = new Set(units.names());
+  function createDefaultUnitCollection() {
     const entries = new Map;
-    const add = (name, options, aliases = []) => {
-      const unit = createUnit(name, options);
-      entries.set(name, unit);
-      entries.set(name.toLowerCase(), unit);
-      entries.set(unit.symbol, unit);
-      entries.set(unit.symbol.toLowerCase(), unit);
-      for (const alias of aliases)
-        entries.set(alias, unit);
-      return unit;
-    };
-    const m = add("m", { dimensions: { Length: 1 } }, ["meter", "metre"]);
-    const s = add("s", { dimensions: { Time: 1 } }, ["second"]);
-    const kg = add("kg", { dimensions: { Mass: 1 } }, ["kilogram"]);
-    add("A", { dimensions: { Current: 1 } }, ["ampere"]);
-    add("deltaK", {
-      dimensions: { Temperature: 1 },
-      symbol: "deltaK",
-      difference: true
-    });
-    add("K", { dimensions: { Temperature: 1 }, symbol: "K" }, ["kelvin"]);
-    add("mol", { dimensions: { Amount: 1 } }, ["mole"]);
-    add("cd", { dimensions: { Luminosity: 1 } }, ["candela"]);
-    add("rad", { dimensions: { Angle: 1 } }, ["radian"]);
-    const pi = exactCollection?.entries?.get("pi");
-    if (pi) {
-      add("deg", {
-        dimensions: { Angle: 1 },
-        symbol: "deg",
-        scale: divideScalars(pi, int3(180))
-      }, ["degree"]);
-      add("turn", {
-        dimensions: { Angle: 1 },
-        symbol: "turn",
-        scale: multiplyScalars(int3(2), pi)
-      }, ["turns", "revolution"]);
+    for (const name of CORE_KEYS)
+      entries.set(name, wrapUnit(units.get(name)));
+    for (const name of CORE_KEYS) {
+      const lower = name.toLowerCase();
+      if (!entries.has(lower))
+        entries.set(lower, entries.get(name));
     }
-    add("min", { dimensions: s.dimensions, scale: int3(60), symbol: "min" }, ["minute"]);
-    add("h", { dimensions: s.dimensions, scale: int3(3600), symbol: "h" }, ["hour"]);
-    add("day", { dimensions: s.dimensions, scale: int3(86400), symbol: "day" });
-    add("km", { dimensions: m.dimensions, scale: int3(1000), symbol: "km" }, ["kilometer", "kilometre"]);
-    add("cm", { dimensions: m.dimensions, scale: rat(1n, 100n), symbol: "cm" });
-    add("mm", { dimensions: m.dimensions, scale: rat(1n, 1000n), symbol: "mm" });
-    add("in", { dimensions: m.dimensions, scale: rat(127n, 5000n), symbol: "in" }, ["inch"]);
-    add("ft", { dimensions: m.dimensions, scale: rat(381n, 1250n), symbol: "ft" }, ["foot"]);
-    add("yd", { dimensions: m.dimensions, scale: rat(1143n, 1250n), symbol: "yd" }, ["yard"]);
-    add("mi", { dimensions: m.dimensions, scale: rat(201168n, 125n), symbol: "mi" }, ["mile"]);
-    add("Hz", { dimensions: { Time: -1 }, symbol: "Hz" }, ["hertz"]);
-    add("N", { dimensions: { Mass: 1, Length: 1, Time: -2 }, symbol: "N" }, ["newton"]);
-    add("J", { dimensions: { Mass: 1, Length: 2, Time: -2 }, symbol: "J" }, ["joule"]);
-    add("W", { dimensions: { Mass: 1, Length: 2, Time: -3 }, symbol: "W" }, ["watt"]);
-    add("Pa", { dimensions: { Mass: 1, Length: -1, Time: -2 }, symbol: "Pa" }, ["pascal"]);
-    const deltaDegC = add("deltaDegC", { dimensions: { Temperature: 1 }, symbol: "deltaDegC", difference: true });
-    const deltaDegF = add("deltaDegF", {
-      dimensions: { Temperature: 1 },
-      symbol: "deltaDegF",
-      difference: true,
-      scale: rat(5n, 9n)
-    });
-    add("degC", {
-      dimensions: { Temperature: 1 },
-      symbol: "degC",
-      affine: true,
-      scale: int3(1),
-      offset: rat(27315n, 100n),
-      differenceUnit: deltaDegC
-    }, ["celsius"]);
-    add("degF", {
-      dimensions: { Temperature: 1 },
-      symbol: "degF",
-      affine: true,
-      scale: rat(5n, 9n),
-      offset: rat(45967n, 180n),
-      differenceUnit: deltaDegF
-    }, ["fahrenheit"]);
     return {
       type: "map",
       entries,
@@ -63656,7 +64904,7 @@ ${indentStr})`;
     const integer = integerValue(value);
     return integer === null ? null : new Fraction(integer, 1n);
   }
-  function isZero2(value) {
+  function isZero3(value) {
     value = semanticLiteralValue(value);
     if (value instanceof Integer)
       return value.value === 0n;
@@ -63736,9 +64984,9 @@ ${indentStr})`;
   function applyAdd(left, right) {
     left = semanticLiteralValue(left);
     right = semanticLiteralValue(right);
-    if (isZero2(left))
+    if (isZero3(left))
       return right;
-    if (isZero2(right))
+    if (isZero3(right))
       return left;
     if (left instanceof Integer && right instanceof Integer)
       return left.add(right);
@@ -63766,7 +65014,7 @@ ${indentStr})`;
   function applySubtract(left, right) {
     left = semanticLiteralValue(left);
     right = semanticLiteralValue(right);
-    if (isZero2(right))
+    if (isZero3(right))
       return left;
     if (left instanceof Integer && right instanceof Integer)
       return left.subtract(right);
@@ -63794,7 +65042,7 @@ ${indentStr})`;
   function applyMultiply(left, right) {
     left = semanticLiteralValue(left);
     right = semanticLiteralValue(right);
-    if (isZero2(left) || isZero2(right))
+    if (isZero3(left) || isZero3(right))
       return new Integer(0n);
     if (isOne2(left))
       return right;
@@ -63814,7 +65062,7 @@ ${indentStr})`;
   function applyDivide(left, right) {
     left = semanticLiteralValue(left);
     right = semanticLiteralValue(right);
-    if (isZero2(right))
+    if (isZero3(right))
       throw new Error("Structural division by zero");
     if (isOne2(right))
       return left;
@@ -64074,21 +65322,21 @@ ${indentStr})`;
     return integer === null ? null : integer;
   }
   function componentAdd(left, right, mode) {
-    if (isZero2(left))
+    if (isZero3(left))
       return right;
-    if (isZero2(right))
+    if (isZero3(right))
       return left;
     return mode === "apply" ? applyStructuralBinary("+", left, right) : structuralForm("Sum", [left, right], "construct", combinedSpan(left, right));
   }
   function componentSubtract(left, right, mode) {
-    if (isZero2(right))
+    if (isZero3(right))
       return left;
-    if (isZero2(left))
+    if (isZero3(left))
       return componentNegate(right, mode);
     return mode === "apply" ? applyStructuralBinary("-", left, right) : structuralForm("Difference", [left, right], "construct", combinedSpan(left, right));
   }
   function componentMultiply(left, right, mode) {
-    if (isZero2(left) || isZero2(right))
+    if (isZero3(left) || isZero3(right))
       return new Integer(0n);
     if (isOne2(left))
       return right;
@@ -64097,7 +65345,7 @@ ${indentStr})`;
     return mode === "apply" ? applyStructuralBinary("*", left, right) : structuralForm("Product", [left, right], "construct", combinedSpan(left, right));
   }
   function componentNegate(value, mode) {
-    if (isZero2(value))
+    if (isZero3(value))
       return value;
     if (value instanceof Integer)
       return value.negate();
@@ -64314,7 +65562,7 @@ ${indentStr})`;
       return state.components[0];
     if (!state.usesBasis)
       return state.components[0];
-    const onlyReal = state.components.slice(1).every(isZero2);
+    const onlyReal = state.components.slice(1).every(isZero3);
     if (state.mode === "apply" && onlyReal)
       return state.components[0];
     return structuralAlgebra(profile, state.components, state.mode, structuralSourceSpan(value));
@@ -64422,7 +65670,7 @@ ${indentStr})`;
     if (isStructuralLiteral(value))
       return structuralValueToIr(value.value);
     if (isStructuralAlgebra(value)) {
-      if (value.components.slice(1).every(isZero2))
+      if (value.components.slice(1).every(isZero3))
         return structuralValueToIr(value.components[0]);
       throw new Error(`Structural ${value.profile} form cannot be represented by scalar symbolic IR`);
     }
@@ -64534,7 +65782,7 @@ ${indentStr})`;
     }
     if (isStructuralAlgebra(value)) {
       const components = value.components.map((component) => collapseStructuralValue(component, context));
-      if (components.slice(1).every(isZero2))
+      if (components.slice(1).every(isZero3))
         return components[0];
       const profile = createStructuralAlgebraProfile(value.profile, value.basis, {
         cayleyDickson: ["Complex", "Quaternion", "Octonion"].includes(value.profile)
@@ -64882,6 +66130,12 @@ ${indentStr})`;
       return `|${renderSymbolicIr(node.args[0])}|`;
     if (node.fn === "INTERVAL")
       return node.args.map((arg) => renderSymbolicIr(arg)).join(":");
+    if (node.fn === "BETWEEN") {
+      const [shape, ...values] = node.args;
+      const spelled = String(shape?.args?.[0] ?? shape ?? "");
+      let k = 0;
+      return [...spelled].map((ch) => ch === "_" ? (k++, "_") : ch === "v" ? renderSymbolicIr(values[k++]) : ch === "!" ? ":!" : ":").join("");
+    }
     if (node.fn === "ARRAY")
       return `[${node.args.map((arg) => renderSymbolicIr(arg)).join(", ")}]`;
     if (node.fn === "TUPLE")
@@ -65274,7 +66528,7 @@ ${indentStr})`;
   function rationalToIr(value) {
     return value.denominator === 1n ? literal(value.numerator) : ir("DIV", literal(value.numerator), literal(value.denominator));
   }
-  function isZero3(node) {
+  function isZero4(node) {
     const value = rationalFromIr(node);
     return Boolean(value && value.numerator === 0n);
   }
@@ -65288,19 +66542,19 @@ ${indentStr})`;
   }
   function binary(fn, left, right) {
     if (fn === "ADD") {
-      if (isZero3(left))
+      if (isZero4(left))
         return right;
-      if (isZero3(right))
+      if (isZero4(right))
         return left;
     }
     if (fn === "SUB") {
-      if (isZero3(right))
+      if (isZero4(right))
         return left;
-      if (isZero3(left))
+      if (isZero4(left))
         return neg(right);
     }
     if (fn === "MUL") {
-      if (isZero3(left) || isZero3(right))
+      if (isZero4(left) || isZero4(right))
         return literal(0);
       if (isOne3(left))
         return right;
@@ -65308,13 +66562,13 @@ ${indentStr})`;
         return left;
     }
     if (fn === "DIV") {
-      if (isZero3(left))
+      if (isZero4(left))
         return literal(0);
       if (isOne3(right))
         return left;
     }
     if (fn === "POW") {
-      if (isZero3(right))
+      if (isZero4(right))
         return literal(1);
       if (isOne3(right))
         return left;
@@ -65352,7 +66606,12 @@ ${indentStr})`;
       return binary("DIV", numerator, binary("POW", cloneIr(right), literal(2)));
     }
     if (node.fn === "POW") {
+      if (independentOf(node, variable))
+        return literal(0);
       const exponent = rationalFromIr(right);
+      if (!exponent && independentOf(right, variable)) {
+        return binary("MUL", binary("MUL", cloneIr(right), binary("POW", cloneIr(left), ir("SUB", cloneIr(right), literal(1)))), derivative(left, variable));
+      }
       if (!exponent || exponent.denominator !== 1n)
         throw new Error("Deriv supports only exact integer literal powers");
       return binary("MUL", binary("MUL", literal(exponent.numerator), binary("POW", cloneIr(left), literal(exponent.numerator - 1n))), derivative(left, variable));
@@ -65730,7 +66989,7 @@ ${indentStr})`;
     for (const [power, coefficient] of right) {
       const incoming = subtract ? neg(cloneIr(coefficient)) : cloneIr(coefficient);
       result.set(power, result.has(power) ? binary("ADD", result.get(power), incoming) : incoming);
-      if (isZero3(result.get(power)))
+      if (isZero4(result.get(power)))
         result.delete(power);
     }
     return result;
@@ -65742,7 +67001,7 @@ ${indentStr})`;
         const power = leftPower + rightPower;
         const coefficient = binary("MUL", cloneIr(leftCoefficient), cloneIr(rightCoefficient));
         result.set(power, result.has(power) ? binary("ADD", result.get(power), coefficient) : coefficient);
-        if (isZero3(result.get(power)))
+        if (isZero4(result.get(power)))
           result.delete(power);
       }
     }
@@ -65859,7 +67118,7 @@ ${indentStr})`;
         }
         const existing = remainder.get(targetPower) || literal(0);
         const next = binary("SUB", existing, binary("MUL", cloneIr(coefficient), cloneIr(divisorCoefficient)));
-        if (isZero3(next))
+        if (isZero4(next))
           remainder.delete(targetPower);
         else
           remainder.set(targetPower, next);
@@ -65928,7 +67187,7 @@ ${indentStr})`;
     let expression = null;
     for (let index = 0;index < remainders.length; index++) {
       const remainder = polynomialToIr(remainders[index], retrieve(variable));
-      if (isZero3(remainder))
+      if (isZero4(remainder))
         continue;
       const term = signedTerm(remainder, base.expression, BigInt(index));
       if (expression === null)
@@ -66195,8 +67454,9 @@ ${indentStr})`;
       impl: ([value, order = 1, variable = null]) => {
         let result = value;
         const count = order instanceof Integer ? Number(order.value) : Number(order || 1);
-        for (let index = 0;index < count; index++)
-          result = calculus(result, variable, "Deriv");
+        for (let index = 0;index < count; index++) {
+          result = typeof result?.__derive === "function" ? result.__derive(variable?.value ?? variable) : calculus(result, variable, "Deriv");
+        }
         return result;
       },
       pure: true,
@@ -66206,6 +67466,8 @@ ${indentStr})`;
       impl: ([value, order = 1, variable = null]) => {
         let result = value;
         const count = order instanceof Integer ? Number(order.value) : Number(order || 1);
+        if (typeof result?.__derive === "function")
+          throw new Error("Integrals of piecewise functions are not implemented yet");
         for (let index = 0;index < count; index++)
           result = calculus(result, variable, "Integrate");
         return result;
@@ -70159,6 +71421,9 @@ ${indentStr})`;
           return `{= ${entries.join(", ")} }`;
         });
       }
+      if (val.__piecewise?.source) {
+        return `[Piecewise: ${val.__piecewise.source}]`;
+      }
       if (val.type === "function" || val.type === "lambda") {
         return formatCallablePreview(val, val.type === "lambda" ? "Lambda" : "Function");
       }
@@ -71211,7 +72476,7 @@ ${indented.join(`,
     }
     throw new Error(`Unsupported Calculus expression kind ${String(kind)}`);
   }
-  function exactRational2(value) {
+  function exactRational3(value) {
     if (value instanceof Rational)
       return value;
     if (value instanceof Integer)
@@ -71221,7 +72486,7 @@ ${indented.join(`,
     return null;
   }
   function graphConstant(value) {
-    const rational = exactRational2(value);
+    const rational = exactRational3(value);
     if (!rational)
       throw new Error("nonRationalGraphConstant");
     const exact = rational.denominator === 1n ? new Integer(rational.numerator) : rational;
@@ -71554,7 +72819,7 @@ ${indented.join(`,
   function exactGraphValue(expression, value) {
     if (!isExpression(expression) || expressionKind(expression) !== "constant")
       return false;
-    const actual = exactRational2(mapValue2(expression, "value"));
+    const actual = exactRational3(mapValue2(expression, "value"));
     return actual?.equals(new Rational(value)) === true;
   }
   function graphNegate(value) {
@@ -72326,7 +73591,7 @@ ${indented.join(`,
   function recognizeRationalGraphNode(expression, variable, budget) {
     const kind = expressionKind(expression);
     if (kind === "constant") {
-      const value = exactRational2(mapValue2(expression, "value"));
+      const value = exactRational3(mapValue2(expression, "value"));
       if (!value)
         throw new Error("nonRationalGraphConstant");
       return rationalGraphValue([value], undefined, [], budget);
@@ -73126,7 +74391,7 @@ ${indented.join(`,
     maxComponents: 1e4,
     maxPolynomialDegree: 256
   });
-  function exactRational3(value) {
+  function exactRational4(value) {
     if (value instanceof Rational)
       return value;
     if (value instanceof Integer)
@@ -73138,7 +74403,7 @@ ${indented.join(`,
   function normalizePolynomial2(value) {
     if (!Array.isArray(value) || value.length === 0)
       throw new Error("invalidPolynomial");
-    const polynomial = value.map(exactRational3);
+    const polynomial = value.map(exactRational4);
     while (polynomial.length > 1 && polynomial.at(-1).equals(Rational.zero))
       polynomial.pop();
     return polynomial;
@@ -73197,7 +74462,7 @@ ${indented.join(`,
     return Array.isArray(left) && left.length === right.length && left.every((polynomial, index) => samePolynomial(polynomial, right[index]));
   }
   function polynomialSignAt(polynomial, point) {
-    const x = exactRational3(point);
+    const x = exactRational4(point);
     let value = Rational.zero;
     for (let index = polynomial.length - 1;index >= 0; index -= 1) {
       value = value.multiply(x).add(polynomial[index]);
@@ -73402,7 +74667,7 @@ ${indented.join(`,
       ...value,
       parent: asSet(value.parent),
       pieces: value.pieces.map(asSet),
-      roots: (value.roots || []).map(exactRational3)
+      roots: (value.roots || []).map(exactRational4)
     };
   }
   function rangeCoverFact(value) {
@@ -74193,7 +75458,7 @@ ${indented.join(`,
       return BigInt(value);
     return fallback;
   }
-  function exactRational4(value) {
+  function exactRational5(value) {
     if (value instanceof Rational)
       return value;
     if (value instanceof Integer)
@@ -74557,7 +75822,7 @@ ${indented.join(`,
   function affineEvaluate(expression, box, state, conventions) {
     const kind = expressionKind2(expression);
     if (kind === "constant") {
-      const value = exactRational4(mapValue3(expression, "value"));
+      const value = exactRational5(mapValue3(expression, "value"));
       if (!value)
         throw new Error("affineRequiresExactRationalConstants");
       return affineForm(value);
@@ -74586,7 +75851,7 @@ ${indented.join(`,
       throw new Error("affineOperatorArity");
     const left = affineEvaluate(operands[0], box, state, conventions);
     if (operation === "power") {
-      const exponent = expressionKind2(operands[1]) === "constant" ? exactRational4(mapValue3(operands[1], "value")) : null;
+      const exponent = expressionKind2(operands[1]) === "constant" ? exactRational5(mapValue3(operands[1], "value")) : null;
       if (!exponent || exponent.denominator !== 1n || exponent.numerator < 0n || exponent.numerator > 32n) {
         throw new Error("affinePowerRequiresSmallNonnegativeInteger");
       }
@@ -75173,7 +76438,7 @@ ${indented.join(`,
   var VALIDATED_BOX_CHECKER = "rix.runtime.validated-box-checker@1";
   var MAX_RATIONAL_DIGITS = 4096;
   var MAX_REPLAY_TEXT = 16 * 1024 * 1024;
-  var ZERO2 = Rational.zero;
+  var ZERO3 = Rational.zero;
   var point2 = (value) => new RationalInterval(rational2(value, "intervalPoint"), value);
   var seq2 = (value) => Array.isArray(value) ? value : Array.isArray(value?.values) ? value.values : null;
   var text12 = (value) => typeof value === "string" ? value : value?.type === "string" ? value.value : null;
@@ -75248,16 +76513,16 @@ ${indented.join(`,
     return rows.map((row) => seq2(row).map((entry) => interval4(entry, label)));
   }
   var midpoint2 = (value) => value.low.add(value.high).divide(new Rational(2));
-  var containsZero = (value) => !value.low.greaterThan(ZERO2) && !value.high.lessThan(ZERO2);
+  var containsZero = (value) => !value.low.greaterThan(ZERO3) && !value.high.lessThan(ZERO3);
   var add2 = (a, b) => interval4(a.add(b), "sum");
   var sub = (a, b) => interval4(a.subtract(b), "difference");
   var mul = (a, b) => interval4(a.multiply(b), "product");
   var div = (a, b) => interval4(a.divide(b), "quotient");
-  var sum = (values) => values.reduce(add2, point2(ZERO2));
+  var sum = (values) => values.reduce(add2, point2(ZERO3));
   var norm = (rows) => rows.reduce((largest, row) => {
-    const total = row.reduce((a, b) => a.add(b.abs()), ZERO2);
+    const total = row.reduce((a, b) => a.add(b.abs()), ZERO3);
     return total.greaterThan(largest) ? total : largest;
-  }, ZERO2);
+  }, ZERO3);
   var freeze = (value) => Object.freeze(value);
   function optionsObject(value) {
     const entries = value instanceof Map ? value : value?.entries instanceof Map ? value.entries : new Map(Object.entries(value || {}));
@@ -75308,7 +76573,7 @@ ${indented.join(`,
     const inverseMidpoint = invertRationalMatrix(midpointMatrix);
     const condition = inverseMidpoint ? rational2(norm(midpointMatrix).multiply(norm(inverseMidpoint)), "conditionEstimate") : null;
     const threshold = rational2(field3(options, "illConditionThreshold", new Rational(1e8)), "illConditionThreshold");
-    if (!threshold.greaterThan(ZERO2))
+    if (!threshold.greaterThan(ZERO3))
       throw new Error("illConditionThresholdMustBePositive");
     const diagnostics = condition?.greaterThan(threshold) ? ["illConditionedMidpointMatrix"] : [];
     const rows = preconditioner.map((row) => Array.from({ length: n }, (_, column) => sum(row.map((entry, k) => mul(point2(entry), A[k][column])))));
@@ -75342,7 +76607,7 @@ ${indented.join(`,
         for (let j = column + 1;j < n; j += 1)
           rows[row][j] = sub(rows[row][j], mul(factor, rows[column][j]));
         right[row] = sub(right[row], mul(factor, right[column]));
-        rows[row][column] = point2(ZERO2);
+        rows[row][column] = point2(ZERO3);
         eliminations += 1;
         stages.push({ column: column + 1, row: row + 1, factor, before, beforeRhs, after: [...rows[row]], afterRhs: right[row] });
       }
@@ -75440,7 +76705,7 @@ ${indented.join(`,
         try {
           const check = checkedSystemBoxData(expressions, jacobian, candidate, graphOptions, conventions);
           graphEvaluations += check.graphEvaluations;
-          if (check.functionRange.every((entry) => entry.low.equals(ZERO2) && entry.high.equals(ZERO2)))
+          if (check.functionRange.every((entry) => entry.low.equals(ZERO3) && entry.high.equals(ZERO3)))
             boundaryRoot = image.map((entry) => entry.low);
         } catch {}
       }
@@ -75485,8 +76750,8 @@ ${indented.join(`,
   function subdivisionOptions(options) {
     const maxBoxes = count(field3(options, "maxBoxes", field3(options, "maxWork")), 64, 4096, "maxBoxes");
     const maxDepth = count(field3(options, "maxDepth"), 20, 128, "maxDepth");
-    const minWidth = rational2(field3(options, "minWidth", ZERO2), "minWidth");
-    if (minWidth.lessThan(ZERO2))
+    const minWidth = rational2(field3(options, "minWidth", ZERO3), "minWidth");
+    if (minWidth.lessThan(ZERO3))
       throw new Error("minWidthMustBeNonnegative");
     const method = text12(field3(options, "method", "intervalNewton"));
     if (!["intervalNewton", "krawczyk"].includes(method))
@@ -76047,7 +77312,7 @@ ${indented.join(`,
       throw new Error(`${label}OutOfRange`);
     return Number(n.numerator);
   }
-  function normalize2(view) {
+  function normalize3(view) {
     if (outputValueKind(view) === "graphic")
       return { graphic: view, snapshot: null };
     if (text13(field5(view, "schema")) === "rix.scene3d.snapshot@1" && outputValueKind(field5(view, "value")) === "graphic")
@@ -76062,7 +77327,7 @@ ${indented.join(`,
     const gap = exact4(field5(options, "gap", new Integer(16n)), "linkedGap");
     if (gap.lessThan(Rational.zero))
       throw new Error("linkedGapMustBeNonnegative");
-    const input = views.map(normalize2);
+    const input = views.map(normalize3);
     const serialize = createFrameSerializer();
     const snapshotMetadata = (snapshot) => snapshot ? map5(["schema", "source", "uncertainty", "diagnostics"].map((key) => [key, field5(snapshot, key)])) : null;
     for (const { graphic, snapshot } of input) {
@@ -77365,6 +78630,211 @@ ${indented.join(`,
     return captureResolvedValue(value, mode);
   }
 
+  // src/runtime/integer-types.js
+  var INTEGER_SEARCH_BUDGET = 1e4;
+  var mod = (a, m) => (a % m + m) % m;
+  var gcd3 = (a, b) => {
+    a = a < 0n ? -a : a;
+    b = b < 0n ? -b : b;
+    while (b)
+      [a, b] = [b, a % b];
+    return a;
+  };
+  var lcm2 = (a, b) => a / gcd3(a, b) * b;
+  var big = (value) => {
+    if (value === null || value === undefined)
+      return null;
+    if (typeof value === "bigint")
+      return value;
+    if (typeof value === "number")
+      return BigInt(value);
+    if (value instanceof Integer)
+      return value.value;
+    if (value instanceof Rational) {
+      if (value.denominator !== 1n)
+        throw new Error("Integer type shapes need integer bounds and residues");
+      return value.numerator;
+    }
+    if (typeof value === "string")
+      return BigInt(value);
+    throw new Error("Integer type shapes need integer bounds and residues");
+  };
+  function normalizeShape(spec = {}) {
+    const m = big(spec.mod) ?? 1n;
+    if (m <= 0n)
+      throw new Error("An integer type's modulus must be positive");
+    const raw = spec.residues === undefined || spec.residues === null ? [0n] : spec.residues;
+    const residues = [...new Set((m === 1n ? [0n] : raw.map((r) => mod(big(r), m))).map(String))].map((r) => BigInt(r)).sort((a, b) => a < b ? -1 : a > b ? 1 : 0);
+    if (residues.length === 0)
+      throw new Error("An integer type needs at least one residue");
+    const min = big(spec.min);
+    const max = big(spec.max);
+    let shape = { mod: m, residues, min, max };
+    for (let d = 1n;d < m; d++) {
+      if (m % d !== 0n)
+        continue;
+      const reduced = [...new Set(residues.map((r) => String(mod(r, d))))].map((r) => BigInt(r));
+      const expanded = [];
+      for (let k = 0n;k < m / d; k++)
+        for (const r of reduced)
+          expanded.push(r + k * d);
+      if (expanded.length === residues.length) {
+        shape = { mod: d, residues: reduced.sort((a, b) => a < b ? -1 : a > b ? 1 : 0), min, max };
+        break;
+      }
+    }
+    return Object.freeze(shape);
+  }
+  var INTEGER_SHAPES = Object.freeze({
+    integer: normalizeShape({}),
+    natural: normalizeShape({ min: 0n }),
+    positive: normalizeShape({ min: 1n }),
+    negative: normalizeShape({ max: -1n }),
+    even: normalizeShape({ mod: 2n, residues: [0n] }),
+    odd: normalizeShape({ mod: 2n, residues: [1n] })
+  });
+  var BUILTIN_INTEGER_TYPE_NAMES = Object.freeze(["Natural", "Positive", "Negative", "Even", "Odd"]);
+  function shapeHas(shape, n) {
+    if (shape.min !== null && n < shape.min)
+      return false;
+    if (shape.max !== null && n > shape.max)
+      return false;
+    return shape.residues.includes(mod(n, shape.mod));
+  }
+  function intersectShapes(a, b) {
+    const m = lcm2(a.mod, b.mod);
+    const residues = [];
+    for (let r = 0n;r < m; r++) {
+      if (a.residues.includes(mod(r, a.mod)) && b.residues.includes(mod(r, b.mod)))
+        residues.push(r);
+    }
+    const min = a.min === null ? b.min : b.min === null ? a.min : a.min > b.min ? a.min : b.min;
+    const max = a.max === null ? b.max : b.max === null ? a.max : a.max < b.max ? a.max : b.max;
+    if (residues.length === 0 || min !== null && max !== null && min > max)
+      return { empty: true };
+    return normalizeShape({ mod: m, residues, min, max });
+  }
+  function complementShape(shape) {
+    const hasBounds = shape.min !== null || shape.max !== null;
+    const restricted = shape.residues.length < Number(shape.mod);
+    if (!hasBounds) {
+      if (!restricted)
+        return { empty: true };
+      const residues = [];
+      for (let r = 0n;r < shape.mod; r++)
+        if (!shape.residues.includes(r))
+          residues.push(r);
+      return normalizeShape({ mod: shape.mod, residues });
+    }
+    if (restricted)
+      return null;
+    if (shape.min !== null && shape.max === null)
+      return normalizeShape({ max: shape.min - 1n });
+    if (shape.max !== null && shape.min === null)
+      return normalizeShape({ min: shape.max + 1n });
+    return null;
+  }
+  function shapeNext(shape, n, strict = false) {
+    let start = strict ? n + 1n : n;
+    if (shape.min !== null && start < shape.min)
+      start = shape.min;
+    const base = start - mod(start, shape.mod);
+    for (const offset of [0n, shape.mod]) {
+      for (const r of shape.residues) {
+        const candidate = base + offset + r;
+        if (candidate >= start) {
+          return shape.max !== null && candidate > shape.max ? null : candidate;
+        }
+      }
+    }
+    return null;
+  }
+  function shapePrev(shape, n, strict = false) {
+    let start = strict ? n - 1n : n;
+    if (shape.max !== null && start > shape.max)
+      start = shape.max;
+    const base = start - mod(start, shape.mod);
+    for (const offset of [0n, -shape.mod]) {
+      for (let i = shape.residues.length - 1;i >= 0; i--) {
+        const candidate = base + offset + shape.residues[i];
+        if (candidate <= start) {
+          return shape.min !== null && candidate < shape.min ? null : candidate;
+        }
+      }
+    }
+    return null;
+  }
+  function buildIntegerConstraint(chain, resolve) {
+    let shape = INTEGER_SHAPES.integer;
+    let empty = false;
+    const tests = [];
+    const hooks = [];
+    for (const { name, exclude } of chain) {
+      const entry = resolve(name);
+      if (entry.shape) {
+        const part = exclude ? complementShape(entry.shape) : entry.shape;
+        if (part === null) {
+          tests.push((n) => !shapeHas(entry.shape, n));
+          continue;
+        }
+        if (part.empty) {
+          empty = true;
+          continue;
+        }
+        const joined = intersectShapes(shape, part);
+        if (joined.empty)
+          empty = true;
+        else
+          shape = joined;
+        continue;
+      }
+      tests.push(exclude ? (n) => !entry.test(n) : entry.test);
+      if (!exclude && (entry.next || entry.prev))
+        hooks.push(entry);
+    }
+    const text = chain.length ? chain.map((t) => `::${t.exclude ? "!" : ""}${t.name}`).join("") : "::Integer";
+    if (empty) {
+      return { empty: true, shape: null, test: () => false, next: () => null, prev: () => null, text };
+    }
+    if (tests.length === 0) {
+      return {
+        shape,
+        test: (n) => shapeHas(shape, n),
+        next: (n, strict = false) => shapeNext(shape, n, strict),
+        prev: (n, strict = false) => shapePrev(shape, n, strict),
+        text
+      };
+    }
+    const test = (n) => shapeHas(shape, n) && tests.every((t) => t(n));
+    const hook = hooks.length === 1 && tests.length === 1 ? hooks[0] : null;
+    const step = (n, strict, direction) => {
+      let candidate = direction > 0 ? shapeNext(shape, n, strict) : shapePrev(shape, n, strict);
+      for (let i = 0;candidate !== null && i < INTEGER_SEARCH_BUDGET; i++) {
+        if (test(candidate))
+          return candidate;
+        if (hook && (direction > 0 ? hook.next : hook.prev)) {
+          const jumped = direction > 0 ? hook.next(candidate) : hook.prev(candidate);
+          if (jumped === null)
+            return null;
+          candidate = jumped;
+          if (test(candidate))
+            return candidate;
+        }
+        candidate = direction > 0 ? shapeNext(shape, candidate, true) : shapePrev(shape, candidate, true);
+      }
+      if (candidate === null)
+        return null;
+      throw new Error(`No member of ${text} found within ${INTEGER_SEARCH_BUDGET} steps ${direction > 0 ? "above" : "below"} ${n}; a bound such as ::Natural keeps the search finite`);
+    };
+    return {
+      shape: null,
+      test,
+      next: (n, strict = false) => step(n, strict, 1),
+      prev: (n, strict = false) => step(n, strict, -1),
+      text
+    };
+  }
+
   // src/runtime/range-set-interchange.js
   var RANGE_SET_INTERCHANGE_VERSION = 1;
   var RANGE_SET_STABLE_VERSIONS = Object.freeze([1]);
@@ -78556,6 +80026,15 @@ ${indented.join(`,
     registerType({ name: "Vector", nativeType: "vector", defaultTraits: [], convert: (value) => value?.type === "vector" ? value : null, validate: (value) => value?.type === "vector", proto: () => makeProto([["Describe", valueMethod("Describe", () => stringObj2("type:Vector"))]]) });
     registerType({ name: "Covector", nativeType: "covector", defaultTraits: [], convert: (value) => value?.type === "covector" ? value : null, validate: (value) => value?.type === "covector", proto: () => makeProto([["Describe", valueMethod("Describe", () => stringObj2("type:Covector"))]]) });
     registerType({ name: "Tensor", nativeType: "tensor", defaultTraits: [], convert: (value) => value?.type === "tensor" ? value : null, validate: (value) => value?.type === "tensor", proto: () => makeProto([["Describe", valueMethod("Describe", () => stringObj2("type:Tensor"))]]) });
+    for (const [name, description] of [
+      ["Natural", "integers n >= 0"],
+      ["Positive", "integers n >= 1"],
+      ["Negative", "integers n <= -1"],
+      ["Even", "even integers"],
+      ["Odd", "odd integers"]
+    ]) {
+      registerType(integerSubtypeSpec(name, INTEGER_SHAPES[name.toLowerCase()], description));
+    }
     for (const name of typeRegistry.list())
       builtinTypeNames.add(semanticNameKey(name));
     builtinsRegistered = true;
@@ -78733,8 +80212,14 @@ ${indented.join(`,
     if (!spec || spec.type !== "map" || !(spec.entries instanceof Map)) {
       throw new Error("TypeRegister expects a map spec");
     }
+    const shapeValue = mapGet(spec, "shape");
+    if (shapeValue !== undefined && shapeValue !== null) {
+      return registerIntegerTypeFromRix(mapGet(spec, "name"), shapeValue, context, spec);
+    }
     const proto = protoFromRixMap(mapGet(spec, "proto"), context) || makeProto();
     const registration = {
+      next: captureHook(mapGet(spec, "next") || null, context),
+      prev: captureHook(mapGet(spec, "prev") || null, context),
       name: colonName(mapGet(spec, "name")),
       aliases: listNames(mapGet(spec, "aliases")),
       nativeType: colonName(mapGet(spec, "nativeType")),
@@ -78760,6 +80245,79 @@ ${indented.join(`,
     return entry;
   }
   registerBuiltinSemanticTypes();
+  function integerSubtypeSpec(name, shape, description = "") {
+    return {
+      name,
+      nativeType: "integer",
+      parent: "Integer",
+      defaultTraits: ["integer", "rational", "number", "ordered"],
+      shape,
+      convert: (value) => value instanceof Integer && shapeHas(shape, value.value) ? value : null,
+      validate: (value) => value instanceof Integer && shapeHas(shape, value.value),
+      proto: () => makeProto([["Describe", valueMethod("Describe", () => stringObj2(`type:${name}`))]]),
+      description
+    };
+  }
+  function shapeFromRixMap(value) {
+    if (!value || value.type !== "map" || !(value.entries instanceof Map)) {
+      throw new Error("An integer type shape is a map such as {= mod=4, residues=[3], min=0 }");
+    }
+    const residues = mapGet(value, "residues");
+    const list = residues === undefined || residues === null ? undefined : isRixList(residues) ? residues.values : [residues];
+    return normalizeShape({
+      mod: mapGet(value, "mod") ?? undefined,
+      residues: list,
+      min: mapGet(value, "min") ?? null,
+      max: mapGet(value, "max") ?? null
+    });
+  }
+  function registerIntegerTypeFromRix(nameValue, shapeValue, context = null, spec = null) {
+    const name = colonName(nameValue);
+    if (!name)
+      throw new Error("IntegerType needs a name such as :ThreeMod4");
+    const shape = shapeFromRixMap(shapeValue);
+    const registration = integerSubtypeSpec(name, shape);
+    if (spec) {
+      const proto = protoFromRixMap(mapGet(spec, "proto"), context);
+      if (proto)
+        registration.proto = () => proto;
+      const aliases = listNames(mapGet(spec, "aliases"));
+      if (aliases.length)
+        registration.aliases = aliases;
+    }
+    const entry = typeRegistry.has(name) ? replaceRegisteredType(registration) : registerType(registration);
+    if (context?.getEnv && context?.setEnv) {
+      const registered = context.getEnv("__rix_registered_types__", new Set);
+      registered.add(entry.name);
+      context.setEnv("__rix_registered_types__", registered);
+    }
+    return entry;
+  }
+  function resolveIntegerType(name, context = null, evaluate = null) {
+    if (semanticNameKey(name) === "integer")
+      return { shape: INTEGER_SHAPES.integer };
+    const entry = typeRegistry.get(name);
+    if (!entry || !typeKnownInContext(name, context))
+      throw new Error(`Unknown semantic type: ${name}`);
+    if (entry.shape)
+      return { shape: entry.shape };
+    if (!entry.validate)
+      throw new Error(`Type ${entry.name} has no shape or validate hook, so it cannot restrict an integer`);
+    const asBig = (value) => {
+      if (value === null || value === undefined)
+        return null;
+      if (value instanceof Integer)
+        return value.value;
+      if (value instanceof Rational && value.denominator === 1n)
+        return value.numerator;
+      throw new Error(`Type ${entry.name}'s next/prev hook must return an integer or _`);
+    };
+    return {
+      test: (n) => truthy(invokeMaybeCallable(entry.validate, [new Integer(n)], context, evaluate)),
+      ...entry.next ? { next: (n) => asBig(invokeMaybeCallable(entry.next, [new Integer(n)], context, evaluate)) } : {},
+      ...entry.prev ? { prev: (n) => asBig(invokeMaybeCallable(entry.prev, [new Integer(n)], context, evaluate)) } : {}
+    };
+  }
 
   // src/runtime/semantic.js
   function int5(value) {
@@ -78914,6 +80472,9 @@ ${indented.join(`,
     if (requestedType && runtimeType && requestedType.name === runtimeType.name) {
       return true;
     }
+    if (requestedType?.shape && value instanceof Integer && shapeHas(requestedType.shape, value.value)) {
+      return true;
+    }
     const ext = value?._ext;
     if (!(ext instanceof Map) || !name) {
       return false;
@@ -79048,6 +80609,9 @@ ${indented.join(`,
       checkTraits(value, context);
     }
     return value;
+  }
+  function valueHasSemanticChain(value, chain) {
+    return chain.every(({ name, exclude }) => valueHasSemanticMembership(value, name) !== exclude);
   }
 
   // src/eval/functions/comparison.js
@@ -80068,6 +81632,48 @@ ${indented.join(`,
       pure: true,
       doc: "Create an interval [lo, hi] or test betweenness like a:b:c"
     },
+    BETWEEN: {
+      impl(args) {
+        const shape = typeof args[0] === "string" ? args[0] : args[0]?.value;
+        const values = args.slice(1);
+        const ends = [];
+        const strict = [false];
+        for (const ch of shape) {
+          if (ch === "_" || ch === "v")
+            ends.push(ch === "_");
+          else
+            strict.push(ch === "!");
+        }
+        const last = values.length - 1;
+        if (values.length < 3) {
+          throw new Error("_ and :! belong in a betweenness chain such as _:x:8 or 2:!x:8, which has a middle value");
+        }
+        ends.forEach((unbounded, k) => {
+          if (unbounded && k !== 0 && k !== last) {
+            throw new Error("_ stands only at either end of a betweenness chain, as in _:x:8 or 2:x:_");
+          }
+        });
+        const points = values.map((value, k) => ends[k] ? null : getValues(value));
+        const runs = (direction) => {
+          for (let k = 1;k < points.length; k++) {
+            if (points[k - 1] === null || points[k] === null)
+              continue;
+            for (const a of points[k - 1]) {
+              for (const b of points[k]) {
+                const order = compare2(a, b) * direction;
+                if (order > 0 || order === 0 && strict[k])
+                  return false;
+              }
+            }
+          }
+          return true;
+        };
+        const unbounded = ends[0] || ends[last];
+        return runs(1) || !unbounded && runs(-1) ? new Integer(1) : null;
+      },
+      pure: true,
+      doc: "Betweenness chain with strict links (:!) or unbounded ends (_: and :_)"
+    },
     MEMBER: {
       impl(args, context, evaluate) {
         let [x, coll] = args;
@@ -80424,7 +82030,7 @@ ${indented.join(`,
     }
     return number;
   }
-  function exactRational5(value, label) {
+  function exactRational6(value, label) {
     if (value instanceof Rational)
       return value;
     if (value instanceof Integer)
@@ -80527,7 +82133,7 @@ ${indented.join(`,
     }
     return JSON.stringify(value);
   }
-  function isInterval(value) {
+  function isInterval2(value) {
     if (!value || typeof value !== "object")
       return false;
     if (value instanceof RationalInterval)
@@ -81136,7 +82742,7 @@ ${indented.join(`,
       ensureSequence(target, "Move!");
       const len = target.values.length;
       let s, e;
-      if (isInterval(rangeOrIdx)) {
+      if (isInterval2(rangeOrIdx)) {
         const range = getIntervalRange(rangeOrIdx, len);
         s = range.start;
         e = range.end;
@@ -81924,7 +83530,7 @@ ${indented.join(`,
         throw new Error("Convergent index must be at least 1");
       return target.getConvergent(oneBasedIndex - 1);
     }),
-    APPROXIMATIONERROR: method5("ApproximationError", ([target, other]) => target.approximationError(exactRational5(other, "Approximation target"))),
+    APPROXIMATIONERROR: method5("ApproximationError", ([target, other]) => target.approximationError(exactRational6(other, "Approximation target"))),
     BESTAPPROXIMATION: method5("BestApproximation", ([target, maxDenominator]) => target.bestApproximation(exactBigInt(maxDenominator, "Maximum denominator"))),
     BESTCONVERGENT: method5("BestConvergent", ([target, maxDenominator]) => target.bestConvergent(exactBigInt(maxDenominator, "Maximum denominator"))),
     BITLENGTH: method5("BitLength", ([target]) => int6(target.bitLength())),
@@ -81943,7 +83549,7 @@ ${indented.join(`,
     RECIPROCAL: method5("Reciprocal", ([target]) => target.reciprocate()),
     OVERLAPS: method5("Overlaps", ([target, other]) => bool3(target.overlaps(exactInterval(other, "Other interval")))),
     CONTAINS: method5("Contains", ([target, other]) => bool3(target.contains(exactInterval(other, "Contained interval")))),
-    CONTAINSVALUE: method5("ContainsValue", ([target, value]) => bool3(target.containsValue(exactRational5(value, "Contained value")))),
+    CONTAINSVALUE: method5("ContainsValue", ([target, value]) => bool3(target.containsValue(exactRational6(value, "Contained value")))),
     CONTAINSZERO: method5("ContainsZero", ([target]) => bool3(target.containsZero())),
     INTERSECTION: method5("Intersection", ([target, other]) => attachBuiltinProto(RationalIntervalSet.fromInterval(target).intersection(exactRangeSet(other, "Other range")))),
     UNION: method5("Union", ([target, other]) => attachBuiltinProto(RationalIntervalSet.fromInterval(target).union(exactRangeSet(other, "Other range")))),
@@ -81998,7 +83604,7 @@ ${indented.join(`,
     UNION: method5("Union", ([target, other]) => attachBuiltinProto(target.union(exactRangeSet(other, "Other range")))),
     INTERSECTION: method5("Intersection", ([target, other]) => attachBuiltinProto(target.intersection(exactRangeSet(other, "Other range")))),
     CONTAINS: method5("Contains", ([target, other]) => bool3(target.contains(exactRangeSet(other, "Contained range")))),
-    CONTAINSVALUE: method5("ContainsValue", ([target, value]) => bool3(target.containsValue(exactRational5(value, "Contained value")))),
+    CONTAINSVALUE: method5("ContainsValue", ([target, value]) => bool3(target.containsValue(exactRational6(value, "Contained value")))),
     HULL: method5("Hull", ([target]) => attachBuiltinProto(target.hull())),
     ADD: method5("Add", ([target, other], context) => attachBuiltinProto(executeRangeOperation("add", [target, other], context))),
     SUBTRACT: method5("Subtract", ([target, other], context) => attachBuiltinProto(executeRangeOperation("subtract", [target, other], context))),
@@ -83200,7 +84806,9 @@ ${indented.join(`,
   }
 
   // src/runtime/system-manifest.js
-  function memberDescriptor(name, value) {
+  var MAX_MEMBER_DEPTH = 4;
+  var OPEN_MEMBERS = "open";
+  function memberDescriptor(name, value, depth = 0) {
     const callableKinds = new Set([
       "method_builtin",
       "lambda",
@@ -83212,10 +84820,10 @@ ${indented.join(`,
     return {
       kind: callableKinds.has(value?.type) ? "function" : "value",
       displayName: value?.name || name,
-      members: null
+      members: value?.type !== "map" ? null : value.openSystemMembers === true ? OPEN_MEMBERS : depth < MAX_MEMBER_DEPTH ? valueMembers(value, depth + 1) : OPEN_MEMBERS
     };
   }
-  function valueMembers(value) {
+  function valueMembers(value, depth = 0) {
     const extension = value?._ext instanceof Map ? value._ext : new Map;
     const prototype = getBuiltinProto(value)?.entries instanceof Map ? getBuiltinProto(value).entries : new Map;
     if (extension.size === 0 && prototype.size === 0)
@@ -83224,7 +84832,7 @@ ${indented.join(`,
     for (const [name, member] of [...prototype, ...extension]) {
       if (String(name).startsWith("_"))
         continue;
-      const descriptor = memberDescriptor(name, member);
+      const descriptor = memberDescriptor(name, member, depth);
       members.set(normalizeCapabilityName(descriptor.displayName), descriptor);
     }
     return members;
@@ -83249,6 +84857,8 @@ ${indented.join(`,
       resolveMember(parent, name) {
         if (!parent?.members)
           return { state: "not-object", parent };
+        if (parent.members === OPEN_MEMBERS)
+          return { state: "open", parent };
         const member = parent.members.get(normalizeCapabilityName(name));
         return member ? { state: "resolved", member } : { state: "unknown-member", parent };
       }
@@ -83532,6 +85142,9 @@ ${indented.join(`,
       return ir2("UNDECIDED");
     },
     SemanticHas(node) {
+      if (node.chain && node.chain.length > 1) {
+        return ir2("SEMANTIC_HAS", lowerNode(node.expression), node.name, node.chain);
+      }
       return ir2("SEMANTIC_HAS", lowerNode(node.expression), node.name);
     },
     SemanticConvertSoft(node) {
@@ -83692,22 +85305,33 @@ ${indented.join(`,
       }
       if (op === ":") {
         const args = [];
+        const links = [];
+        const ends = [];
+        let marked = false;
         const extractArgs = (n) => {
           if (n && n.type === "BinaryOperation" && n.operator === ":") {
             extractArgs(n.left);
+            links[args.length] = n.strict === true;
+            if (n.strict)
+              marked = true;
             extractArgs(n.right);
           } else {
+            if (n?.type === "NULL" && n.unbounded)
+              marked = true;
             const lowered = lowerNode(n);
             if (lowered && typeof lowered === "object" && lowered.fn === "INTERVAL") {
               args.push(...lowered.args);
             } else {
+              ends[args.length] = n?.type === "NULL" && n.unbounded === true;
               args.push(lowered);
             }
           }
         };
-        extractArgs(node.left);
-        extractArgs(node.right);
-        return ir2("INTERVAL", ...args);
+        extractArgs(node);
+        if (!marked)
+          return ir2("INTERVAL", ...args);
+        const shape = args.map((_, k) => (k > 0 ? links[k] ? "!" : ":" : "") + (ends[k] ? "_" : "v")).join("");
+        return ir2("BETWEEN", ir2("STRING", shape), ...args);
       }
       if (op === "_>") {
         return ir2("TOBASE", lowerNode(node.left), lowerNode(node.right));
@@ -83973,6 +85597,64 @@ ${indented.join(`,
         return lowerNode(el);
       });
       return constructorMeta ? ir2("MAP_OBJ", constructorMeta, ...loweredElements) : ir2("MAP_OBJ", ...loweredElements);
+    },
+    PiecewiseContainer(node) {
+      const rotate = (element) => {
+        if (element?.type === "BinaryOperation" && (element.operator === "||" || element.operator === "&&")) {
+          const right = rotate(element.right);
+          if (right?.type === "BinaryOperation" && right.operator === "?" && right.__rotated) {
+            const merged = { ...element, right: right.left };
+            return { ...right, left: merged, __rotated: true };
+          }
+          return element;
+        }
+        if (element?.type === "BinaryOperation" && element.operator === "?")
+          return { ...element, __rotated: true };
+        return element;
+      };
+      const splitAsk = (element) => {
+        if (element?.type === "Ask") {
+          return { region: element.target, rule: { type: "Grouping", expression: element.arg, pos: element.pos, original: element.original } };
+        }
+        if (element?.type === "BinaryOperation" && (element.operator === "||" || element.operator === "&&")) {
+          const inner = splitAsk(element.right);
+          return inner ? { region: { ...element, right: inner.region }, rule: inner.rule } : null;
+        }
+        if (element && typeof element === "object" && element.left && element.type !== "BinaryOperation" || element?.type === "BinaryOperation" && element.operator !== "?") {
+          const inner = splitAsk(element.left);
+          if (inner)
+            return { region: inner.region, rule: { ...element, left: inner.rule } };
+        }
+        return null;
+      };
+      const arms = node.elements.map((raw) => {
+        let element = rotate(raw);
+        if (!(element?.type === "BinaryOperation" && element.operator === "?")) {
+          const split = splitAsk(element);
+          if (split)
+            element = rotate({ type: "BinaryOperation", operator: "?", left: split.region, right: split.rule, pos: raw.pos, original: raw.original });
+        }
+        if (element?.type === "BinaryOperation" && element.operator === "?") {
+          return ir2("DEFER", ir2("CONDITION", lowerNode(element.left), lowerNode(element.right)));
+        }
+        if (element?.type === "SemanticHas") {
+          throw new Error("A piecewise arm reads 'region ? rule'; ':name' after '?' is a type test, so wrap the rule in parentheses");
+        }
+        return ir2("DEFER", lowerNode(element));
+      });
+      const header = node.header;
+      const meta = {
+        variables: header.variables,
+        integers: header.integers.map((entry) => ({
+          name: entry.name,
+          types: entry.types.map((type) => ({ name: type.name, exclude: type.exclude === true })),
+          ...entry.neighbor ? { neighbor: { relation: entry.neighbor.relation, of: entry.neighbor.of } } : {}
+        })),
+        name: header.name ?? null,
+        traits: header.traits ?? [],
+        source: node.sourceText ?? null
+      };
+      return ir2("PIECEWISE", meta, ...arms);
     },
     CaseContainer(node) {
       const lowerCaseElement = (element) => {
@@ -85577,6 +87259,12 @@ ${indented.join(`,
     const extension = new Map;
     for (const name of metadata.exports) {
       const displayName = String(name);
+      if (/^[a-z]/.test(displayName)) {
+        const collection = { type: "map", entries: new Map, _ext: new Map, openSystemMembers: true };
+        entries.set(displayName, collection);
+        extension.set(displayName, collection);
+        continue;
+      }
       const method = {
         type: "method_builtin",
         name: displayName,
@@ -88279,7 +89967,7 @@ ${indented.join(`,
     }
     if (shiftExp !== null && shiftExp.length) {
       const shift = parseBaseInteger(shiftExp, baseSystem, true);
-      const B = new Rational(BigInt(baseSystem.base), 1n);
+      const B = new Rational(BigInt(baseSystem.radix ?? baseSystem.base), 1n);
       const factor = shift >= 0n ? B.pow(shift) : new Rational(1, 1).divide(B.pow(-shift));
       value = value.multiply(factor);
     }
@@ -88633,7 +90321,7 @@ ${indented.join(`,
       }
       throw new Error(`Invalid continued fraction format: ${str}`);
     }
-    if (posStr.includes("_^")) {
+    if (posStr.includes("_^") && !/^(?:0z\[\d+\]|0[a-zA-Z])/.test(posStr)) {
       const shiftMatch = posStr.match(/^(.*?)_\^([+-]?\d(?:_?\d)*)$/);
       if (shiftMatch) {
         const baseVal = parseLiteral((isNegative ? "-" : "") + shiftMatch[1]);
@@ -89395,6 +91083,9 @@ ${indented.join(`,
       impl(args, context, evaluate) {
         const value = evaluate(args[0]);
         const name = args[1];
+        if (Array.isArray(args[2])) {
+          return valueHasSemanticChain(value, args[2]) ? new Integer(1n) : null;
+        }
         return valueHasSemanticMembership(value, name) ? new Integer(1n) : null;
       },
       doc: "Check semantic type/trait membership against __type, _type, and __traits"
@@ -90659,8 +92350,946 @@ ${indented.join(`,
     }
   };
 
+  // src/eval/piecewise-regions.js
+  function chainInfo(node, variables) {
+    let points;
+    let strict;
+    let ends;
+    if (node?.fn === "INTERVAL" && node.args.length === 3) {
+      points = node.args;
+      strict = [false, false, false];
+      ends = [false, false, false];
+    } else if (node?.fn === "BETWEEN" && node.args.length === 4) {
+      const shape = String(node.args[0]?.args?.[0] ?? node.args[0]);
+      points = node.args.slice(1);
+      strict = [false];
+      ends = [];
+      for (const ch of shape) {
+        if (ch === "_" || ch === "v")
+          ends.push(ch === "_");
+        else
+          strict.push(ch === "!");
+      }
+    } else {
+      return null;
+    }
+    const middle = points[1];
+    if (middle?.fn !== "RETRIEVE" || !variables.includes(middle.args[0]))
+      return null;
+    return {
+      node,
+      variable: middle.args[0],
+      lo: ends[0] ? null : points[0],
+      hi: ends[2] ? null : points[2],
+      loStrict: strict[1] === true,
+      hiStrict: strict[2] === true,
+      oneSided: ends[0] || ends[2]
+    };
+  }
+  var ALL = Object.freeze({ lo: null, loClosed: false, hi: null, hiClosed: false });
+
+  // src/eval/functions/piecewise.js
+  var PIECE_BUDGET = 1e4;
+  var ZERO4 = new Rational(0n, 1n);
+  var TWO = new Rational(2n, 1n);
+  function toQ(value) {
+    if (value instanceof Rational)
+      return value;
+    if (value instanceof Integer)
+      return new Rational(value.value, 1n);
+    if (typeof value === "bigint")
+      return new Rational(value, 1n);
+    return null;
+  }
+  function fromQ(q) {
+    return q.denominator === 1n ? new Integer(q.numerator) : q;
+  }
+  function floorDiv2(n, d) {
+    const q = n / d;
+    return n % d !== 0n && n < 0n !== d < 0n ? q - 1n : q;
+  }
+  var floorQ = (q) => floorDiv2(q.numerator, q.denominator);
+  var ceilQ = (q) => -floorDiv2(-q.numerator, q.denominator);
+  var cmp = (a, b) => a.compareTo(b);
+  var minB = (a, b) => a < b ? a : b;
+  var maxB = (a, b) => a > b ? a : b;
+  function seq7(values) {
+    return attachBuiltinProto({ type: "sequence", values });
+  }
+  function rixMap2(entries) {
+    return attachBuiltinProto({ type: "map", entries: new Map(entries) });
+  }
+  var unwrapDefer = (node) => node?.fn === "DEFER" ? node.args[0] : node;
+  function namesIn(node, out = new Set) {
+    if (!node || typeof node !== "object")
+      return out;
+    if (Array.isArray(node)) {
+      for (const item of node)
+        namesIn(item, out);
+      return out;
+    }
+    if (node.fn === "RETRIEVE" && typeof node.args?.[0] === "string")
+      out.add(node.args[0]);
+    if (Array.isArray(node.args))
+      for (const arg of node.args)
+        namesIn(arg, out);
+    return out;
+  }
+  function flatten(node, fn) {
+    if (node?.fn === fn)
+      return node.args.flatMap((arg) => flatten(arg, fn));
+    return [node];
+  }
+  var PRINT_OPS = { ADD: "+", SUB: "-", MUL: "*", DIV: "/", POW: "^", LT: "<", GT: ">", LTE: "<=", GTE: ">=", EQ: "==", NEQ: "!=" };
+  var PRECEDENCE2 = { ADD: 1, SUB: 1, MUL: 2, DIV: 2, NEG: 3, POW: 4 };
+  function regionText(node) {
+    const print = (n, parent = 0) => {
+      if (!n)
+        return "_";
+      switch (n.fn) {
+        case "LITERAL":
+          return String(n.args[0]);
+        case "RETRIEVE":
+          return String(n.args[0]);
+        case "NULL":
+          return "_";
+        case "NEG": {
+          const inner = print(n.args[0], PRECEDENCE2.NEG);
+          return parent > PRECEDENCE2.NEG ? `(-${inner})` : `-${inner}`;
+        }
+        case "ADD":
+        case "SUB":
+        case "MUL":
+        case "DIV":
+        case "POW": {
+          const p = PRECEDENCE2[n.fn];
+          const left = print(n.args[0], n.fn === "POW" ? p + 1 : p);
+          const right = print(n.args[1], n.fn === "POW" ? p : p + 1);
+          const text = n.fn === "MUL" && /^[0-9]/.test(left) && /^[a-z]/.test(right) ? `${left}${right}` : `${left}${PRINT_OPS[n.fn]}${right}`;
+          return parent > p ? `(${text})` : text;
+        }
+        case "LT":
+        case "GT":
+        case "LTE":
+        case "GTE":
+        case "EQ":
+        case "NEQ":
+          return `${print(n.args[0])} ${PRINT_OPS[n.fn]} ${print(n.args[1])}`;
+        case "AND":
+          return n.args.map((a) => print(a, 10)).join(" && ");
+        case "OR":
+          return n.args.map((a) => print(a, 10)).join(" || ");
+        case "INTERVAL":
+          return n.args.map((a) => print(a, 0)).join(":");
+        case "BETWEEN": {
+          const shape = n.args[0]?.args?.[0] ?? n.args[0];
+          const links = [...String(shape)].filter((c) => c === ":" || c === "!");
+          const points = n.args.slice(1);
+          let text = "";
+          points.forEach((point, k) => {
+            if (k > 0)
+              text += links[k - 1] === "!" ? ":!" : ":";
+            text += point?.fn === "NULL" ? "_" : print(point, 0);
+          });
+          return text;
+        }
+        default:
+          return irToText(n);
+      }
+    };
+    return print(node);
+  }
+  function buildSpec(meta, armNodes, context, evaluate) {
+    const variables = meta.variables;
+    const integerList = meta.integers;
+    const declared = new Map;
+    for (const name of variables) {
+      if (declared.has(name))
+        throw new Error(`Piecewise header declares ${name} twice`);
+      declared.set(name, "variable");
+    }
+    for (const entry of integerList) {
+      if (declared.has(entry.name))
+        throw new Error(`Piecewise header declares ${entry.name} twice`);
+      declared.set(entry.name, "integer");
+    }
+    const integers = new Map;
+    const resolve = (name) => resolveIntegerType(name, context, evaluate);
+    for (const entry of integerList) {
+      integers.set(entry.name, {
+        name: entry.name,
+        constraint: buildIntegerConstraint(entry.types, resolve),
+        typeText: entry.types.length ? entry.types.map((t) => `::${t.exclude ? "!" : ""}${t.name}`).join("") : "",
+        neighbor: entry.neighbor ?? null
+      });
+    }
+    for (const info of integers.values()) {
+      if (!info.neighbor)
+        continue;
+      const anchor = integers.get(info.neighbor.of);
+      if (!anchor)
+        throw new Error(`${info.name} ${info.neighbor.relation} ${info.neighbor.of}: ${info.neighbor.of} is not an integer declared in this header`);
+    }
+    const rootOf = (name, seen = new Set) => {
+      const info = integers.get(name);
+      if (!info.neighbor)
+        return name;
+      if (seen.has(name))
+        throw new Error(`Neighbor integers ${[...seen].join(", ")} refer to each other in a cycle`);
+      seen.add(name);
+      return rootOf(info.neighbor.of, seen);
+    };
+    for (const name of integers.keys())
+      integers.get(name).root = rootOf(name);
+    const neighborOrder = [];
+    const placed = new Set;
+    const place = (name) => {
+      if (placed.has(name))
+        return;
+      const info = integers.get(name);
+      if (info.neighbor)
+        place(info.neighbor.of);
+      placed.add(name);
+      if (info.neighbor)
+        neighborOrder.push(name);
+    };
+    for (const name of integers.keys())
+      place(name);
+    const intsIn = (node) => [...namesIn(node)].filter((name) => integers.has(name));
+    const rootsOf = (names) => new Set(names.map((name) => integers.get(name).root));
+    const arms = [];
+    armNodes.forEach((raw, index) => {
+      const inner = unwrapDefer(raw);
+      const isDefault = inner?.fn !== "CONDITION";
+      if (isDefault) {
+        if (index !== armNodes.length - 1)
+          throw new Error("A piecewise default (an arm without '?') must be the last arm");
+        const used = intsIn(inner);
+        if (used.length)
+          throw new Error(`The default arm uses ${used.join(", ")}, but only a region can fix an integer; give the default its own region`);
+        arms.push({ index, isDefault: true, rule: inner, ruleText: regionText(inner) });
+        return;
+      }
+      const [condition, rule] = inner.args;
+      const ruleInts = intsIn(rule);
+      const alternatives = flatten(condition, "OR").map((alt) => {
+        const conjuncts = flatten(alt, "AND").map((node) => ({ node, chain: chainInfo(node, variables) }));
+        const used = new Set([...intsIn(alt), ...ruleInts]);
+        const roots = rootsOf([...used]);
+        const pins = new Map;
+        for (const root of roots) {
+          const pin = conjuncts.find(({ chain }) => {
+            if (!chain)
+              return false;
+            const chainRoots = rootsOf([...intsIn(chain.lo), ...intsIn(chain.hi)]);
+            return chainRoots.size === 1 && chainRoots.has(root);
+          });
+          if (!pin) {
+            const where = ruleInts.some((name) => integers.get(name).root === root) && !intsIn(alt).some((name) => integers.get(name).root === root) ? `the rule uses ${root} but the region ${regionText(alt)} does not mention it` : `no chain in ${regionText(alt)} has bounds using ${root} alone, so nothing fixes it`;
+            throw new Error(`Piecewise arm ${index + 1}: ${where}`);
+          }
+          pins.set(root, pin.chain);
+        }
+        const needed = new Set;
+        for (const name of used) {
+          let current = name;
+          while (integers.get(current).neighbor) {
+            needed.add(current);
+            current = integers.get(current).neighbor.of;
+          }
+        }
+        const neighbors = neighborOrder.filter((name) => needed.has(name));
+        return { node: alt, conjuncts, roots: [...roots], pins, neighbors };
+      });
+      arms.push({ index, isDefault: false, condition, rule, alternatives, regionText: regionText(condition), ruleText: regionText(rule) });
+    });
+    return {
+      variables,
+      integers,
+      neighborOrder,
+      arms,
+      name: meta.name ?? null,
+      traits: meta.traits ?? [],
+      source: meta.source ?? null
+    };
+  }
+  function withBindings(context, bindings, run) {
+    if (!bindings || bindings.size === 0)
+      return run();
+    context.push(new Map(bindings));
+    try {
+      return run();
+    } finally {
+      context.pop();
+    }
+  }
+  function completeBindings(spec, rootValues, neededNeighbors) {
+    const values = new Map(rootValues);
+    for (const name of spec.neighborOrder) {
+      if (!neededNeighbors.includes(name))
+        continue;
+      const info = spec.integers.get(name);
+      const anchor = values.get(info.neighbor.of);
+      if (anchor === undefined)
+        continue;
+      const c = info.constraint;
+      const relation = info.neighbor.relation;
+      const found = relation === ">" ? c.next(anchor, true) : relation === ">=" ? c.next(anchor, false) : relation === "<" ? c.prev(anchor, true) : c.prev(anchor, false);
+      if (found === null)
+        return null;
+      values.set(name, found);
+    }
+    return values;
+  }
+  var asIntegerBindings = (values) => new Map([...values].map(([name, n]) => [name, new Integer(n)]));
+  function evaluateBound(node, bindings, context, evaluate) {
+    if (node === null)
+      return null;
+    const value = withBindings(context, bindings, () => evaluate(node));
+    const box = enclosure(value);
+    if (box)
+      return box;
+    if (value?.type === "map" && value.entries?.get?.("valuekind")?.value === "numericsAlgorithmReal") {
+      throw new Error(`Piecewise bound ${regionText(node)} is a real without an enclosure; use .numerics.Refine(real, {= absoluteWidth=1/10^9 })[:approximation]`);
+    }
+    throw new Error(`Piecewise bounds must be rational or enclosures; ${regionText(node)} gave ${value?.toString?.() ?? String(value)}`);
+  }
+  function solveRoot(spec, alt, root, xlo, xhi, context, evaluate) {
+    const chain = alt.pins.get(root);
+    const info = spec.integers.get(root);
+    const constraint = info.constraint;
+    if (constraint.empty)
+      return [];
+    const needed = alt.neighbors;
+    const boundsAt = (k) => {
+      const values = completeBindings(spec, new Map([[root, k]]), needed);
+      if (values === null)
+        return null;
+      const bindings = asIntegerBindings(values);
+      return [evaluateBound(chain.lo, bindings, context, evaluate), evaluateBound(chain.hi, bindings, context, evaluate)];
+    };
+    const shape = constraint.shape;
+    const neighborShapes = needed.map((name) => spec.integers.get(name).constraint.shape);
+    if (shape && neighborShapes.every(Boolean)) {
+      let period = shape.mod;
+      const g = (a, b) => b ? g(b, a % b) : a;
+      for (const s of neighborShapes)
+        period = period / g(period, s.mod) * s.mod;
+      const residues = [];
+      for (let r = 0n;r < period; r++)
+        if (shape.residues.includes((r % shape.mod + shape.mod) % shape.mod))
+          residues.push(r);
+      const ranges = [];
+      let affine = true;
+      for (const r of residues) {
+        const k = (j) => period * j + r;
+        let jmin = shape.min === null ? null : -floorDiv2(-(shape.min - r), period);
+        let jmax = shape.max === null ? null : floorDiv2(shape.max - r, period);
+        const j0 = jmin ?? (jmax !== null ? jmax - 2n : 0n);
+        const samples = [j0, j0 + 1n, j0 + 2n].map((j) => boundsAt(k(j)));
+        if (samples.some((s) => s === null)) {
+          affine = false;
+          break;
+        }
+        const line = (which, edge) => {
+          const [f0, f1, f2] = samples.map((s) => s[which]?.[edge] ?? null);
+          if (f0 === null)
+            return null;
+          const d1 = f1.subtract(f0);
+          if (!f2.subtract(f1).equals(d1))
+            return;
+          return { slope: d1, at: (j) => f0.add(d1.multiply(new Rational(j - j0, 1n))), base: f0.subtract(d1.multiply(new Rational(j0, 1n))) };
+        };
+        const loLow = line(0, 0);
+        const loHigh = line(0, 1);
+        const hiLow = line(1, 0);
+        const hiHigh = line(1, 1);
+        if ([loLow, loHigh, hiLow, hiHigh].includes(undefined)) {
+          affine = false;
+          break;
+        }
+        const half = (lineInfo, x, side) => {
+          if (!lineInfo)
+            return [null, null];
+          const { slope, base } = lineInfo;
+          if (slope.equals(ZERO4)) {
+            const ok = side === "below" ? cmp(base, x) <= 0 : cmp(base, x) >= 0;
+            return ok ? [null, null] : "empty";
+          }
+          const t = x.subtract(base).divide(slope);
+          const positive = cmp(slope, ZERO4) > 0;
+          if (side === "below" === positive)
+            return [null, floorQ(t)];
+          return [ceilQ(t), null];
+        };
+        const clip = (parts) => {
+          let a = jmin;
+          let b = jmax;
+          for (const part of parts) {
+            if (part === "empty")
+              return null;
+            const [pa, pb] = part;
+            if (pa !== null)
+              a = a === null ? pa : maxB(a, pa);
+            if (pb !== null)
+              b = b === null ? pb : minB(b, pb);
+          }
+          if (a !== null && b !== null && a > b)
+            return null;
+          return [a, b];
+        };
+        const asc = clip([half(loLow, xhi, "below"), half(hiHigh, xlo, "above")]);
+        if (asc)
+          ranges.push({ r, k, range: asc });
+        if (!chain.oneSided && loLow && hiLow) {
+          const desc = clip([half(hiLow, xhi, "below"), half(loHigh, xlo, "above")]);
+          if (desc)
+            ranges.push({ r, k, range: desc });
+        }
+      }
+      if (affine) {
+        const values = new Set;
+        for (const { k, range: [a, b] } of ranges) {
+          if (a === null) {
+            throw new Error(`Infinitely many values of ${root} fit the region ${regionText(chain.node)}; bound it on both sides or give ${root} a type with a lower bound, such as ${root}::Natural`);
+          }
+          const last = b === null ? a + BigInt(PIECE_BUDGET) : b;
+          if (last - a > BigInt(PIECE_BUDGET)) {
+            throw new Error(`More than ${PIECE_BUDGET} values of ${root} fit ${regionText(chain.node)} here; narrow the input`);
+          }
+          for (let j = a;j <= last; j++)
+            values.add(k(j));
+        }
+        return [...values].sort((x, y) => x < y ? -1 : x > y ? 1 : 0);
+      }
+    }
+    if (chain.lo === null) {
+      throw new Error(`Cannot solve ${regionText(chain.node)} for ${root}: its bounds are not affine in ${root}, and the search needs a lower bound`);
+    }
+    const loAt = (k) => {
+      const bounds = boundsAt(k);
+      return bounds === null ? null : bounds[0][0];
+    };
+    const start = constraint.prev(floorQ(xhi)) ?? constraint.next(floorQ(xhi));
+    if (start === null)
+      return [];
+    let steps = 0;
+    const tick = () => {
+      if (++steps > INTEGER_SEARCH_BUDGET)
+        throw new Error(`Could not solve ${regionText(chain.node)} for ${root} within ${INTEGER_SEARCH_BUDGET} steps`);
+    };
+    let low;
+    let high;
+    const startLo = loAt(start);
+    if (startLo !== null && cmp(startLo, xhi) <= 0) {
+      low = start;
+      let step = 1n;
+      while (true) {
+        tick();
+        const next = constraint.next(low + step);
+        if (next === null) {
+          high = null;
+          break;
+        }
+        const v = loAt(next);
+        if (v === null || cmp(v, xhi) > 0) {
+          high = next;
+          break;
+        }
+        low = next;
+        step *= 2n;
+      }
+    } else {
+      high = start;
+      let step = 1n;
+      while (true) {
+        tick();
+        const prev = constraint.prev(high - step);
+        if (prev === null)
+          return [];
+        const v = loAt(prev);
+        if (v !== null && cmp(v, xhi) <= 0) {
+          low = prev;
+          break;
+        }
+        high = prev;
+        step *= 2n;
+      }
+    }
+    while (high !== null) {
+      tick();
+      const between = constraint.next(low, true);
+      if (between === null || between >= high)
+        break;
+      let mid = constraint.prev(low + (high - low) / 2n);
+      if (mid === null || mid <= low)
+        mid = between;
+      const v = loAt(mid);
+      if (v !== null && cmp(v, xhi) <= 0)
+        low = mid;
+      else
+        high = mid;
+    }
+    const found = [];
+    let k = low;
+    while (k !== null) {
+      tick();
+      const bounds = boundsAt(k);
+      if (bounds !== null) {
+        if (bounds[1] !== null && cmp(bounds[1][1], xlo) < 0)
+          break;
+        found.push(k);
+      }
+      if (found.length > PIECE_BUDGET)
+        throw new Error(`More than ${PIECE_BUDGET} values of ${root} fit ${regionText(chain.node)} here; narrow the input`);
+      k = constraint.prev(k, true);
+    }
+    return found.reverse();
+  }
+  function enclosure(value) {
+    if (value instanceof RationalInterval)
+      return cmp(value.low, value.high) <= 0 ? [value.low, value.high] : [value.high, value.low];
+    if (value instanceof CertifiedApproximation)
+      return [value.enclosure.low, value.enclosure.high];
+    if (value?.type === "map" && value.entries instanceof Map) {
+      const inner = value.entries.get("approximation") ?? value.entries.get("interval");
+      return inner ? enclosure(inner) : null;
+    }
+    const q = toQ(value);
+    return q ? [q, q] : null;
+  }
+  function chainState(chain, context, evaluate) {
+    const x = withBindings(context, null, () => evaluate({ fn: "RETRIEVE", args: [chain.variable] }));
+    const box = enclosure(x);
+    if (!box)
+      return decisionState(evaluate(chain.node));
+    const [a, b] = box;
+    const lo = evaluateBound(chain.lo, null, context, evaluate);
+    const hi = evaluateBound(chain.hi, null, context, evaluate);
+    const le = (p, q, strict) => p === null || q === null ? true : strict ? cmp(p, q) < 0 : cmp(p, q) <= 0;
+    const holds = (first, firstStrict, second, secondStrict) => {
+      const all = le(first?.[1] ?? null, a, firstStrict) && le(b, second?.[0] ?? null, secondStrict);
+      const none = first !== null && !le(first[0], b, firstStrict) || second !== null && !le(a, second[1], secondStrict);
+      return all ? "truth" : none ? "false" : "undecided";
+    };
+    const up = holds(lo, chain.loStrict, hi, chain.hiStrict);
+    if (chain.oneSided || lo === null || hi === null)
+      return up;
+    const down = holds(hi, chain.hiStrict, lo, chain.loStrict);
+    if (up === "truth" || down === "truth")
+      return "truth";
+    if (up === "false" && down === "false")
+      return "false";
+    return "undecided";
+  }
+  function alternativeState(alt, context, evaluate) {
+    let state = "truth";
+    for (const { node, chain } of alt.conjuncts) {
+      const s = chain ? chainState(chain, context, evaluate) : decisionState(evaluate(node));
+      if (s === "false" || s === "null")
+        return "false";
+      if (s === "undecided")
+        state = "undecided";
+    }
+    return state;
+  }
+  function* combinations(lists, index = 0, prefix = []) {
+    if (index === lists.length) {
+      yield prefix;
+      return;
+    }
+    for (const item of lists[index])
+      yield* combinations(lists, index + 1, [...prefix, item]);
+  }
+  function locate(spec, context, evaluate) {
+    for (const arm of spec.arms) {
+      if (arm.isDefault)
+        return { arm, bindings: new Map };
+      for (const alt of arm.alternatives) {
+        if (alt.roots.length === 0) {
+          const state = alternativeState(alt, context, evaluate);
+          if (state === "truth")
+            return { arm, bindings: new Map };
+          if (state === "undecided")
+            return { undecided: true };
+          continue;
+        }
+        const lists = alt.roots.map((root) => {
+          const chain = alt.pins.get(root);
+          const x = evaluate({ fn: "RETRIEVE", args: [chain.variable] });
+          const box = enclosure(x);
+          if (!box)
+            throw new Error(`Piecewise needs a rational, interval, or certified value for ${chain.variable}`);
+          return solveRoot(spec, alt, root, box[0], box[1], context, evaluate);
+        });
+        let undecided = false;
+        let count = 0;
+        for (const combo of combinations(lists)) {
+          if (++count > PIECE_BUDGET)
+            throw new Error(`More than ${PIECE_BUDGET} integer combinations to try in ${arm.regionText}`);
+          const values = completeBindings(spec, new Map(alt.roots.map((root, i) => [root, combo[i]])), alt.neighbors);
+          if (values === null)
+            continue;
+          const bindings = asIntegerBindings(values);
+          const state = withBindings(context, bindings, () => alternativeState(alt, context, evaluate));
+          if (state === "truth")
+            return { arm, bindings };
+          if (state === "undecided")
+            undecided = true;
+        }
+        if (undecided)
+          return { undecided: true };
+      }
+    }
+    return null;
+  }
+  function evaluatePoint(spec, context, evaluate) {
+    if (spec.derivativeOf)
+      return derivativePoint(spec, context, evaluate);
+    const found = locate(spec, context, evaluate);
+    if (found === null)
+      return null;
+    if (found.undecided)
+      return UNDECIDED;
+    return withBindings(context, found.bindings, () => evaluate(found.arm.rule));
+  }
+  function derivativeSpec(spec, variable) {
+    if (spec.variables.length !== 1)
+      throw new Error("F' supports one-variable piecewise functions for now");
+    for (const arm of spec.arms) {
+      if (arm.isDefault)
+        continue;
+      for (const alt of arm.alternatives) {
+        for (const { node, chain } of alt.conjuncts) {
+          if (!chain && namesIn(node).has(variable)) {
+            throw new Error(`F' needs region arms; ${regionText(node)} tests ${variable} directly, so its breakpoints are unknown`);
+          }
+        }
+      }
+    }
+    const arms = spec.arms.map((arm) => {
+      let rule;
+      try {
+        rule = derivative(arm.rule, variable);
+      } catch (error) {
+        throw new Error(`F': cannot differentiate the rule ${arm.ruleText}: ${error.message}`);
+      }
+      return { ...arm, rule, ruleText: regionText(rule) };
+    });
+    const header = [...spec.integers.values()].map((info) => {
+      const neighbor = info.neighbor ? ` ${info.neighbor.relation} ${info.neighbor.of}` : "";
+      return `${info.name}${info.typeText}${neighbor}`;
+    });
+    const body = arms.map((arm) => arm.isDefault ? arm.ruleText : `${arm.regionText} ? ${arm.ruleText}`).join("; ");
+    const source = `{?: /${spec.variables.join(", ")}${header.length ? `; ${header.join(", ")}` : ""}/ ${body} }`;
+    return { ...spec, arms, derivativeOf: spec, name: null, source };
+  }
+  var ruleAt = (arm, bindings, context, evaluate) => {
+    try {
+      return withBindings(context, bindings, () => evaluate(arm.rule));
+    } catch {
+      return null;
+    }
+  };
+  function derivativePoint(spec, context, evaluate) {
+    const variable = spec.variables[0];
+    const box = enclosure(evaluate({ fn: "RETRIEVE", args: [variable] }));
+    if (!box)
+      throw new Error(`Piecewise needs a rational, interval, or certified value for ${variable}`);
+    const [lo, hi] = box;
+    const cuts = breakpoints(spec, variable, lo, hi, context, evaluate);
+    if (cuts.length === 0) {
+      const found = locate(spec, context, evaluate);
+      if (found === null)
+        return null;
+      if (found.undecided)
+        return UNDECIDED;
+      return withBindings(context, found.bindings, () => evaluate(found.arm.rule));
+    }
+    if (!lo.equals(hi))
+      return UNDECIDED;
+    const b = lo;
+    const ONE = new Rational(1n, 1n);
+    const near = breakpoints(spec, variable, b.subtract(ONE), b.add(ONE), context, evaluate);
+    const below = near.filter((q) => cmp(q, b) < 0).at(-1) ?? b.subtract(ONE);
+    const above = near.find((q) => cmp(q, b) > 0) ?? b.add(ONE);
+    const side = (q) => withBindings(context, new Map([[variable, q.add(b).divide(TWO)]]), () => locate(spec, context, evaluate));
+    const left = side(below);
+    const right = side(above);
+    if (left === null || right === null)
+      return null;
+    if (left.undecided || right.undecided)
+      return UNDECIDED;
+    const source = spec.derivativeOf;
+    const value = toQ(evaluatePoint(source, context, evaluate));
+    if (value === null)
+      return null;
+    const same = (a, c) => a !== null && c !== null && cmp(a, c) === 0;
+    const sourceLeft = toQ(ruleAt(source.arms[left.arm.index], left.bindings, context, evaluate));
+    const sourceRight = toQ(ruleAt(source.arms[right.arm.index], right.bindings, context, evaluate));
+    if (!same(sourceLeft, value) || !same(sourceRight, value))
+      return null;
+    const slopeLeft = toQ(ruleAt(spec.arms[left.arm.index], left.bindings, context, evaluate));
+    const slopeRight = toQ(ruleAt(spec.arms[right.arm.index], right.bindings, context, evaluate));
+    return same(slopeLeft, slopeRight) ? fromQ(slopeLeft) : null;
+  }
+  function breakpoints(spec, variable, a, b, context, evaluate) {
+    const points = new Map;
+    const uncertain = new Map;
+    const put = (q) => {
+      if (cmp(q, a) < 0 || cmp(q, b) > 0)
+        return;
+      points.set(q.toString(), q);
+      if (points.size > PIECE_BUDGET)
+        throw new Error(`More than ${PIECE_BUDGET} breakpoints in ${a}:${b}; narrow the interval`);
+    };
+    const add = (box) => {
+      if (box === null)
+        return;
+      const [p, q] = box;
+      if (p.equals(q))
+        return put(p);
+      if (cmp(q, a) < 0 || cmp(p, b) > 0)
+        return;
+      uncertain.set(`${p}:${q}`, [p, q]);
+      put(p);
+      put(q);
+    };
+    for (const arm of spec.arms) {
+      if (arm.isDefault)
+        continue;
+      for (const alt of arm.alternatives) {
+        for (const { node, chain } of alt.conjuncts) {
+          if (!chain) {
+            if (namesIn(node).has(variable)) {
+              throw new Error(`Interval input needs region arms; ${regionText(node)} tests ${variable} directly`);
+            }
+            continue;
+          }
+          if (chain.variable !== variable)
+            continue;
+          const chainRoots = alt.roots.filter((root) => alt.pins.get(root) === chain);
+          const others = alt.roots.filter((root) => alt.pins.get(root) !== chain);
+          if (others.length) {
+            throw new Error(`Interval input on ${variable} is not supported when ${regionText(chain.node)} shares integers with other chains`);
+          }
+          if (chainRoots.length === 0) {
+            add(evaluateBound(chain.lo, null, context, evaluate));
+            add(evaluateBound(chain.hi, null, context, evaluate));
+            continue;
+          }
+          const root = chainRoots[0];
+          for (const k of solveRoot(spec, alt, root, a, b, context, evaluate)) {
+            const values = completeBindings(spec, new Map([[root, k]]), alt.neighbors);
+            if (values === null)
+              continue;
+            const bindings = asIntegerBindings(values);
+            add(evaluateBound(chain.lo, bindings, context, evaluate));
+            add(evaluateBound(chain.hi, bindings, context, evaluate));
+          }
+        }
+      }
+    }
+    const sorted = [...points.values()].sort(cmp);
+    sorted.uncertain = [...uncertain.values()];
+    return sorted;
+  }
+  function hullOf(values) {
+    let low = null;
+    let high = null;
+    for (const value of values) {
+      const box = value instanceof RationalInterval ? [value.low, value.high] : toQ(value) ? [toQ(value), toQ(value)] : null;
+      if (!box)
+        throw new Error(`Interval input needs numeric rules; a piece gave ${value?.toString?.() ?? String(value)}`);
+      if (low === null || cmp(box[0], low) < 0)
+        low = box[0];
+      if (high === null || cmp(box[1], high) > 0)
+        high = box[1];
+    }
+    if (low.equals(high))
+      return fromQ(low);
+    return new RationalInterval(low, high);
+  }
+  function evaluateInterval(spec, variable, interval, context, evaluate) {
+    const a = interval.low;
+    const b = interval.high;
+    if (a.equals(b))
+      return withBindings(context, new Map([[variable, fromQ(a)]]), () => evaluatePoint(spec, context, evaluate));
+    const cuts = breakpoints(spec, variable, a, b, context, evaluate).filter((q) => cmp(q, a) > 0 && cmp(q, b) < 0);
+    const nodes = [a, ...cuts, b];
+    const results = [];
+    for (const point of nodes) {
+      const value = withBindings(context, new Map([[variable, fromQ(point)]]), () => evaluatePoint(spec, context, evaluate));
+      if (value === null || isUndecided(value))
+        return value;
+      results.push(value);
+    }
+    for (let i = 0;i + 1 < nodes.length; i++) {
+      const left = nodes[i];
+      const right = nodes[i + 1];
+      const mid = left.add(right).divide(TWO);
+      const found = withBindings(context, new Map([[variable, mid]]), () => locate(spec, context, evaluate));
+      if (found === null)
+        return null;
+      if (found.undecided)
+        return UNDECIDED;
+      const piece = new RationalInterval(left, right);
+      const bindings = new Map([...found.bindings, [variable, piece]]);
+      const value = withBindings(context, bindings, () => evaluate(found.arm.rule));
+      if (value === null || isUndecided(value))
+        return value;
+      results.push(value);
+    }
+    return hullOf(results);
+  }
+  function evaluateCall(spec, context, evaluate) {
+    const intervalVars = [];
+    for (const name of spec.variables) {
+      const value = evaluate({ fn: "RETRIEVE", args: [name] });
+      if (value instanceof RationalInterval && !value.low.equals(value.high))
+        intervalVars.push([name, value]);
+    }
+    if (intervalVars.length > 1) {
+      throw new Error("Interval input on more than one piecewise variable is not supported yet");
+    }
+    if (intervalVars.length === 1) {
+      return evaluateInterval(spec, intervalVars[0][0], intervalVars[0][1], context, evaluate);
+    }
+    return evaluatePoint(spec, context, evaluate);
+  }
+  function isPiecewise(value) {
+    return Boolean(value?.__piecewise);
+  }
+  function piecewiseOf(value, who) {
+    if (!isPiecewise(value))
+      throw new Error(`${who} expects a piecewise function made with {?: ... }`);
+    return value.__piecewise;
+  }
+  function asInterval2(value, who) {
+    if (value instanceof RationalInterval)
+      return value;
+    const q = toQ(value);
+    if (q)
+      return new RationalInterval(q, q);
+    throw new Error(`${who} expects an interval such as 0:10`);
+  }
+  function piecewiseValue(spec, closureScopes) {
+    const value = {
+      type: "lambda",
+      params: {
+        positional: spec.variables.map((name) => ({ name, holeDefault: null })),
+        keyword: [],
+        conditionals: [],
+        prep: [],
+        prepStrict: false,
+        prepUndecided: "stop",
+        metadata: {}
+      },
+      body: { fn: "PIECEWISE_EVAL", args: [spec] },
+      __closureScopes: closureScopes,
+      ...spec.name ? { __name: spec.name } : {}
+    };
+    Object.defineProperty(value, "__piecewise", { value: spec, enumerable: false, configurable: true });
+    Object.defineProperty(value, "__derive", {
+      value: (variable) => {
+        const name = variable ?? spec.variables[0];
+        if (!spec.variables.includes(name))
+          throw new Error(`F': ${name} is not a variable of this piecewise function`);
+        return piecewiseValue(derivativeSpec(spec, name), closureScopes);
+      },
+      enumerable: false,
+      configurable: true
+    });
+    return value;
+  }
+  var piecewiseFunctions = {
+    PIECEWISE: {
+      lazy: true,
+      impl(args, context, evaluate) {
+        const meta = args[0];
+        const spec = buildSpec(meta, args.slice(1), context, evaluate);
+        return piecewiseValue(spec, context.captureClosureScopes());
+      },
+      doc: "Build a piecewise function from {?: /variables; integers/ region ? rule; ...; default }"
+    },
+    PIECEWISE_EVAL: {
+      lazy: true,
+      impl(args, context, evaluate) {
+        return evaluateCall(args[0], context, evaluate);
+      },
+      doc: "Evaluate a piecewise function body at the bound variables"
+    },
+    PIECES: {
+      impl(args) {
+        const spec = piecewiseOf(args[0], ".Pieces");
+        return seq7(spec.arms.map((arm) => {
+          const usedInts = arm.isDefault ? [] : [...new Set(arm.alternatives.flatMap((alt) => [...alt.roots, ...alt.neighbors]))];
+          return rixMap2([
+            ["region", arm.isDefault ? null : stringObj2(arm.regionText)],
+            ["integers", seq7(usedInts.map((name) => {
+              const info = spec.integers.get(name);
+              const neighbor = info.neighbor ? ` ${info.neighbor.relation} ${info.neighbor.of}` : "";
+              return stringObj2(`${name}${info.typeText}${neighbor}`);
+            }))],
+            ["rule", stringObj2(arm.ruleText)],
+            ["default", arm.isDefault ? new Integer(1n) : null]
+          ]);
+        }));
+      },
+      doc: "List a piecewise function's arms as maps with region, integers, rule, and default"
+    },
+    BREAKS: {
+      lazy: true,
+      impl(args, context, evaluate) {
+        const fnValue = evaluate(args[0]);
+        const spec = piecewiseOf(fnValue, ".Breaks");
+        const range = asInterval2(evaluate(args[1]), ".Breaks");
+        const variable = args.length > 2 ? String(evaluate(args[2])?.value ?? spec.variables[0]) : spec.variables[0];
+        if (!spec.variables.includes(variable))
+          throw new Error(`.Breaks: ${variable} is not a variable of this piecewise function`);
+        if (spec.variables.length > 1)
+          throw new Error(".Breaks supports one-variable piecewise functions for now");
+        const closures = Array.isArray(fnValue.__closureScopes) ? fnValue.__closureScopes : [];
+        let pushed = 0;
+        try {
+          for (const closure of closures) {
+            context.push(closure instanceof Map ? closure : closure.bindings, {
+              scopedEnv: closure.scopedEnv,
+              isolated: closure.isolated === true,
+              readThrough: closure.readThrough === true,
+              callableBoundary: closure.callableBoundary === true
+            });
+            pushed++;
+          }
+          context.push(new Map([[variable, fromQ(range.low)]]));
+          pushed++;
+          const points = breakpoints(spec, variable, range.low, range.high, context, evaluate);
+          const inside = (q) => points.uncertain.some(([p, r]) => cmp(p, q) <= 0 && cmp(q, r) <= 0);
+          const items = [
+            ...points.filter((q) => !inside(q)).map((q) => [q, fromQ(q)]),
+            ...points.uncertain.map(([p, r]) => [p, new RationalInterval(p, r)])
+          ].sort((x, y) => cmp(x[0], y[0]));
+          return seq7(items.map(([, value]) => value));
+        } finally {
+          for (let i = 0;i < pushed; i++)
+            context.pop();
+        }
+      },
+      doc: "Sorted region endpoints of a one-variable piecewise function inside an interval"
+    },
+    INTEGER_TYPE: {
+      impl(args, context) {
+        if (args.length < 2)
+          throw new Error(".IntegerType(:Name, {= mod=..., residues=[...], min=..., max=... })");
+        registerIntegerTypeFromRix(args[0], args[1], context);
+        return args[0];
+      },
+      doc: "Register an integer subtype from a shape {= mod, residues, min, max }"
+    }
+  };
+
   // src/eval/functions/control.js
-  function unwrapDefer(node) {
+  function unwrapDefer2(node) {
     if (node && node.fn === "DEFER" && node.args && node.args.length > 0) {
       return node.args[0];
     }
@@ -90756,12 +93385,12 @@ ${detail}`;
       lazy: true,
       impl(args, context, evaluate) {
         const target = requireReturnTarget(context);
-        const value = evaluate(unwrapDefer(args[1]));
+        const value = evaluate(unwrapDefer2(args[1]));
         if (decisionState(value) !== args[0].decision)
           return value;
         let result;
         try {
-          result = evaluate(unwrapDefer(args[2]));
+          result = evaluate(unwrapDefer2(args[2]));
         } catch (error) {
           throw markReturnPayloadError(error);
         }
@@ -90816,7 +93445,7 @@ ${detail}`;
         const { containerName, bodyArgs } = splitScopedBlockArgs(args);
         try {
           for (let i = 0;i < bodyArgs.length; i++) {
-            const inner = unwrapDefer(bodyArgs[i]);
+            const inner = unwrapDefer2(bodyArgs[i]);
             if (inner && inner.fn === "CONDITION") {
               const condResult = evaluate(inner.args[0]);
               const state = decisionState(condResult);
@@ -90853,7 +93482,7 @@ ${detail}`;
         if (bodyArgs.length > 5) {
           throw new Error(`LOOP expected at most 5 arguments, got ${bodyArgs.length}`);
         }
-        const [rawInitNode, rawCondNode, rawBodyNode, rawUpdateNode, rawAfterNode] = bodyArgs.map(unwrapDefer);
+        const [rawInitNode, rawCondNode, rawBodyNode, rawUpdateNode, rawAfterNode] = bodyArgs.map(unwrapDefer2);
         const initNode = isHoleNode(rawInitNode) ? null : rawInitNode;
         const condNode = isHoleNode(rawCondNode) ? null : rawCondNode;
         const bodyNode = isHoleNode(rawBodyNode) ? null : rawBodyNode;
@@ -90928,7 +93557,7 @@ ${detail}`;
         const branch = state === "truth" ? args[1] : state === "null" ? args[2] : args[3];
         const marker = state === "truth" ? "?:" : state === "null" ? "?_" : "??";
         try {
-          return evaluate(unwrapDefer(branch));
+          return evaluate(unwrapDefer2(branch));
         } catch (error) {
           throw addEvaluationContext(error, `while evaluating '${marker}' branch`);
         }
@@ -91128,7 +93757,7 @@ ${detail}`;
       }
     }));
   }
-  function floorDiv2(a, b) {
+  function floorDiv3(a, b) {
     let q = a / b;
     const r = a % b;
     if (r !== 0n && r > 0n !== b > 0n)
@@ -91136,14 +93765,14 @@ ${detail}`;
     return q;
   }
   function ceilDiv2(a, b) {
-    return -floorDiv2(-a, b);
+    return -floorDiv3(-a, b);
   }
   function randomGridRational(lo, hi, denominator, context) {
     const d = BigInt(denominator);
     if (d <= 0n)
       throw new Error("Random denominator must be positive");
     const min = ceilDiv2(lo.numerator * d, lo.denominator);
-    const max = floorDiv2(hi.numerator * d, hi.denominator);
+    const max = floorDiv3(hi.numerator * d, hi.denominator);
     if (min > max)
       throw new Error("The requested denominator has no points inside the interval");
     const width = max - min + 1n;
@@ -91856,7 +94485,7 @@ ${pad}}`;
     throw new Error(`${name} requires Integer arguments`);
   }
   var abs2 = (n) => n < 0n ? -n : n;
-  function gcd3(a, b) {
+  function gcd4(a, b) {
     a = abs2(a);
     b = abs2(b);
     while (b !== 0n)
@@ -91931,7 +94560,7 @@ ${pad}}`;
       impl(args) {
         if (args.length === 0)
           throw new Error("Gcd requires at least one Integer");
-        return new Integer(args.reduce((acc, value) => gcd3(acc, integerArgument(value, "Gcd")), 0n));
+        return new Integer(args.reduce((acc, value) => gcd4(acc, integerArgument(value, "Gcd")), 0n));
       },
       pure: true,
       doc: "Greatest common divisor of one or more Integers (nonnegative)"
@@ -91942,7 +94571,7 @@ ${pad}}`;
           throw new Error("Lcm requires at least one Integer");
         return new Integer(args.reduce((acc, value) => {
           const n = abs2(integerArgument(value, "Lcm"));
-          return acc === 0n || n === 0n ? 0n : acc / gcd3(acc, n) * n;
+          return acc === 0n || n === 0n ? 0n : acc / gcd4(acc, n) * n;
         }, 1n));
       },
       pure: true,
@@ -96138,7 +98767,7 @@ ${pad}}`;
   var FLOAT_TENSOR_LIMITS = Object.freeze({ cells: 262144, rank: 16, work: 4194304 });
   var buffers = new WeakMap;
   var str5 = (value) => ({ type: "string", value });
-  var seq7 = (values) => ({ type: "sequence", values });
+  var seq8 = (values) => ({ type: "sequence", values });
   var int8 = (value) => new Integer(BigInt(value));
   var values3 = (value) => Array.isArray(value) ? value : value?.values ?? value?.elements;
   function shapeOf(value) {
@@ -96161,8 +98790,8 @@ ${pad}}`;
       ["status", str5("approximate")],
       ["certified", null],
       ["format", str5(format)],
-      ["shape", seq7(shape.map(int8))],
-      ["diagnostics", seq7([...new Set(diagnostics)].map(str5))]
+      ["shape", seq8(shape.map(int8))],
+      ["diagnostics", seq8([...new Set(diagnostics)].map(str5))]
     ]), _ext: new Map([["immutable", int8(1)]]) };
     for (const [key, value] of tensor.entries)
       tensor._ext.set(key, value);
@@ -96635,14 +99264,14 @@ ${pad}}`;
     }
     return Number(value.value);
   }
-  function floorDiv3(numerator, denominator) {
+  function floorDiv4(numerator, denominator) {
     return numerator >= 0n ? numerator / denominator : -((-numerator + denominator - 1n) / denominator);
   }
   function decimalRounded(value, places, mode) {
     const exact = exactFloatRational(value);
     const scale = 10n ** BigInt(places);
     const scaled = exact.numerator * scale;
-    const lower = floorDiv3(scaled, exact.denominator);
+    const lower = floorDiv4(scaled, exact.denominator);
     let coefficient = lower;
     if (mode === "ceiling" && scaled !== lower * exact.denominator)
       coefficient += 1n;
@@ -96999,7 +99628,7 @@ ${pad}}`;
   // plugins/ratfun/rational-function.js
   var RATIONAL_FUNCTION_SCHEMA = "rix.rational-function@1";
   var str6 = (value) => ({ type: "string", value: String(value) });
-  var seq8 = (values) => ({ type: "sequence", values });
+  var seq9 = (values) => ({ type: "sequence", values });
   var zero3 = () => new Rational(0n, 1n);
   var one2 = () => new Rational(1n, 1n);
   function isExactScalar2(value) {
@@ -97014,26 +99643,26 @@ ${pad}}`;
       return new Rational(BigInt(value), 1n);
     throw new Error(`${label} must have exact integer or rational coefficients`);
   }
-  var isZero4 = (value) => value.numerator === 0n;
-  function normalize3(valuesList, label = "Polynomial coefficients") {
+  var isZero5 = (value) => value.numerator === 0n;
+  function normalize4(valuesList, label = "Polynomial coefficients") {
     if (valuesList.length === 0)
       throw new Error(`${label} cannot be empty`);
     const exact = valuesList.map((value, index) => rational5(value, `${label} ${index + 1}`));
-    const first = exact.findIndex((value) => !isZero4(value));
+    const first = exact.findIndex((value) => !isZero5(value));
     return first < 0 ? [zero3()] : exact.slice(first);
   }
   function coefficientsEqual(left, right) {
     return left.length === right.length && left.every((value, index) => value.equals(right[index]));
   }
   function scale(valuesList, divisor) {
-    return normalize3(valuesList.map((value) => value.divide(divisor)));
+    return normalize4(valuesList.map((value) => value.divide(divisor)));
   }
   function divideWithRemainder(dividend, divisor) {
-    const a = normalize3(dividend);
-    const b = normalize3(divisor);
-    if (b.length === 1 && isZero4(b[0]))
+    const a = normalize4(dividend);
+    const b = normalize4(divisor);
+    if (b.length === 1 && isZero5(b[0]))
       throw new Error("Rational-function denominator cannot be the zero polynomial");
-    if (a.length < b.length || a.length === 1 && isZero4(a[0]))
+    if (a.length < b.length || a.length === 1 && isZero5(a[0]))
       return { quotient: [zero3()], remainder: a };
     const difference = a.length - b.length;
     const quotient = Array.from({ length: difference + 1 }, zero3);
@@ -97046,12 +99675,12 @@ ${pad}}`;
       }
     }
     const tail = working.slice(difference + 1);
-    return { quotient: normalize3(quotient), remainder: normalize3(tail.length ? tail : [zero3()]) };
+    return { quotient: normalize4(quotient), remainder: normalize4(tail.length ? tail : [zero3()]) };
   }
-  function gcd4(left, right) {
-    let a = normalize3(left);
-    let b = normalize3(right);
-    while (!(b.length === 1 && isZero4(b[0]))) {
+  function gcd5(left, right) {
+    let a = normalize4(left);
+    let b = normalize4(right);
+    while (!(b.length === 1 && isZero5(b[0]))) {
       const remainder = divideWithRemainder(a, b).remainder;
       a = b;
       b = remainder;
@@ -97060,19 +99689,19 @@ ${pad}}`;
   }
   function exactQuotient(dividend, divisor) {
     const result = divideWithRemainder(dividend, divisor);
-    if (!(result.remainder.length === 1 && isZero4(result.remainder[0]))) {
+    if (!(result.remainder.length === 1 && isZero5(result.remainder[0]))) {
       throw new Error("Internal rational-function normalization produced a nonzero gcd remainder");
     }
     return result.quotient;
   }
   function canonicalPair(numerator, denominator) {
-    let n = normalize3(numerator, "Rational-function numerator coefficients");
-    let d = normalize3(denominator, "Rational-function denominator coefficients");
-    if (d.length === 1 && isZero4(d[0]))
+    let n = normalize4(numerator, "Rational-function numerator coefficients");
+    let d = normalize4(denominator, "Rational-function denominator coefficients");
+    if (d.length === 1 && isZero5(d[0]))
       throw new Error("Rational-function denominator cannot be the zero polynomial");
-    if (n.length === 1 && isZero4(n[0]))
+    if (n.length === 1 && isZero5(n[0]))
       return { numerator: [zero3()], denominator: [one2()], cancelledDegree: d.length - 1 };
-    const common = gcd4(n, d);
+    const common = gcd5(n, d);
     n = exactQuotient(n, common);
     d = exactQuotient(d, common);
     const leading = d[0];
@@ -97083,7 +99712,7 @@ ${pad}}`;
     };
   }
   function polynomialValue(coefficients, variable, context, evaluate) {
-    return createPolynomial([seq8(normalize3(coefficients)), str6(variable)], context, evaluate);
+    return createPolynomial([seq9(normalize4(coefficients)), str6(variable)], context, evaluate);
   }
   function extensionValue2(value, name) {
     const requested = String(name).toLowerCase();
@@ -97157,7 +99786,7 @@ ${pad}}`;
     return value;
   }
   function exactPolynomialCoefficients(polynomial, context, evaluate, label) {
-    return normalize3(polynomialCoefficients(requirePolynomial(polynomial, label), context, evaluate), `${label} coefficients`);
+    return normalize4(polynomialCoefficients(requirePolynomial(polynomial, label), context, evaluate), `${label} coefficients`);
   }
   function polynomialFromValue(value, variable, context, evaluate) {
     if (isPolynomial(value)) {
@@ -97232,8 +99861,8 @@ ${pad}}`;
   var FRACTION_FUNCTION_HOLE_EVIDENCE_SCHEMA = "rix.fraction-function.removable-hole-evidence@1";
   var int13 = (value) => new Integer(BigInt(value));
   var str7 = (value) => ({ type: "string", value: String(value) });
-  var seq9 = (values) => ({ type: "sequence", values });
-  var rixMap2 = (entries) => ({ type: "map", entries: new Map(entries) });
+  var seq10 = (values) => ({ type: "sequence", values });
+  var rixMap3 = (entries) => ({ type: "map", entries: new Map(entries) });
   function immutableMap(entries, methods = []) {
     return {
       type: "map",
@@ -97654,10 +100283,10 @@ ${pad}}`;
     return restrictionSpecs(value).map((spec) => symbolicSpecToCalculusExpression(spec));
   }
   function domainRecord3(value) {
-    return rixMap2([
+    return rixMap3([
       ["policy", str7("original denominators != 0")],
-      ["restrictions", seq9(restrictionSpecs(value))],
-      ["calculusRestrictions", seq9(restrictionCalculusExpressions(value))],
+      ["restrictions", seq10(restrictionSpecs(value))],
+      ["calculusRestrictions", seq10(restrictionCalculusExpressions(value))],
       ["cancelledRestrictionsPreserved", int13(1)]
     ]);
   }
@@ -97706,7 +100335,7 @@ ${pad}}`;
         ["valueKind", str7("polynomialSquareFreeDecomposition")],
         ["status", str7("identicallyZero")],
         ["polynomial", polynomial],
-        ["factors", seq9([])],
+        ["factors", seq10([])],
         ["verified", int13(1)]
       ]) : invokeReceiver(polynomial, "SquareFreeDecomposition", [], context, evaluate);
       const numeratorPresentation = squareFreePart(numerator);
@@ -97732,15 +100361,15 @@ ${pad}}`;
   function presentationGrid(source, kind, payload, context, evaluate) {
     const exact = requireFractionFunction(source);
     return createGrid([
-      seq9([str7("Transformation"), str7("Source form"), str7("Canonical projection"), str7("Verified presentation"), str7("Authoritative domain")]),
-      seq9([seq9([
+      seq10([str7("Transformation"), str7("Source form"), str7("Canonical projection"), str7("Verified presentation"), str7("Authoritative domain")]),
+      seq10([seq10([
         str7(presentationLabel(kind)),
         metadata2(exact).displaySpec,
         canonical3(exact, context, evaluate),
         payload,
         domainRecord3(exact)
       ])]),
-      seq9([])
+      seq10([])
     ]);
   }
   function presentationValue(value, kind, context, evaluate) {
@@ -97760,8 +100389,8 @@ ${pad}}`;
       ["canonical", exact],
       ["presentation", payload],
       ["domain", domainRecord3(source)],
-      ["restrictions", seq9(restrictionSpecs(source))],
-      ["calculusRestrictions", seq9(restrictionCalculusExpressions(source))]
+      ["restrictions", seq10(restrictionSpecs(source))],
+      ["calculusRestrictions", seq10(restrictionCalculusExpressions(source))]
     ], [
       ["SOURCE", method7("Source", () => source)],
       ["FUNCTION", method7("Function", () => source)],
@@ -97817,11 +100446,11 @@ ${pad}}`;
       ["cancelledFactor", cancelled],
       ["cancelledFactorEvidence", cancelledEvidence],
       ["canonicalPoleEvidence", polePart],
-      ["holes", seq9(holes)],
-      ["restrictionEvidence", seq9(restrictions)],
+      ["holes", seq10(holes)],
+      ["restrictionEvidence", seq10(restrictions)],
       ["domain", domainRecord3(source)]
     ], [
-      ["HOLES", method7("Holes", () => seq9(holes))],
+      ["HOLES", method7("Holes", () => seq10(holes))],
       ["SOURCE", method7("Source", () => source)],
       ["DOMAIN", method7("Domain", () => domainRecord3(source))],
       ["RECORD", method7("Record", () => result)]
@@ -97859,7 +100488,7 @@ ${pad}}`;
     const source = requireFractionFunction(value);
     const exact = canonical3(source, context, evaluate);
     const kinds = ["factored", "squareFree", "partialFractions"];
-    const rows = kinds.map((kind) => seq9([
+    const rows = kinds.map((kind) => seq10([
       str7(presentationLabel(kind)),
       metadata2(source).displaySpec,
       exact,
@@ -97867,9 +100496,9 @@ ${pad}}`;
       domainRecord3(source)
     ]));
     return createGrid([
-      seq9([str7("Transformation"), str7("Source form"), str7("Canonical projection"), str7("Verified presentation"), str7("Authoritative domain")]),
-      seq9(rows),
-      seq9([])
+      seq10([str7("Transformation"), str7("Source form"), str7("Canonical projection"), str7("Verified presentation"), str7("Authoritative domain")]),
+      seq10(rows),
+      seq10([])
     ]);
   }
   function method7(name, impl) {
@@ -97916,7 +100545,7 @@ ${pad}}`;
     register("FractionFunction", "EvaluationSpec", ([value]) => metadata2(requireFractionFunction(value)).evaluationSpec);
     register("FractionFunction", "CalculusExpression", ([value]) => symbolicSpecToCalculusExpression(metadata2(requireFractionFunction(value)).displaySpec));
     register("FractionFunction", "EvaluationCalculusExpression", ([value]) => symbolicSpecToCalculusExpression(metadata2(requireFractionFunction(value)).evaluationSpec));
-    register("FractionFunction", "RestrictionExpressions", ([value]) => seq9(restrictionCalculusExpressions(value)));
+    register("FractionFunction", "RestrictionExpressions", ([value]) => seq10(restrictionCalculusExpressions(value)));
     register("FractionFunction", "Variable", ([value]) => str7(requireFractionFunction(value).variable));
     register("FractionFunction", "Evaluate", ([value, argument], context, evaluate) => callWithConcreteArgs(value, [argument], context, evaluate));
     register("FractionFunction", "Compose", ([value, argument], context, evaluate) => callWithConcreteArgs(value, [argument], context, evaluate));
@@ -97965,13 +100594,13 @@ ${pad}}`;
     register("FractionFunction", "Record", ([value]) => {
       const source = requireFractionFunction(value);
       const info = metadata2(source);
-      return rixMap2([
+      return rixMap3([
         ["schema", str7(FRACTION_FUNCTION_SCHEMA)],
         ["variable", str7(source.variable)],
         ["form", info.displaySpec],
         ["evaluation", info.evaluationSpec],
-        ["restrictions", seq9(restrictionSpecs(source))],
-        ["calculusRestrictions", seq9(restrictionCalculusExpressions(source))],
+        ["restrictions", seq10(restrictionSpecs(source))],
+        ["calculusRestrictions", seq10(restrictionCalculusExpressions(source))],
         ["canonicalAvailable", info.canonicalRationalFunction ? int13(1) : null],
         ["polynomialAvailable", info.canonicalPolynomial ? int13(1) : null],
         ["canonicalError", info.canonicalError ? str7(info.canonicalError) : null]
@@ -99045,7 +101674,7 @@ ${pad}}`;
     }
     return value;
   }
-  function exactRational6(value, label) {
+  function exactRational7(value, label) {
     if (value instanceof Rational)
       return value;
     if (value instanceof Integer)
@@ -99112,7 +101741,7 @@ ${pad}}`;
       }, values[0]);
     }
     const intervalSource = relation.columns[spec.sourceIndex].type === "Interval";
-    const total = values.reduce((sum, value) => sum.add(intervalSource ? value : exactRational6(value, `data.Aggregate ${spec.op}`)), new Rational(0n, 1n));
+    const total = values.reduce((sum, value) => sum.add(intervalSource ? value : exactRational7(value, `data.Aggregate ${spec.op}`)), new Rational(0n, 1n));
     return collapseRational(spec.op === "mean" ? total.divide(new Rational(BigInt(values.length), 1n)) : total);
   }
   function aggregateGroups(args) {
@@ -99332,7 +101961,7 @@ ${pad}}`;
       const endpoints = value.$intervalDirected.map((item) => taggedExact(item, label));
       if (endpoints.some((item) => !(item instanceof Integer || item instanceof Rational)))
         throw new Error(`${label} invalid directed endpoint`);
-      return new RationalInterval(...endpoints.map((item) => exactRational6(item, label)));
+      return new RationalInterval(...endpoints.map((item) => exactRational7(item, label)));
     }
     if (keys[0] === "$interval") {
       if (!Array.isArray(value.$interval) || value.$interval.length !== 2) {
@@ -99343,8 +101972,8 @@ ${pad}}`;
       if (!(low instanceof Integer || low instanceof Rational) || !(high instanceof Integer || high instanceof Rational)) {
         throw new Error(`${label} interval endpoints must be tagged Integers or Rationals`);
       }
-      const lowRational = exactRational6(low, `${label} lower endpoint`);
-      const highRational = exactRational6(high, `${label} upper endpoint`);
+      const lowRational = exactRational7(low, `${label} lower endpoint`);
+      const highRational = exactRational7(high, `${label} upper endpoint`);
       if (rationalCompare(lowRational, highRational) > 0)
         throw new Error(`${label} interval endpoints must be ordered`);
       return new RationalInterval(lowRational, highRational);
@@ -100963,7 +103592,7 @@ ${renderNode(slide.content, state, `${path}.slide${index + 1}.content`)}`;
   function cross(left, right) {
     return [left[1] * right[2] - left[2] * right[1], left[2] * right[0] - left[0] * right[2], left[0] * right[1] - left[1] * right[0]];
   }
-  function normalize4(value) {
+  function normalize5(value) {
     const length = Math.hypot(...value);
     if (!length)
       throw new Error("WebGL camera vectors must not be degenerate");
@@ -100980,8 +103609,8 @@ ${renderNode(slide.content, state, `${path}.slide${index + 1}.content`)}`;
     return result;
   }
   function lookAt(eye, target, up) {
-    const z = normalize4(subtract3(eye, target));
-    const x = normalize4(cross(up, z));
+    const z = normalize5(subtract3(eye, target));
+    const x = normalize5(cross(up, z));
     const y = cross(z, x);
     return [
       x[0],
@@ -104323,13 +106952,13 @@ Evidence: ${JSON.stringify(frame.snapshot)}
       return target;
     const text = stringValue10(target, "ConvertUnit target");
     const collection = activeCollection(context, systemContext, "Units", ["UNITS", "Units"]);
-    return parseUnitExpression(text, collection);
+    return parseUnitExpression2(text, collection);
   }
   var unitExactFunctions = {
     UNIT: {
       impl(args, context, _evaluate, systemContext) {
         const collection = activeCollection(context, systemContext, "Units", ["UNITS", "Units"]);
-        const unit = parseUnitExpression(args[1], collection);
+        const unit = parseUnitExpression2(args[1], collection);
         return multiplyWithUnits(args[0], unit);
       },
       pure: true,
@@ -104507,6 +107136,7 @@ Evidence: ${JSON.stringify(frame.snapshot)}
     "TUPLE",
     "SET",
     "INTERVAL",
+    "BETWEEN",
     "INDEX",
     "RANDOM",
     "SYS_CALL"
@@ -104819,6 +107449,7 @@ Evidence: ${JSON.stringify(frame.snapshot)}
     registry.registerAll(comparisonFunctions);
     registry.registerAll(logicFunctions);
     registry.registerAll(controlFunctions);
+    registry.registerAll(piecewiseFunctions);
     registry.registerAll(collectionFunctions);
     registry.registerAll(functionFunctions);
     registry.registerAll(methodFunctions);
@@ -105141,6 +107772,9 @@ Evidence: ${JSON.stringify(frame.snapshot)}
     ctx.register("RefinementUnsupported", { ...coreFunctions.REFINEMENT_UNSUPPORTED, groups: ["Core", "Numerics"] });
     ctx.register("TraitRegister", coreFunctions.TRAIT_REGISTER);
     ctx.register("TypeRegister", coreFunctions.TYPE_REGISTER);
+    ctx.register("IntegerType", { ...piecewiseFunctions.INTEGER_TYPE, groups: ["Core"] });
+    ctx.register("Pieces", { ...piecewiseFunctions.PIECES, groups: ["Core"] });
+    ctx.register("Breaks", { ...piecewiseFunctions.BREAKS, groups: ["Core"] });
     ctx.register("TypeKnown", { ...coreFunctions.TYPE_KNOWN, groups: ["Core"] });
     ctx.register("ImmutableValue", { ...coreFunctions.IMMUTABLE_VALUE, groups: ["Core"] });
     ctx.register("TypeInstall", coreFunctions.TYPE_INSTALL);
@@ -108079,7 +110713,7 @@ Evidence: ${JSON.stringify(frame.snapshot)}
     const { containerName, bodyArgs } = splitScopedBlockArgs(args);
     try {
       for (const branch of bodyArgs) {
-        const inner = unwrapDefer(branch);
+        const inner = unwrapDefer2(branch);
         if (inner?.fn === "CONDITION") {
           const condition = await evaluateAsyncInternal(inner.args[0], context, registry, systemContext, state);
           if (isTruthyAsync(condition)) {
@@ -108112,7 +110746,7 @@ Evidence: ${JSON.stringify(frame.snapshot)}
     } = splitScopedBlockArgs(args);
     if (bodyArgs.length > 5)
       throw new Error(`LOOP expected at most 5 arguments, got ${bodyArgs.length}`);
-    const [rawInit, rawCondition, rawBody, rawUpdate, rawAfter] = bodyArgs.map(unwrapDefer);
+    const [rawInit, rawCondition, rawBody, rawUpdate, rawAfter] = bodyArgs.map(unwrapDefer2);
     const usable = (node) => node?.fn === "HOLE" ? null : node;
     const [initNode, conditionNode, bodyNode, updateNode, afterNode] = [
       rawInit,
@@ -108869,6 +111503,7 @@ Evidence: ${JSON.stringify(frame.snapshot)}
     RX1804: { level: 1, profiles: ["math"], title: "Unchecked divisor" },
     RX1805: { level: 1, profiles: ["math", "plugin"], title: "Polynomial division dependency" },
     RX1806: { level: 1, profiles: ["math", "plugin"], title: "Unbounded refinement" },
+    RX1807: { level: 2, profiles: ["core", "math"], title: "Piecewise arm can never be reached" },
     RX1901: { level: 1, profiles: ["plugin"], title: "Plugin header contract" },
     RX1902: { level: 2, profiles: ["plugin"], title: "Plugin export contract" },
     RX1903: { level: 1, profiles: ["plugin"], title: "Plugin mount contract" },
@@ -112634,7 +115269,7 @@ $${outputName};`;
       left[0] * right[1] - left[1] * right[0]
     ];
   }
-  function normalize5(value, fallback = [1, 0, 0]) {
+  function normalize6(value, fallback = [1, 0, 0]) {
     const length = Math.hypot(...value);
     return length > 0.000000000001 ? value.map((entry) => entry / length) : [...fallback];
   }
@@ -112707,9 +115342,9 @@ $${outputName};`;
     return state;
   }
   function truckScene3DCamera(state, horizontal, vertical) {
-    const forward = normalize5(subtract4(state.camera.target, state.camera.position), [0, 0, -1]);
-    const right = normalize5(cross2(forward, state.camera.up), [1, 0, 0]);
-    const up = normalize5(cross2(right, forward), [0, 0, 1]);
+    const forward = normalize6(subtract4(state.camera.target, state.camera.position), [0, 0, -1]);
+    const right = normalize6(cross2(forward, state.camera.up), [1, 0, 0]);
+    const up = normalize6(cross2(right, forward), [0, 0, 1]);
     const delta = add5(scale2(right, Number(horizontal || 0)), scale2(up, Number(vertical || 0)));
     state.camera.position = add5(state.camera.position, delta);
     state.camera.target = add5(state.camera.target, delta);
@@ -115108,9 +117743,12 @@ $${outputName};`;
     "##!>"
   ]);
   var TIGHT_OPERATORS = new Set(["/", "//", "%", "^", "**", "..", ".", ":", "@", "'", "~"]);
-  var OPENERS = new Set(["(", "[", "{", "{=", "{?", "{;", "{|", "{:", "{@", "{!", "{#", "{$", "{$$"]);
+  var OPENERS = new Set(["(", "[", "{", "{=", "{?", "{?:", "{;", "{|", "{:", "{@", "{!", "{#", "{$", "{$$"]);
   var CLOSERS = new Set([")", "]", "}"]);
-  var EXPANDABLE_OPENERS = new Set(["{=", "{?", "{;", "{|", "{:", "{@", "{!", "{"]);
+  var EXPANDABLE_OPENERS = new Set(["{=", "{?", "{?:", "{;", "{|", "{:", "{@", "{!", "{"]);
+  var OPERAND_TYPES = new Set(["Number", "ActiveBaseNumber", "Identifier", "OuterIdentifier", "PlaceHolder"]);
+  var POSTFIX_CHECKS = new Set(["##@", "##:", "##!", "##_", "##!>"]);
+  var PREFIX_SIGILS = new Set(["@", "@@", "@@@", "$", "$$", "::", ":::"]);
   // src/tools/language-service/index.js
   var RIX_SEMANTIC_TOKEN_TYPES = Object.freeze([
     "namespace",
@@ -115156,6 +117794,7 @@ $${outputName};`;
   var BRACE_HELP = Object.freeze({
     "{=": "Map container",
     "{?": "Case/conditional container",
+    "{?:": "Piecewise function: {?: /x; n/ region ? rule; ...; default }",
     "{;": "Lexical code block and capture boundary",
     "{|": "Set container",
     "{:": "Tuple or shaped container",

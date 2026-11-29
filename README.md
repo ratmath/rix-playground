@@ -56,6 +56,16 @@ financial and graphical models, reactive polynomial coefficients, and a cubic
 recentered by repeated synthetic division. Every gallery program is executed in
 a fresh RiX Playground session by the test suite.
 
+## The RatMath Shelf
+
+The fourteen `ratmath` libraries are available through
+[`@ratmath/rix-bridge`](https://github.com/ratmath/rix-bridge), but a session
+starts without them and fetches nothing for them. The first cell that names
+`.shelf` (or `.Plugin.Load("ratmath-shelf")`) imports the bridge, fetches only
+the libraries that cell names, and loads the plugin:
+`.shelf.linalg.Det([[1, 2], [3, 4]])` → `-2`. See `src/shelf-on-demand.js`.
+In the umbrella the bridge resolves from the `rix-bridge` workspace.
+
 ## Develop and build
 
 From this directory:

@@ -12,6 +12,103 @@ var __export = (target, all) => {
       set: __exportSetter.bind(all, name)
     });
 };
+var __chunkGraphs;
+var __chunkSeen;
+var __chunkNonce;
+var __preload = (id, seenOnly) => {
+  for (var [base, graph, ids] of __chunkGraphs || [])
+    for (var stack = [id], g = globalThis, d = g.document, head, j, node, k, link;j = stack.pop(); )
+      if (!__chunkSeen[j] && (node = graph[j])) {
+        __chunkSeen[j] = 1;
+        for (k = 1;k < node.length; k++)
+          stack.push(ids[node[k]]);
+        if (!seenOnly && j !== id && (head = d && d.head)) {
+          if (__chunkNonce === undefined)
+            __chunkNonce = (k = d.querySelector("meta[property=csp-nonce]")) && (k.nonce || k.getAttribute("nonce")) || "";
+          link = d.createElement("link");
+          link.rel = "modulepreload";
+          link.crossOrigin = "";
+          if (__chunkNonce)
+            link.nonce = __chunkNonce;
+          link.href = new g.URL(node[0], base);
+          head.appendChild(link);
+        }
+      }
+};
+var __chunks = (base, ids, nodes, entry) => {
+  for (var graph = {}, i = 0;i < ids.length; i++)
+    graph[ids[i]] = nodes[i];
+  (__chunkGraphs ||= []).push([base, graph, ids]);
+  __chunkSeen ||= {};
+  __preload(ids[entry], 1);
+};
+
+// ../core/index.js
+var exports_core = {};
+__export(exports_core, {
+  BaseSystem: () => BaseSystem,
+  CertifiedApproximation: () => CertifiedApproximation,
+  ExactList: () => ExactList,
+  Fraction: () => Fraction,
+  FractionInterval: () => FractionInterval,
+  Integer: () => Integer,
+  MultiRegion: () => MultiRegion,
+  NUMERAL_LIMITS: () => NUMERAL_LIMITS,
+  NUMERAL_SYSTEM_SCHEMA: () => NUMERAL_SYSTEM_SCHEMA,
+  NumeralSystem: () => NumeralSystem,
+  R: () => R,
+  RANGE_ARITHMETIC_CHECKER_ID: () => RANGE_ARITHMETIC_CHECKER_ID,
+  RANGE_OPERATION_RESULT_SCHEMA: () => RANGE_OPERATION_RESULT_SCHEMA,
+  ROUNDING_MODES: () => ROUNDING_MODES,
+  Rational: () => Rational,
+  RationalInterval: () => RationalInterval,
+  RationalIntervalSet: () => RationalIntervalSet,
+  Region: () => Region3,
+  Relation: () => Relation,
+  TypePromotion: () => TypePromotion,
+  asRationalIntervalSet: () => asRationalIntervalSet,
+  boundedContinuedFractionApproximation: () => boundedContinuedFractionApproximation,
+  boundedDecimalApproximation: () => boundedDecimalApproximation,
+  certifiedContinuedFractionPrefix: () => certifiedContinuedFractionPrefix,
+  certifiedRadixPrefix: () => certifiedRadixPrefix,
+  checkRangeOperationResult: () => checkRangeOperationResult,
+  default: () => core_default,
+  exact: () => exact2,
+  isBaseSystem: () => isBaseSystem,
+  isCertifiedApproximation: () => isCertifiedApproximation,
+  isCoreNumber: () => isCoreNumber,
+  isFraction: () => isFraction,
+  isFractionInterval: () => isFractionInterval,
+  isInteger: () => isInteger,
+  isRational: () => isRational,
+  isRationalInterval: () => isRationalInterval,
+  isRationalIntervalSet: () => isRationalIntervalSet,
+  isRoundingMode: () => isRoundingMode,
+  normalizeCertifiedApproximation: () => normalizeCertifiedApproximation,
+  parseCertifiedApproximation: () => parseApproximation,
+  parseContinuedFraction: () => parseContinuedFraction,
+  parseDecimal: () => parseDecimal,
+  parseInterval: () => parseInterval,
+  parseMixedNumber: () => parseMixedNumber,
+  parseNumber: () => parseNumber,
+  parseRational: () => parseRational,
+  parseRepeatingDecimal: () => parseRepeatingDecimal,
+  possibleRelations: () => possibleRelations,
+  product: () => product,
+  range: () => range2,
+  rangeAbsoluteValue: () => rangeAbsoluteValue,
+  rangeAdd: () => rangeAdd,
+  rangeDivide: () => rangeDivide,
+  rangeIntegerPower: () => rangeIntegerPower,
+  rangeMultiply: () => rangeMultiply,
+  rangeNegate: () => rangeNegate,
+  rangeReciprocal: () => rangeReciprocal,
+  rangeSubtract: () => rangeSubtract,
+  reviveCoreValue: () => reviveCoreValue,
+  rounding: () => rounding,
+  seq: () => seq,
+  sum: () => sum
+});
 
 // ../rix/src/runtime/output.js
 var exports_output = {};
@@ -90,7 +187,7 @@ __export(exports_output, {
   sheetFormattedNumber: () => sheetFormattedNumber
 });
 
-// ../packages/core/src/base-system.js
+// ../core/src/base-system.js
 class BaseSystem {
   #base;
   #radix;
@@ -153,6 +250,9 @@ class BaseSystem {
   }
   get digitOffset() {
     return this.#digitOffset;
+  }
+  get isPositional() {
+    return true;
   }
   get supportsPositionalFractions() {
     return this.#radix === this.#base && this.#digitOffset === 0;
@@ -334,7 +434,7 @@ class BaseSystem {
     return `${this.#name} (${charPreview})`;
   }
   equals(other) {
-    if (!(other instanceof BaseSystem)) {
+    if (!(other instanceof BaseSystem) || other.isPositional !== this.isPositional) {
       return false;
     }
     if (this.#base !== other.#base || this.#radix !== other.#radix || this.#digitOffset !== other.#digitOffset) {
@@ -495,7 +595,90 @@ BaseSystem.BASE36 = new BaseSystem("0123456789abcdefghijklmnopqrstuvwxyz".split(
 BaseSystem.BASE62 = new BaseSystem("0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ".split(""), "Base 62");
 BaseSystem.BASE64 = new BaseSystem("0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ@&".split(""), "Base 64");
 BaseSystem.BASE60 = new BaseSystem("0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWX".split(""), "Base 60 (Mesopotamia)");
-BaseSystem.ROMAN = new BaseSystem(["I", "V", "X", "L", "C", "D", "M"], "Roman Numerals");
+var ROMAN_VALUES = [
+  [1000n, "M"],
+  [900n, "CM"],
+  [500n, "D"],
+  [400n, "CD"],
+  [100n, "C"],
+  [90n, "XC"],
+  [50n, "L"],
+  [40n, "XL"],
+  [10n, "X"],
+  [9n, "IX"],
+  [5n, "V"],
+  [4n, "IV"],
+  [1n, "I"]
+];
+
+class RomanNumerals extends BaseSystem {
+  constructor() {
+    super(["I", "V", "X", "L", "C", "D", "M"], "Roman Numerals");
+  }
+  get isPositional() {
+    return false;
+  }
+  get supportsPositionalFractions() {
+    return false;
+  }
+  toDecimal(str) {
+    if (typeof str !== "string" || str.length === 0) {
+      throw new Error("Input must be a non-empty string");
+    }
+    const negative = str.startsWith("-");
+    const body = (negative ? str.slice(1) : str).toUpperCase();
+    if (!/^[IVXLCDM]+$/.test(body))
+      throw new Error(`Invalid Roman numeral '${str}'`);
+    let value = 0n;
+    let rest = body;
+    for (const [amount, symbol] of ROMAN_VALUES) {
+      while (rest.startsWith(symbol)) {
+        value += amount;
+        rest = rest.slice(symbol.length);
+      }
+    }
+    if (rest.length || value > 3999n || this.fromDecimal(value) !== body) {
+      throw new Error(`'${str}' is not a standard Roman numeral (1 to 3999)`);
+    }
+    return negative ? -value : value;
+  }
+  fromDecimal(value) {
+    if (typeof value !== "bigint")
+      throw new Error("Value must be a BigInt");
+    if (value < 0n)
+      return `-${this.fromDecimal(-value)}`;
+    if (value === 0n)
+      throw new Error("Roman numerals have no zero");
+    if (value > 3999n)
+      throw new RangeError("Roman numerals here run from 1 to 3999");
+    let out = "";
+    for (const [amount, symbol] of ROMAN_VALUES) {
+      while (value >= amount) {
+        out += symbol;
+        value -= amount;
+      }
+    }
+    return out;
+  }
+  isValidString(str) {
+    try {
+      this.toDecimal(str);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+  withCaseSensitivity() {
+    return this;
+  }
+  equals(other) {
+    return other instanceof RomanNumerals;
+  }
+  toJSON() {
+    return { $ratmath: "BaseSystem", kind: "roman", name: "Roman Numerals" };
+  }
+}
+BaseSystem.ROMAN = new RomanNumerals;
 BaseSystem.registerPrefix("b", BaseSystem.BINARY);
 BaseSystem.registerPrefix("t", BaseSystem.TERNARY);
 BaseSystem.registerPrefix("q", BaseSystem.QUATERNARY);
@@ -509,7 +692,7 @@ BaseSystem.registerPrefix("u", BaseSystem.BASE36);
 BaseSystem.registerPrefix("m", BaseSystem.BASE60);
 BaseSystem.registerPrefix("y", BaseSystem.BASE64);
 
-// ../packages/core/src/rational-literal.js
+// ../core/src/rational-literal.js
 var DIGITS = String.raw`\d(?:_?\d)*`;
 var MAX_EXPANDED_DIGITS = 1e5;
 function inputString(input, label = "number") {
@@ -598,11 +781,15 @@ function parseDecimalParts(input) {
 }
 function parseRationalParts(input) {
   let value = inputString(input, "rational");
-  if (value.startsWith("~")) {
-    value = value.slice(1);
-  }
-  const continued = value.match(new RegExp(`^([+-]?${DIGITS})\\.~(${DIGITS}(?:~${DIGITS})*)$`));
+  const explicit = value.startsWith("~");
+  const cfText = explicit ? value.slice(1) : value;
+  const continued = cfText.match(new RegExp(`^([+-]?${DIGITS})\\.~(${DIGITS}(?:~${DIGITS})*)$`));
   if (continued) {
+    const signText = continued[1][0];
+    if (!explicit && (signText === "-" || signText === "+")) {
+      const [n, d] = parseRationalParts(continued[0].slice(1));
+      return [signText === "-" ? -n : n, d];
+    }
     const first = BigInt(cleanDigits(continued[1], { signed: true }));
     const tail = continued[2].split("~").map((term) => BigInt(cleanDigits(term)));
     if (tail.length === 1 && tail[0] === 0n) {
@@ -610,6 +797,8 @@ function parseRationalParts(input) {
     }
     return continuedFractionParts([first, ...tail]);
   }
+  if (explicit)
+    throw new Error(`Invalid continued fraction: ${input}`);
   const mixed = value.match(new RegExp(`^([+-]?)(${DIGITS})\\.\\.(${DIGITS})\\/(${DIGITS})$`));
   if (mixed) {
     const sign = mixed[1] === "-" ? -1n : 1n;
@@ -640,6 +829,17 @@ function parseRationalParts(input) {
   }
   throw new Error(`Invalid rational number: ${input}`);
 }
+function negateContinuedFraction(terms) {
+  const [a0, a1, ...rest] = terms;
+  if (a1 === undefined)
+    return [-a0];
+  if (a1 > 1n)
+    return [-a0 - 1n, 1n, a1 - 1n, ...rest];
+  if (rest.length === 0)
+    return [-a0 - 1n];
+  const [a2, ...more] = rest;
+  return [-a0 - 1n, a2 + 1n, ...more];
+}
 function continuedFractionParts(terms) {
   for (const term of terms.slice(1)) {
     if (term <= 0n) {
@@ -654,7 +854,7 @@ function continuedFractionParts(terms) {
   return [p, q];
 }
 
-// ../packages/core/src/bigint.js
+// ../core/src/bigint.js
 function toExactBigInt(value, label = "Value") {
   if (typeof value === "number") {
     if (!Number.isSafeInteger(value)) {
@@ -670,8 +870,25 @@ function toExactBigInt(value, label = "Value") {
   }
   throw new TypeError(`${label} must be an integer number, string, or bigint`);
 }
+function plainIntegerOperand(value) {
+  if (typeof value === "bigint")
+    return value;
+  if (typeof value !== "number")
+    return;
+  if (!Number.isSafeInteger(value)) {
+    throw new RangeError(`Operand ${value} is not a safe integer, so it may already be rounded; pass a bigint or an exact Core value instead`);
+  }
+  return BigInt(value);
+}
+var INTEGER_MARK = Symbol.for("ratmath.core.Integer");
+function isCoreInteger(value) {
+  if (value === null || typeof value !== "object")
+    return false;
+  const prototype = Object.getPrototypeOf(value);
+  return prototype !== null && Object.hasOwn(prototype, INTEGER_MARK);
+}
 
-// ../packages/core/src/reduced-arithmetic.js
+// ../core/src/reduced-arithmetic.js
 function gcd(a, b) {
   if (a < 0n)
     a = -a;
@@ -716,7 +933,7 @@ function reducedQuotient(a, b, c, d) {
   return den < 0n ? [-n, -den] : [n, den];
 }
 
-// ../packages/core/src/rational.js
+// ../core/src/rational.js
 var POWERS_OF_5 = Object.freeze({
   16: 5n ** 16n,
   8: 5n ** 8n,
@@ -729,23 +946,76 @@ var bitLength = function(int) {
     return 0;
   return int < 0n ? (-int).toString(2).length : int.toString(2).length;
 };
-var roundedQuotient = function(numerator, denominator, mode) {
-  const quotient = numerator / denominator;
-  const remainder = numerator % denominator;
-  if (remainder === 0n || mode === "toward-zero")
-    return quotient;
-  if (mode === "floor")
-    return numerator < 0n ? quotient - 1n : quotient;
-  if (mode === "ceil")
-    return numerator > 0n ? quotient + 1n : quotient;
-  const twiceRemainder = (remainder < 0n ? -remainder : remainder) * 2n;
-  if (twiceRemainder < denominator)
-    return quotient;
-  const direction = numerator < 0n ? -1n : 1n;
-  if (twiceRemainder > denominator || mode === "half-up") {
-    return quotient + direction;
+var ROUNDING_MODES = Object.freeze([
+  "half-up",
+  "half-down",
+  "half-even",
+  "half-odd",
+  "half-ceil",
+  "half-floor",
+  "floor",
+  "ceil",
+  "toward-zero",
+  "away-from-zero"
+]);
+var NAMED_MODES = new Set(ROUNDING_MODES);
+var floorQuotient = (numerator, denominator) => {
+  const q = numerator / denominator;
+  return numerator % denominator !== 0n && numerator < 0n ? q - 1n : q;
+};
+function isRoundingMode(mode) {
+  return typeof mode === "function" || NAMED_MODES.has(mode);
+}
+function checkRoundingMode(mode) {
+  if (!isRoundingMode(mode)) {
+    throw new TypeError(`Unknown rounding mode ${JSON.stringify(mode)}; use one of ${ROUNDING_MODES.join(", ")} or a function`);
   }
-  return quotient % 2n === 0n ? quotient : quotient + direction;
+  return mode;
+}
+var roundedQuotient = function(numerator, denominator, mode, makeInfo) {
+  const f = floorQuotient(numerator, denominator);
+  const r = numerator - f * denominator;
+  if (r === 0n)
+    return f;
+  const c = f + 1n;
+  if (typeof mode === "function") {
+    const out = mode(makeInfo(numerator, denominator, f, r));
+    const big = typeof out === "bigint" ? out : typeof out === "number" && Number.isSafeInteger(out) ? BigInt(out) : typeof out?.value === "bigint" ? out.value : null;
+    if (big !== f && big !== c) {
+      throw new RangeError("A custom rounding function must return the floor or the ceiling of the value it is given");
+    }
+    return big;
+  }
+  const negative = numerator < 0n;
+  switch (mode) {
+    case "floor":
+      return f;
+    case "ceil":
+      return c;
+    case "toward-zero":
+      return negative ? c : f;
+    case "away-from-zero":
+      return negative ? f : c;
+  }
+  const twice = 2n * r;
+  if (twice < denominator)
+    return f;
+  if (twice > denominator)
+    return c;
+  switch (mode) {
+    case "half-up":
+      return negative ? f : c;
+    case "half-down":
+      return negative ? c : f;
+    case "half-even":
+      return f % 2n === 0n ? f : c;
+    case "half-odd":
+      return f % 2n === 0n ? c : f;
+    case "half-ceil":
+      return c;
+    default:
+      return f;
+  }
 };
 var continuedFractionOptions = function(options, defaultLimit) {
   if (options === undefined) {
@@ -797,6 +1067,9 @@ function positiveDenominatorBound(value) {
   return bound;
 }
 function exactParts(other) {
+  const plain = plainIntegerOperand(other);
+  if (plain !== undefined)
+    return [plain, 1n];
   if (typeof other?.value === "bigint" && other.denominator === undefined) {
     return [other.value, 1n];
   }
@@ -836,9 +1109,9 @@ class Rational {
       this.#isNegative = this.#numerator < 0n;
       return;
     }
-    if (numerator && typeof numerator === "object" && numerator.constructor.name === "Integer") {
+    if (isCoreInteger(numerator)) {
       this.#numerator = numerator.value;
-      if (denominator && typeof denominator === "object" && denominator.constructor.name === "Integer") {
+      if (isCoreInteger(denominator)) {
         this.#denominator = denominator.value;
       } else if (denominator !== undefined) {
         this.#denominator = toExactBigInt(denominator, "Rational denominator");
@@ -856,7 +1129,7 @@ class Rational {
       const [parsedNumerator, parsedDenominator] = parseRationalParts(numerator);
       let divisor = 1n;
       if (arguments.length > 1) {
-        divisor = denominator && typeof denominator === "object" && denominator.constructor.name === "Integer" ? denominator.value : toExactBigInt(denominator, "Rational denominator");
+        divisor = isCoreInteger(denominator) ? denominator.value : toExactBigInt(denominator, "Rational denominator");
       }
       this.#numerator = parsedNumerator;
       this.#denominator = parsedDenominator * divisor;
@@ -878,13 +1151,16 @@ class Rational {
     return result;
   }
   static #canonicalParts(other) {
+    const plain = plainIntegerOperand(other);
+    if (plain !== undefined)
+      return [plain, 1n];
     if (other == null || typeof other !== "object")
       return null;
     const prototype = Object.getPrototypeOf(other);
     if (prototype === Rational.prototype) {
       return Object.hasOwn(other, "numerator") || Object.hasOwn(other, "denominator") ? null : [other.#numerator, other.#denominator];
     }
-    if (prototype?.constructor?.name === "Integer" && !Object.hasOwn(other, "value")) {
+    if (isCoreInteger(other) && !Object.hasOwn(other, "value")) {
       const value = other.value;
       return typeof value === "bigint" ? [value, 1n] : null;
     }
@@ -925,7 +1201,7 @@ class Rational {
     if (other?.isCertifiedApproximation === true) {
       return other._operateExactLeft("add", this);
     }
-    if (other.constructor.name === "Integer") {
+    if (isCoreInteger(other)) {
       const otherAsRational = new Rational(other.value, 1n);
       return this.add(otherAsRational);
     } else if (other instanceof Rational) {
@@ -953,7 +1229,7 @@ class Rational {
     if (other?.isCertifiedApproximation === true) {
       return other._operateExactLeft("subtract", this);
     }
-    if (other.constructor.name === "Integer") {
+    if (isCoreInteger(other)) {
       const otherAsRational = new Rational(other.value, 1n);
       return this.subtract(otherAsRational);
     } else if (other instanceof Rational) {
@@ -980,7 +1256,7 @@ class Rational {
     if (other?.isCertifiedApproximation === true) {
       return other._operateExactLeft("multiply", this);
     }
-    if (other.constructor.name === "Integer") {
+    if (isCoreInteger(other)) {
       const otherAsRational = new Rational(other.value, 1n);
       return this.multiply(otherAsRational);
     } else if (other instanceof Rational) {
@@ -1009,7 +1285,7 @@ class Rational {
     if (other?.isCertifiedApproximation === true) {
       return other._operateExactLeft("divide", this);
     }
-    if (other.constructor.name === "Integer") {
+    if (isCoreInteger(other)) {
       if (other.value === 0n) {
         throw new Error("Division by zero");
       }
@@ -1035,9 +1311,11 @@ class Rational {
     }
   }
   possibleRelationsTo(other) {
+    if (plainIntegerOperand(other) !== undefined)
+      other = new Rational(other);
     if (other?.isCertifiedApproximation === true)
       other = other.enclosure;
-    if (other?.constructor?.name === "Integer")
+    if (isCoreInteger(other))
       other = new Rational(other.value, 1n);
     if (other instanceof Rational)
       return this.lessThan(other) ? 1 : this.greaterThan(other) ? 4 : 2;
@@ -1109,32 +1387,63 @@ class Rational {
     return this.#numerator < 0n ? this.negate() : new Rational(this.#numerator, this.#denominator);
   }
   floor() {
-    return roundedQuotient(this.#numerator, this.#denominator, "floor");
+    return new Rational.#Integer(roundedQuotient(this.#numerator, this.#denominator, "floor"));
   }
   ceil() {
-    return roundedQuotient(this.#numerator, this.#denominator, "ceil");
+    return new Rational.#Integer(roundedQuotient(this.#numerator, this.#denominator, "ceil"));
   }
   trunc() {
-    return roundedQuotient(this.#numerator, this.#denominator, "toward-zero");
+    return new Rational.#Integer(roundedQuotient(this.#numerator, this.#denominator, "toward-zero"));
   }
-  round(mode = "half-even") {
-    if (!new Set(["half-even", "half-up", "toward-zero", "floor", "ceil"]).has(mode)) {
-      throw new TypeError("Unknown rounding mode");
-    }
-    return roundedQuotient(this.#numerator, this.#denominator, mode);
+  round(mode = "half-up") {
+    checkRoundingMode(mode);
+    return new Rational.#Integer(roundedQuotient(this.#numerator, this.#denominator, mode, Rational.#roundingInfo));
   }
-  roundTo(places, mode = "half-even") {
+  static #roundingInfo(numerator, denominator, f, r) {
+    const I = Rational.#Integer;
+    return Object.freeze({
+      value: new Rational(numerator, denominator),
+      floor: new I(f),
+      ceil: new I(f + 1n),
+      fraction: new Rational(r, denominator)
+    });
+  }
+  roundTo(places, mode = "half-up") {
     if (!Number.isSafeInteger(places)) {
       throw new RangeError("Decimal places must be a safe integer");
     }
-    if (!new Set(["half-even", "half-up", "toward-zero", "floor", "ceil"]).has(mode)) {
-      throw new TypeError("Unknown rounding mode");
-    }
+    checkRoundingMode(mode);
     const scale = 10n ** BigInt(Math.abs(places));
     if (places >= 0) {
-      return new Rational(roundedQuotient(this.#numerator * scale, this.#denominator, mode), scale);
+      return new Rational(roundedQuotient(this.#numerator * scale, this.#denominator, mode, Rational.#roundingInfo), scale);
     }
-    return new Rational(roundedQuotient(this.#numerator, this.#denominator * scale, mode) * scale);
+    return new Rational(roundedQuotient(this.#numerator, this.#denominator * scale, mode, Rational.#roundingInfo) * scale);
+  }
+  digitAt(k, base = 10) {
+    const b = Rational.#placeBase(base);
+    if (!Number.isSafeInteger(k))
+      throw new RangeError("Place must be a safe integer");
+    let n = this.#numerator < 0n ? -this.#numerator : this.#numerator;
+    let d = this.#denominator;
+    if (k >= 0)
+      d *= b ** BigInt(k);
+    else
+      n *= b ** BigInt(-k);
+    return Number(n / d % b);
+  }
+  placeValue(k, base = 10) {
+    const b = Rational.#placeBase(base);
+    const digit = BigInt(this.digitAt(k, base)) * (this.#numerator < 0n ? -1n : 1n);
+    return k >= 0 ? new Rational(digit * b ** BigInt(k)) : new Rational(digit, b ** BigInt(-k));
+  }
+  static #placeBase(base) {
+    if (!Number.isSafeInteger(base) || base < 2)
+      throw new RangeError("Base must be an integer of at least 2");
+    return BigInt(base);
+  }
+  static #Integer = null;
+  static _registerInteger(IntegerClass) {
+    Rational.#Integer = IntegerClass;
   }
   toJSON() {
     return {
@@ -1768,7 +2077,11 @@ class Rational {
     if (typeof cfString !== "string") {
       throw new TypeError("Continued fraction must be a string");
     }
-    const cfMatch = cfString.match(/^(-?\d+)\.~(.*)$/);
+    if (/^[-+]\d/.test(cfString) && cfString.includes(".~")) {
+      const terms = Rational.#continuedFractionString(cfString.slice(1));
+      return cfString[0] === "-" ? negateContinuedFraction(terms) : terms;
+    }
+    const cfMatch = cfString.match(/^~?(-?\d+)\.~(.*)$/);
     if (!cfMatch) {
       throw new Error("Invalid continued fraction format");
     }
@@ -1922,7 +2235,8 @@ class Rational {
     const intPart = cf[0];
     const cfTerms = cf.slice(1);
     const suffix = complete ? "" : "~...";
-    return `${intPart}.~${cfTerms.join("~")}${suffix}`;
+    const sign = intPart < 0n ? "~" : "";
+    return `${sign}${intPart}.~${cfTerms.join("~")}${suffix}`;
   }
   static fromContinuedFractionString(cfString) {
     return Rational.fromContinuedFraction(Rational.#continuedFractionString(cfString));
@@ -2039,7 +2353,22 @@ class Rational {
   }
 }
 
-// ../packages/core/src/rational-interval.js
+// ../core/src/rational-interval.js
+function liftPlain(other) {
+  const value = plainIntegerOperand(other);
+  return value === undefined ? other : new Rational(value);
+}
+function asInterval(other) {
+  other = liftPlain(other);
+  if (other?.isCertifiedApproximation === true)
+    return other.enclosure;
+  if (typeof other?.value === "bigint" && other.denominator === undefined) {
+    other = new Rational(other.value);
+  }
+  if (other instanceof Rational)
+    return new RationalInterval(other, other);
+  return other;
+}
 function hasTerminatingDecimal(value) {
   let denominator = value.denominator;
   while (denominator % 2n === 0n)
@@ -2169,6 +2498,7 @@ class RationalInterval {
     return this.#high;
   }
   add(other) {
+    other = liftPlain(other);
     if (other?.isCertifiedApproximation === true) {
       return this.add(other.enclosure);
     }
@@ -2188,6 +2518,7 @@ class RationalInterval {
     }
   }
   subtract(other) {
+    other = liftPlain(other);
     if (other?.isCertifiedApproximation === true) {
       return this.subtract(other.enclosure);
     }
@@ -2207,6 +2538,7 @@ class RationalInterval {
     }
   }
   multiply(other) {
+    other = liftPlain(other);
     if (other?.isCertifiedApproximation === true) {
       return this.multiply(other.enclosure);
     }
@@ -2238,6 +2570,7 @@ class RationalInterval {
     }
   }
   divide(other) {
+    other = liftPlain(other);
     if (other?.isCertifiedApproximation === true) {
       return this.divide(other.enclosure);
     }
@@ -2282,6 +2615,7 @@ class RationalInterval {
     }
   }
   possibleRelationsTo(other) {
+    other = liftPlain(other);
     if (other?.isCertifiedApproximation === true)
       other = other.enclosure;
     if (other?.value !== undefined && typeof other.value === "bigint") {
@@ -2377,9 +2711,11 @@ class RationalInterval {
     return result;
   }
   overlaps(other) {
+    other = asInterval(other);
     return !(this.#high.lessThan(other.low) || other.high.lessThan(this.#low));
   }
   contains(other) {
+    other = asInterval(other);
     return this.#low.lessThanOrEqual(other.low) && this.#high.greaterThanOrEqual(other.high);
   }
   containsValue(value) {
@@ -2391,9 +2727,11 @@ class RationalInterval {
     return this.#low.lessThanOrEqual(zero) && this.#high.greaterThanOrEqual(zero);
   }
   equals(other) {
+    other = asInterval(other);
     return this.#low.equals(other.low) && this.#high.equals(other.high);
   }
   intersection(other) {
+    other = asInterval(other);
     if (!this.overlaps(other)) {
       return null;
     }
@@ -2402,6 +2740,7 @@ class RationalInterval {
     return new RationalInterval(newLow, newHigh);
   }
   union(other) {
+    other = asInterval(other);
     const adjacentRight = this.#high.equals(other.low);
     const adjacentLeft = other.high.equals(this.#low);
     if (!this.overlaps(other) && !adjacentRight && !adjacentLeft) {
@@ -2679,7 +3018,7 @@ class RationalInterval {
   }
 }
 
-// ../packages/core/src/rational-interval-set.js
+// ../core/src/rational-interval-set.js
 function asRational(value, name) {
   if (value === null)
     return null;
@@ -2859,6 +3198,13 @@ function intersectionComponent(left, right) {
 function asIntervalSet(value) {
   if (value instanceof RationalIntervalSet)
     return value;
+  const plain = plainIntegerOperand(value);
+  if (plain !== undefined)
+    value = new Rational(plain);
+  if (typeof value?.value === "bigint" && value.denominator === undefined)
+    value = new Rational(value.value);
+  if (value instanceof Rational)
+    value = new RationalInterval(value, value);
   return new RationalIntervalSet(value);
 }
 function formatEndpoint(value, negative) {
@@ -2992,13 +3338,13 @@ class RationalIntervalSet {
   }
 }
 
-// ../packages/core/src/range-arithmetic.js
+// ../core/src/range-arithmetic.js
 var ZERO = Rational.zero;
 var ONE = Rational.one;
 var RESULT_SCHEMA = "ratmath.range-operation-result@1";
 var CHECKER_ID = "ratmath.core.range-arithmetic@1";
 function isScalarInput(value) {
-  return value instanceof Rational || value?.constructor?.name === "Integer" || typeof value === "number" || typeof value === "bigint" || typeof value === "string";
+  return value instanceof Rational || isCoreInteger(value) || typeof value === "number" || typeof value === "bigint" || typeof value === "string";
 }
 function asRationalIntervalSet(value) {
   if (value instanceof RationalIntervalSet)
@@ -3006,7 +3352,7 @@ function asRationalIntervalSet(value) {
   if (value instanceof RationalInterval)
     return RationalIntervalSet.fromInterval(value);
   if (isScalarInput(value)) {
-    return RationalIntervalSet.point(value?.constructor?.name === "Integer" ? value.value : value);
+    return RationalIntervalSet.point(isCoreInteger(value) ? value.value : value);
   }
   return new RationalIntervalSet(value);
 }
@@ -3020,7 +3366,7 @@ function exactInteger(value, label = "Exponent") {
     if (rational.denominator === 1n)
       return rational.numerator;
   }
-  if (value?.constructor?.name === "Integer")
+  if (isCoreInteger(value))
     return value.value;
   if (value instanceof Rational && value.denominator === 1n)
     return value.numerator;
@@ -3343,8 +3689,20 @@ function checkRangeOperationResult(candidate, expected = {}) {
     domainCoverage: recomputed.domain.coverage
   });
 }
+var RANGE_OPERATION_RESULT_SCHEMA = RESULT_SCHEMA;
+var RANGE_ARITHMETIC_CHECKER_ID = CHECKER_ID;
 
-// ../packages/core/src/fraction.js
+// ../core/src/fraction.js
+function liftOperand(other) {
+  const plain = plainIntegerOperand(other);
+  if (plain !== undefined)
+    return new Fraction(plain, 1n);
+  if (typeof other?.value === "bigint" && other.denominator === undefined) {
+    return new Fraction(other.value, 1n);
+  }
+  return other;
+}
+
 class Fraction {
   #numerator;
   #denominator;
@@ -3393,21 +3751,25 @@ class Fraction {
     });
   }
   add(other) {
+    other = liftOperand(other);
     if (this.#denominator !== other.denominator) {
       throw new Error("Addition only supported for equal denominators");
     }
     return Fraction.#fromComponents(this.#numerator + other.numerator, this.#denominator);
   }
   subtract(other) {
+    other = liftOperand(other);
     if (this.#denominator !== other.denominator) {
       throw new Error("Subtraction only supported for equal denominators");
     }
     return Fraction.#fromComponents(this.#numerator - other.numerator, this.#denominator);
   }
   multiply(other) {
+    other = liftOperand(other);
     return Fraction.#fromComponents(this.#numerator * other.numerator, this.#denominator * other.denominator);
   }
   divide(other) {
+    other = liftOperand(other);
     if (other.numerator === 0n) {
       throw new Error("Division by zero");
     }
@@ -3522,18 +3884,23 @@ class Fraction {
     return `${this.#numerator}/${this.#denominator}`;
   }
   equals(other) {
+    other = liftOperand(other);
     return this.#numerator === other.numerator && this.#denominator === other.denominator;
   }
   lessThan(other) {
+    other = liftOperand(other);
     return Fraction.#compareValues(this, other) < 0;
   }
   lessThanOrEqual(other) {
+    other = liftOperand(other);
     return Fraction.#compareValues(this, other) <= 0;
   }
   greaterThan(other) {
+    other = liftOperand(other);
     return Fraction.#compareValues(this, other) > 0;
   }
   greaterThanOrEqual(other) {
+    other = liftOperand(other);
     return Fraction.#compareValues(this, other) >= 0;
   }
   E(exponent) {
@@ -3554,6 +3921,7 @@ class Fraction {
     };
   }
   mediant(other) {
+    other = liftOperand(other);
     if (this.isInfinite && other.isInfinite) {
       if (this.#numerator === -1n && other.numerator === 1n) {
         return new Fraction(0n, 1n);
@@ -3765,7 +4133,7 @@ class Fraction {
   }
 }
 
-// ../packages/core/src/fraction-interval.js
+// ../core/src/fraction-interval.js
 class FractionInterval {
   #low;
   #high;
@@ -3788,7 +4156,14 @@ class FractionInterval {
     return this.#high;
   }
   mediantSplit() {
-    const mediant = Fraction.mediant(this.#low, this.#high);
+    let [a, b] = [this.#low, this.#high];
+    const sa = a.denominator < 0n ? -1 : a.denominator > 0n ? 1 : 0;
+    const sb = b.denominator < 0n ? -1 : b.denominator > 0n ? 1 : 0;
+    if (sa !== sb) {
+      const flip = (f) => f.denominator < 0n ? new Fraction(-f.numerator, -f.denominator) : f;
+      [a, b] = [flip(a), flip(b)];
+    }
+    const mediant = Fraction.mediant(a, b);
     return [
       new FractionInterval(this.#low, mediant),
       new FractionInterval(mediant, this.#high)
@@ -3855,6 +4230,10 @@ class FractionInterval {
     return `${this.#low.toString()}:${this.#high.toString()}`;
   }
   equals(other) {
+    if (other?.low === undefined) {
+      const point = new Fraction(1n, 1n).multiply(other);
+      return this.#low.equals(point) && this.#high.equals(point);
+    }
     return this.#low.equals(other.low) && this.#high.equals(other.high);
   }
   E(exponent) {
@@ -3867,7 +4246,11 @@ class FractionInterval {
   }
 }
 
-// ../packages/core/src/integer.js
+// ../core/src/integer.js
+function liftPlain2(other) {
+  const value = plainIntegerOperand(other);
+  return value === undefined ? other : new Integer(value);
+}
 function integerDivisor(other, zeroMessage) {
   if (!(other instanceof Integer)) {
     throw new TypeError("Floor division and modulo require an Integer divisor");
@@ -3898,6 +4281,7 @@ class Integer {
     return this.#value;
   }
   add(other) {
+    other = liftPlain2(other);
     if (other?.isCertifiedApproximation === true) {
       return other._operateExactLeft("add", this);
     }
@@ -3916,6 +4300,7 @@ class Integer {
     }
   }
   subtract(other) {
+    other = liftPlain2(other);
     if (other?.isCertifiedApproximation === true) {
       return other._operateExactLeft("subtract", this);
     }
@@ -3934,6 +4319,7 @@ class Integer {
     }
   }
   multiply(other) {
+    other = liftPlain2(other);
     if (other?.isCertifiedApproximation === true) {
       return other._operateExactLeft("multiply", this);
     }
@@ -3952,6 +4338,7 @@ class Integer {
     }
   }
   divide(other) {
+    other = liftPlain2(other);
     if (other?.isCertifiedApproximation === true) {
       return other._operateExactLeft("divide", this);
     }
@@ -3977,6 +4364,7 @@ class Integer {
     }
   }
   possibleRelationsTo(other) {
+    other = liftPlain2(other);
     const point = new Rational(this.#value, 1n);
     if (other?.isCertifiedApproximation === true)
       other = other.enclosure;
@@ -3997,17 +4385,20 @@ class Integer {
     throw new TypeError("Possible relations require a Core numeric value");
   }
   floorDivide(other) {
+    other = liftPlain2(other);
     const divisor = integerDivisor(other, "Division by zero");
     const quotient = this.#value / divisor;
     const remainder = this.#value % divisor;
     return new Integer(remainder !== 0n && remainder < 0n !== divisor < 0n ? quotient - 1n : quotient);
   }
   floorModulo(other) {
+    other = liftPlain2(other);
     const divisor = integerDivisor(other, "Modulo by zero");
     const remainder = this.#value % divisor;
     return new Integer(remainder !== 0n && remainder < 0n !== divisor < 0n ? remainder + divisor : remainder);
   }
   divmod(other) {
+    other = liftPlain2(other);
     const divisor = integerDivisor(other, "Division by zero");
     let quotient = this.#value / divisor;
     let remainder = this.#value % divisor;
@@ -4018,6 +4409,7 @@ class Integer {
     return [new Integer(quotient), new Integer(remainder)];
   }
   modulo(other) {
+    other = liftPlain2(other);
     if (other.value === 0n) {
       throw new Error("Modulo by zero");
     }
@@ -4045,6 +4437,7 @@ class Integer {
     return new Integer(this.#value ** exp);
   }
   equals(other) {
+    other = liftPlain2(other);
     if (other instanceof Rational) {
       return other.denominator === 1n && this.#value === other.numerator;
     }
@@ -4055,6 +4448,7 @@ class Integer {
     return Number.isNaN(order) ? 0 : order;
   }
   #order(other) {
+    other = liftPlain2(other);
     let left = this.#value;
     let right;
     if (other instanceof Rational) {
@@ -4109,6 +4503,7 @@ class Integer {
     return this.#value < 0n;
   }
   gcd(other) {
+    other = liftPlain2(other);
     let a = this.#value < 0n ? -this.#value : this.#value;
     let b = other.value < 0n ? -other.value : other.value;
     while (b !== 0n) {
@@ -4119,12 +4514,47 @@ class Integer {
     return new Integer(a);
   }
   lcm(other) {
+    other = liftPlain2(other);
     if (this.#value === 0n || other.value === 0n) {
       return new Integer(0);
     }
     const gcd = this.gcd(other);
     const product = this.multiply(other).abs();
     return product.divide(gcd);
+  }
+  round(mode = "half-up") {
+    checkRoundingMode(mode);
+    return this;
+  }
+  floor() {
+    return this;
+  }
+  ceil() {
+    return this;
+  }
+  trunc() {
+    return this;
+  }
+  digits(base = 10) {
+    if (!Number.isSafeInteger(base) || base < 2)
+      throw new RangeError("Base must be an integer of at least 2");
+    const b = BigInt(base);
+    let n = this.value < 0n ? -this.value : this.value;
+    if (n === 0n)
+      return [0];
+    const out = [];
+    while (n > 0n) {
+      out.push(Number(n % b));
+      n /= b;
+    }
+    return out.reverse();
+  }
+  digitAt(k, base = 10) {
+    return this.toRational().digitAt(k, base);
+  }
+  placeValue(k, base = 10) {
+    const v = this.toRational().placeValue(k, base);
+    return v.denominator === 1n ? new Integer(v.numerator) : v;
   }
   toString(base) {
     if (base === undefined) {
@@ -4211,8 +4641,10 @@ class Integer {
     return { $ratmath: "Integer", value: this.#value.toString() };
   }
 }
+Object.defineProperty(Integer.prototype, INTEGER_MARK, { value: true });
+Rational._registerInteger(Integer);
 
-// ../packages/core/src/certified-approximation.js
+// ../core/src/certified-approximation.js
 var Relation = Object.freeze({
   LESS: 1,
   EQUAL: 2,
@@ -4267,6 +4699,9 @@ function normalize(candidate, enclosure, options = {}) {
   return new CertifiedApproximation(candidate, enclosure, options);
 }
 function operand(value) {
+  const plain = plainIntegerOperand(value);
+  if (plain !== undefined)
+    value = new Integer(plain);
   if (value instanceof CertifiedApproximation) {
     return { candidate: value.candidate, enclosure: value.enclosure, approximation: true };
   }
@@ -4344,6 +4779,9 @@ function serializeSourceId(sourceId) {
   return typeof sourceId === "string" || typeof sourceId === "number" ? sourceId : null;
 }
 function relationEnclosure(value) {
+  const plain = plainIntegerOperand(value);
+  if (plain !== undefined)
+    value = new Integer(plain);
   if (value instanceof CertifiedApproximation)
     return value.enclosure;
   if (value instanceof RationalInterval)
@@ -4534,6 +4972,9 @@ class CertifiedApproximation {
     };
   }
 }
+function normalizeCertifiedApproximation(candidate, enclosure, options = {}) {
+  return normalize(candidate, enclosure, options);
+}
 function positionalRational(sign, integerDigits, fractionalDigits, baseSystem) {
   const integer = integerDigits.length ? baseSystem.toDecimal(integerDigits) : 0n;
   const fractional = fractionalDigits.length ? baseSystem.toDecimal(fractionalDigits) : 0n;
@@ -4665,7 +5106,8 @@ function boundedContinuedFractionApproximation(value, options = {}) {
   if (extended.length <= maxTerms)
     return exactScalar(rational);
   const [first, ...tail] = coefficients;
-  const original = tail.length ? `${first}.~${tail.join("~")}?` : `${first}.~?`;
+  const sign = first < 0n ? "~" : "";
+  const original = tail.length ? `${sign}${first}.~${tail.join("~")}?` : `${sign}${first}.~?`;
   return certifiedContinuedFractionPrefix({
     coefficients,
     original,
@@ -4675,7 +5117,7 @@ function boundedContinuedFractionApproximation(value, options = {}) {
   });
 }
 
-// ../packages/core/src/type-promotion.js
+// ../core/src/type-promotion.js
 class TypePromotion {
   constructor() {
     throw new TypeError("TypePromotion is a static utility class");
@@ -4820,7 +5262,7 @@ class TypePromotion {
   }
 }
 
-// ../packages/core/src/numeral-system.js
+// ../core/src/numeral-system.js
 var NUMERAL_SYSTEM_SCHEMA = "ratmath.numeral-system@1";
 var NUMERAL_LIMITS = Object.freeze({ tokens: 256, tokenLength: 32, sourceLength: 65536, digits: 4096, bits: 16384 });
 var reserved = /[\s+\-*/^!()[\]:.#~_`?\\]/u;
@@ -4941,7 +5383,10 @@ class NumeralSystem {
       fail("invalid radix shift");
     source = shifts[0];
     let result;
-    if (source.includes(".~")) {
+    if (source.includes(".~") && source.startsWith("-")) {
+      result = this.parse(source.slice(1) + (shifts.length === 2 ? `_^${shifts[1]}` : "")).negate();
+      return exact(result);
+    } else if (source.includes(".~")) {
       const parts = source.replace(/^~/, "").replace(".~", "~").split("~");
       if (parts.length < 2 || parts.length > 256)
         fail("continued-fraction term budget exceeded");
@@ -5133,7 +5578,7 @@ class NumeralSystem {
   }
 }
 
-// ../packages/core/src/number-parser.js
+// ../core/src/number-parser.js
 function parseDecimalValue(input) {
   const [numerator, denominator] = parseDecimalParts(input);
   return new Rational(numerator, denominator);
@@ -5244,12 +5689,16 @@ function parseApproximation(input) {
     });
   }
   const explicitCf = value.startsWith("~");
+  if (!explicitCf && /^[-+]\d(?:_?\d)*\.~/.test(value)) {
+    const positive = parseApproximation(value.slice(1));
+    return value[0] === "-" ? positive.negate() : positive;
+  }
   const cfValue = explicitCf ? value.slice(1) : value;
-  const cf = cfValue.match(new RegExp(`^([+-]?${DIGITS})\\.~(${DIGITS}(?:~${DIGITS})*)\\?(${DIGITS}(?:~${DIGITS})*)?$`));
+  const cf = cfValue.match(new RegExp(`^([+-]?${DIGITS})\\.~((?:${DIGITS}(?:~${DIGITS})*)?)\\?(${DIGITS}(?:~${DIGITS})*)?$`));
   if (cf) {
     const certified = [
       BigInt(cleanDigits(cf[1], { signed: true })),
-      ...cf[2].split("~").map((term) => BigInt(cleanDigits(term)))
+      ...cf[2] ? cf[2].split("~").map((term) => BigInt(cleanDigits(term))) : []
     ];
     const provisional = cf[3] ? cf[3].split("~").map((term) => BigInt(cleanDigits(term))) : [];
     return certifiedContinuedFractionPrefix({
@@ -5294,6 +5743,1626 @@ function parseNumber(input) {
   }
   return parseRationalLiteral(value);
 }
+function parseRational(input) {
+  const value = parseNumber(input);
+  if (value instanceof CertifiedApproximation) {
+    return value.toRational();
+  }
+  if (value instanceof RationalInterval) {
+    throw new Error("Expected a scalar rational number, received an interval");
+  }
+  return value instanceof Integer ? value.toRational() : value;
+}
+function parseDecimal(input) {
+  const value = inputString(input, "decimal");
+  if (value.includes("..") || value.includes("/") || value.includes(".~")) {
+    throw new Error("Expected decimal notation");
+  }
+  return parseDecimalValue(value);
+}
+function parseRepeatingDecimal(input) {
+  return parseDecimal(input);
+}
+function parseMixedNumber(input) {
+  const value = inputString(input, "mixed number");
+  if (!value.includes("..")) {
+    throw new Error("Expected mixed-fraction notation 'whole..numerator/denominator'");
+  }
+  return parseRationalLiteral(value);
+}
+function parseContinuedFraction(input) {
+  if (Array.isArray(input)) {
+    return Rational.fromContinuedFraction(input);
+  }
+  const value = inputString(input, "continued fraction");
+  if (!value.includes(".~")) {
+    throw new Error("Expected continued-fraction notation 'a0.~a1~a2'");
+  }
+  return value.includes("?") ? parseApproximation(value) : parseRationalLiteral(value);
+}
+function parseInterval(input) {
+  const value = parseNumber(input);
+  if (value instanceof RationalInterval)
+    return value;
+  if (value instanceof CertifiedApproximation)
+    return value.enclosure;
+  return RationalInterval.point(value instanceof Integer ? value.toRational() : value);
+}
+
+// ../core/src/multi-region.js
+var ZERO2 = new Rational(0);
+var ONE2 = new Rational(1);
+var MAX_CELLS = 1e5;
+var PRUNE_LIMIT = 60;
+var q = (n) => new Rational(BigInt(n));
+var isZero = (x) => x.numerator === 0n;
+var sign = (x) => x.numerator > 0n ? 1 : x.numerator < 0n ? -1 : 0;
+var ceilQ = (v) => -floorQ(v.negate());
+function point(value, what) {
+  let v = value;
+  if (!(v instanceof Rational))
+    v = coreValue(v);
+  const r = exactRational(v);
+  if (!r)
+    fail2(`${what} must be an exact rational`, TypeError);
+  return r;
+}
+function linearForm(ast, names, params) {
+  const at = (assign) => {
+    const env = { ...params };
+    names.forEach((name, i) => env[name] = assign[i] ?? ZERO2);
+    try {
+      return evaluate(ast, env);
+    } catch (error) {
+      if (error instanceof RangeError)
+        fail2(`a bound is not affine (degree one) in ${names.filter((n) => freeNames(ast).has(n)).join(", ")}; curved regions belong to @ratmath/analytic`, TypeError);
+      throw error;
+    }
+  };
+  const used = freeNames(ast);
+  const unit = (i, k = ONE2) => names.map((_, j) => j === i ? k : ZERO2);
+  const c = at([]);
+  const a = names.map((name, i) => used.has(name) ? at(unit(i)).subtract(c) : ZERO2);
+  const value = (z) => z.reduce((s, zi, i) => s.add(a[i].multiply(zi)), c);
+  const check = (z) => {
+    if (at(z).compareTo(value(z)) !== 0) {
+      fail2(`a bound is not affine (degree one) in ${names.filter((n) => used.has(n)).join(", ")}; curved regions belong to @ratmath/analytic`, TypeError);
+    }
+  };
+  const active = names.map((_, i) => i).filter((i) => used.has(names[i]));
+  for (const i of active) {
+    check(unit(i, q(2)));
+    check(unit(i, q(-3)));
+    for (const j of active)
+      if (j > i)
+        check(names.map((_, k) => k === i ? q(2) : k === j ? q(-5) : ZERO2));
+  }
+  return { a, c };
+}
+var constraint = (a, c, strict) => ({ a, c, strict });
+function normalize2(k) {
+  const lead = k.a.find((x) => !isZero(x));
+  if (!lead)
+    return k;
+  const s = lead.numerator < 0n ? lead.negate() : lead;
+  return constraint(k.a.map((x) => x.divide(s)), k.c.divide(s), k.strict);
+}
+var sameShape = (k, l) => k.c.compareTo(l.c) === 0 && k.a.every((x, i) => x.compareTo(l.a[i]) === 0);
+function tidy(list) {
+  const out = [];
+  for (const raw of list) {
+    const k = normalize2(raw);
+    if (k.a.every(isZero)) {
+      const s = sign(k.c);
+      if (s < 0 || s === 0 && k.strict)
+        return null;
+      continue;
+    }
+    const twin = out.findIndex((l) => sameShape(k, l));
+    if (twin < 0)
+      out.push(k);
+    else if (k.strict)
+      out[twin] = k;
+  }
+  return out;
+}
+function eliminate(list, i) {
+  const keep = [];
+  const lower = [];
+  const upper = [];
+  for (const k of list) {
+    const s = sign(k.a[i]);
+    if (s === 0)
+      keep.push(k);
+    else
+      (s > 0 ? lower : upper).push(k);
+  }
+  for (const p of lower) {
+    for (const m of upper) {
+      const sp = m.a[i].negate();
+      const sm = p.a[i];
+      keep.push(constraint(p.a.map((x, j) => j === i ? ZERO2 : x.multiply(sp).add(m.a[j].multiply(sm))), p.c.multiply(sp).add(m.c.multiply(sm)), p.strict || m.strict));
+    }
+  }
+  return tidy(keep);
+}
+function feasible(list, width) {
+  let current = tidy(list);
+  for (let i = 0;i < width && current; i++)
+    current = eliminate(current, i);
+  return current !== null;
+}
+function prune(list, width) {
+  let current = tidy(list);
+  if (!current || current.length > PRUNE_LIMIT)
+    return current;
+  for (let i = current.length - 1;i >= 0; i--) {
+    const k = current[i];
+    const others = current.filter((_, j) => j !== i);
+    const negation = constraint(k.a.map((x) => x.negate()), k.c.negate(), !k.strict);
+    if (!feasible([...others, negation], width))
+      current = others;
+  }
+  return current;
+}
+var substitute = (list, i, v) => list.map((k) => constraint(k.a.map((x, j) => j === i ? ZERO2 : x), k.c.add(k.a[i].multiply(v)), k.strict));
+function range(list, i, width) {
+  let current = tidy(list);
+  for (let j = 0;j < width && current; j++)
+    if (j !== i)
+      current = eliminate(current, j);
+  if (!current)
+    return null;
+  let lo = null;
+  let hi = null;
+  for (const k of current) {
+    const v = k.c.negate().divide(k.a[i]);
+    if (sign(k.a[i]) > 0) {
+      const order = lo ? v.compareTo(lo.v) : 1;
+      if (order > 0 || order === 0 && k.strict)
+        lo = { v, strict: k.strict };
+    } else {
+      const order = hi ? v.compareTo(hi.v) : -1;
+      if (order < 0 || order === 0 && k.strict)
+        hi = { v, strict: k.strict };
+    }
+  }
+  return { lo: lo?.v ?? null, hi: hi?.v ?? null, loStrict: lo?.strict ?? false, hiStrict: hi?.strict ?? false };
+}
+function solve(M, b) {
+  const n = b.length;
+  const A = M.map((row, i) => [...row, b[i]]);
+  for (let col = 0;col < n; col++) {
+    const pivot = A.findIndex((row, r) => r >= col && !isZero(row[col]));
+    if (pivot < 0)
+      return null;
+    [A[col], A[pivot]] = [A[pivot], A[col]];
+    for (let r = 0;r < n; r++) {
+      if (r === col || isZero(A[r][col]))
+        continue;
+      const f = A[r][col].divide(A[col][col]);
+      A[r] = A[r].map((x, j) => x.subtract(f.multiply(A[col][j])));
+    }
+  }
+  return A.map((row, i) => row[n].divide(row[i]));
+}
+function* choose(n, k, start = 0, prefix = []) {
+  if (prefix.length === k) {
+    yield prefix;
+    return;
+  }
+  for (let i = start;i < n; i++)
+    yield* choose(n, k, i + 1, [...prefix, i]);
+}
+var holds = (k, z, closed) => {
+  const s = sign(k.a.reduce((acc, x, i) => acc.add(x.multiply(z[i])), k.c));
+  return s > 0 || s === 0 && (closed || !k.strict);
+};
+function vertices(list, d) {
+  const out = [];
+  for (const pick of choose(list.length, d)) {
+    const z = solve(pick.map((i) => list[i].a.slice(0, d)), pick.map((i) => list[i].c.negate()));
+    if (!z || !list.every((k) => holds(k, z, true)))
+      continue;
+    if (out.some((v) => v.point.every((x, i) => x.compareTo(z[i]) === 0)))
+      continue;
+    out.push({ point: z, included: list.every((k) => holds(k, z, false)) });
+  }
+  return out;
+}
+function orderPolygon(corners) {
+  if (corners.length < 3)
+    return corners;
+  const n = q(corners.length);
+  const cx = corners.reduce((s, v) => s.add(v.point[0]), ZERO2).divide(n);
+  const cy = corners.reduce((s, v) => s.add(v.point[1]), ZERO2).divide(n);
+  const half = ([dx, dy]) => sign(dy) > 0 || sign(dy) === 0 && sign(dx) > 0 ? 0 : 1;
+  const rel = (v) => [v.point[0].subtract(cx), v.point[1].subtract(cy)];
+  return [...corners].sort((u, v) => {
+    const a = rel(u);
+    const b = rel(v);
+    const h = half(a) - half(b);
+    if (h)
+      return h;
+    return -sign(a[0].multiply(b[1]).subtract(a[1].multiply(b[0])));
+  });
+}
+function shoelace(points) {
+  let twice = ZERO2;
+  points.forEach((p, i) => {
+    const r = points[(i + 1) % points.length];
+    twice = twice.add(p[0].multiply(r[1]).subtract(r[0].multiply(p[1])));
+  });
+  const area = twice.divide(q(2));
+  return sign(area) < 0 ? area.negate() : area;
+}
+function cylinder(list, d, variables) {
+  const levels = [];
+  let current = list;
+  for (let k = d - 1;k >= 0; k--) {
+    const here = prune(current, k + 1) ?? [];
+    const lower = [];
+    const upper = [];
+    for (const c of here) {
+      if (isZero(c.a[k]))
+        continue;
+      const scale = c.a[k].negate();
+      const bound = Object.freeze({
+        coefficients: Object.freeze(c.a.slice(0, k).map((x) => x.divide(scale))),
+        constant: c.c.divide(scale),
+        strict: c.strict
+      });
+      (sign(c.a[k]) > 0 ? lower : upper).push(bound);
+    }
+    levels[k] = Object.freeze({ variable: variables[k], lower: Object.freeze(lower), upper: Object.freeze(upper) });
+    current = eliminate(here, k) ?? [];
+  }
+  return Object.freeze(levels);
+}
+
+class MultiRegion {
+  static parse(text, options = {}) {
+    return new MultiRegion([String(text)], [], options);
+  }
+  constructor(strings, values = [], { variables, params = {} } = {}) {
+    const conjunctions = parseRegionTokens(tokenize2(strings, values));
+    const middles = [...new Set(conjunctions.flat().map((c) => c.variable))];
+    this.variables = Object.freeze(variables ? [...variables].map(String) : middles);
+    if (new Set(this.variables).size !== this.variables.length)
+      fail2("variables must be distinct");
+    for (const m of middles) {
+      if (!this.variables.includes(m))
+        fail2(`the middle of a chain should be one of ${this.variables.join(", ")}, found ${m}`);
+    }
+    const exactInput = (v) => typeof v === "bigint" || typeof v === "string" || typeof v === "number" && Number.isSafeInteger(v);
+    this.params = Object.freeze(Object.fromEntries(Object.entries(params).map(([k, v]) => [k, exactInput(v) ? coreValue(v) : v])));
+    for (const v of this.variables)
+      if (v in this.params)
+        fail2(`${v} is both a variable and a parameter`);
+    const integers = [];
+    for (const c of conjunctions.flat()) {
+      for (const t of [c.lo, c.hi]) {
+        for (const n of freeNames(t)) {
+          if (!this.variables.includes(n) && !(n in this.params) && !integers.includes(n))
+            integers.push(n);
+        }
+      }
+    }
+    this.integers = Object.freeze(integers);
+    const names = [...this.variables, ...integers];
+    const d = this.variables.length;
+    this.alternatives = Object.freeze(conjunctions.map((chains, index) => {
+      const pinned = [];
+      const order = [];
+      const pending = chains.map((c, i) => ({ c, i }));
+      while (pending.length) {
+        const at = pending.findIndex(({ c }) => {
+          const fresh = [...freeNames(c.lo), ...freeNames(c.hi)].filter((n) => integers.includes(n) && !pinned.includes(n));
+          return new Set(fresh).size <= 1;
+        });
+        if (at < 0)
+          fail2(`each chain may bring in at most one integer that no other chain pins (alternative ${index + 1})`);
+        const [{ c, i }] = pending.splice(at, 1);
+        const fresh = [...new Set([...freeNames(c.lo), ...freeNames(c.hi)].filter((n) => integers.includes(n) && !pinned.includes(n)))];
+        pinned.push(...fresh);
+        order.push({ chain: i, integer: fresh[0] ?? null });
+      }
+      const constraints = [];
+      const vIndex = (name) => names.indexOf(name);
+      for (const c of chains) {
+        const v = vIndex(c.variable);
+        if (c.lo) {
+          const { a, c: c0 } = linearForm(c.lo, names, this.params);
+          if (!isZero(a[v]))
+            fail2(`a bound of ${c.variable} cannot use ${c.variable} itself`);
+          constraints.push(constraint(a.map((x, j) => j === v ? ONE2 : x.negate()), c0.negate(), c.loStrict));
+        }
+        if (c.hi) {
+          const { a, c: c0 } = linearForm(c.hi, names, this.params);
+          if (!isZero(a[v]))
+            fail2(`a bound of ${c.variable} cannot use ${c.variable} itself`);
+          constraints.push(constraint(a.map((x, j) => j === v ? x.subtract(ONE2) : x), c0, c.hiStrict));
+        }
+      }
+      return Object.freeze({
+        chains: Object.freeze(chains),
+        order: Object.freeze(order),
+        integers: Object.freeze(pinned),
+        constraints: Object.freeze(constraints)
+      });
+    }));
+    this.dimension = d;
+    let text = strings[0];
+    values.forEach((v, i) => text += String(v) + strings[i + 1]);
+    this.text = text.trim();
+    Object.freeze(this);
+  }
+  #point(p) {
+    if (Array.isArray(p)) {
+      if (p.length !== this.dimension)
+        fail2(`a point needs ${this.dimension} coordinates (${this.variables.join(", ")})`, TypeError);
+      return p.map((v, i) => point(v, this.variables[i]));
+    }
+    if (p && typeof p === "object")
+      return this.variables.map((v) => point(p[v], v));
+    fail2("a point is an array or an object of exact rationals", TypeError);
+  }
+  match(p) {
+    const z = this.#point(p);
+    const env = { ...this.params };
+    this.variables.forEach((v, i) => env[v] = z[i]);
+    for (const alt of this.alternatives) {
+      const found = {};
+      const scope = { ...env };
+      let ok = true;
+      for (const { chain: index, integer } of alt.order) {
+        const c = alt.chains[index];
+        const piece = {
+          L: c.lo && affine(c.lo, scope, integer),
+          U: c.hi && affine(c.hi, scope, integer),
+          loStrict: c.lo ? c.loStrict : false,
+          hiStrict: c.hi ? c.hiStrict : false
+        };
+        const m = matchChain(piece, scope[c.variable]);
+        if (!m) {
+          ok = false;
+          break;
+        }
+        if (integer) {
+          found[integer] = m.n;
+          scope[integer] = q(m.n);
+        }
+      }
+      if (ok)
+        return found;
+    }
+    return null;
+  }
+  contains(p) {
+    return this.match(p) !== null;
+  }
+  test(p) {
+    return this.contains(p);
+  }
+  #box(box) {
+    if (box === undefined)
+      return this.variables.map(() => null);
+    const side = (v, name) => {
+      if (v === null || v === undefined)
+        return null;
+      if (v instanceof RationalInterval)
+        return [v.low, v.high];
+      if (Array.isArray(v) && v.length === 2) {
+        const [a, b] = v.map((x) => point(x, `the ${name} side of the box`));
+        if (a.compareTo(b) > 0)
+          fail2(`the ${name} side of the box has its ends reversed`, RangeError);
+        return [a, b];
+      }
+      return fail2(`the ${name} side of the box should be [a, b]`, TypeError);
+    };
+    if (Array.isArray(box))
+      return this.variables.map((v, i) => side(box[i], v));
+    return this.variables.map((v) => side(box[v], v));
+  }
+  cells(box) {
+    const sides = this.#box(box);
+    const d = this.dimension;
+    const out = [];
+    this.alternatives.forEach((alt, index) => {
+      const width = d + this.integers.length;
+      const boxConstraints = [];
+      sides.forEach((s, i) => {
+        if (!s)
+          return;
+        const unit = (k) => Array.from({ length: width }, (_, j) => j === i ? k : ZERO2);
+        boxConstraints.push(constraint(unit(ONE2), s[0].negate(), false), constraint(unit(ONE2.negate()), s[1], false));
+      });
+      let start = [...alt.constraints, ...boxConstraints];
+      this.integers.forEach((n, j) => {
+        if (!alt.integers.includes(n))
+          start = substitute(start, d + j, ZERO2);
+      });
+      const walk = (list, depth, values) => {
+        if (depth === alt.integers.length) {
+          const cell = this.#cell(list, index, values);
+          if (cell) {
+            out.push(cell);
+            if (out.length > MAX_CELLS)
+              fail2(`more than ${MAX_CELLS} cells in the box`, RangeError);
+          }
+          return;
+        }
+        const name = alt.integers[depth];
+        const i = d + this.integers.indexOf(name);
+        const r = range(list, i, width);
+        if (!r)
+          return;
+        if (r.lo === null || r.hi === null) {
+          fail2(`${name} takes infinitely many values here; give a bounded box or bound ${name} on both sides`, RangeError);
+        }
+        const first = r.loStrict && r.lo.denominator === 1n ? r.lo.numerator + 1n : ceilQ(r.lo);
+        const last = r.hiStrict && r.hi.denominator === 1n ? r.hi.numerator - 1n : floorQ(r.hi);
+        if (last - first + 1n > BigInt(MAX_CELLS))
+          fail2(`${name} takes more than ${MAX_CELLS} values in the box`, RangeError);
+        for (let n = first;n <= last; n++)
+          walk(substitute(list, i, q(n)), depth + 1, { ...values, [name]: safeN(n) });
+      };
+      walk(start, 0, {});
+    });
+    return out;
+  }
+  #cell(list, alternative, integers) {
+    const d = this.dimension;
+    const own = list.map((k) => constraint(k.a.slice(0, d), k.c, k.strict));
+    if (!feasible(own, d))
+      return null;
+    const constraints = prune(own, d);
+    if (!constraints)
+      return null;
+    for (let i = 0;i < d; i++) {
+      const r = range(constraints, i, d);
+      if (!r || r.lo === null || r.hi === null) {
+        fail2(`the region is unbounded in ${this.variables[i]}; pass a box such as { ${this.variables[i]}: [-10, 10] }`, RangeError);
+      }
+    }
+    let corners = vertices(constraints, d);
+    if (d === 2)
+      corners = orderPolygon(corners);
+    const box = this.variables.map((_, i) => {
+      const xs = corners.map((v) => v.point[i]);
+      const lo = xs.reduce((m, x) => x.compareTo(m) < 0 ? x : m);
+      const hi = xs.reduce((m, x) => x.compareTo(m) > 0 ? x : m);
+      return Object.freeze([lo, hi]);
+    });
+    const measure = d === 1 ? box[0][1].subtract(box[0][0]) : d === 2 ? corners.length < 3 ? ZERO2 : shoelace(corners.map((v) => v.point)) : null;
+    return Object.freeze({
+      alternative,
+      integers: Object.freeze(integers),
+      constraints: Object.freeze(constraints.map((k) => Object.freeze({ coefficients: Object.freeze(k.a), constant: k.c, strict: k.strict }))),
+      bounds: cylinder(constraints, d, this.variables),
+      vertices: Object.freeze(corners.map((v) => Object.freeze({ point: Object.freeze(v.point), included: v.included }))),
+      box: Object.freeze(box),
+      measure
+    });
+  }
+  section(fixed, window) {
+    const free = this.variables.filter((v) => !(v in fixed));
+    if (free.length !== 1)
+      fail2(`section fixes all variables but one (${this.variables.join(", ")})`, TypeError);
+    const [f] = free;
+    const sides = {};
+    for (const v of this.variables) {
+      if (v === f)
+        sides[v] = window;
+      else {
+        const x = point(fixed[v], v);
+        sides[v] = [x, x];
+      }
+    }
+    if (!window)
+      fail2(`section needs a window [a, b] for ${f}`, TypeError);
+    const i = this.variables.indexOf(f);
+    const pieces = this.cells(sides).map((cell) => {
+      const r = range(cell.constraints.map((k) => constraint(k.coefficients, k.constant, k.strict)), i, this.dimension);
+      return { low: r.lo, high: r.hi, lowClosed: !r.loStrict, highClosed: !r.hiStrict };
+    });
+    const [a, b] = this.#box({ [f]: window })[i];
+    return new RationalIntervalSet(pieces).intersection(new RationalIntervalSet([new RationalInterval(a, b)]));
+  }
+  breakpoints(variable, box) {
+    const i = this.variables.indexOf(String(variable));
+    if (i < 0)
+      fail2(`${variable} is not one of ${this.variables.join(", ")}`, TypeError);
+    const points = this.cells(box).flatMap((cell) => cell.vertices.map((v) => v.point[i]));
+    points.sort((p, r) => p.compareTo(r));
+    return points.filter((p, k) => k === 0 || p.compareTo(points[k - 1]) !== 0);
+  }
+  toString() {
+    return this.text;
+  }
+}
+
+// ../core/src/region.js
+var MAX_PIECES = 1e5;
+var ZERO3 = new Rational(0);
+var NAME = /^[A-Za-z][A-Za-z0-9]*/;
+var REGION_OPERATORS = ["||", "&&", "**", ":!", ":", "+", "-", "*", "/", "^", "(", ")"];
+var fail2 = (message, Kind = SyntaxError) => {
+  throw new Kind(`Region: ${message}`);
+};
+function exactRational(value) {
+  if (value instanceof Rational)
+    return value;
+  if (value instanceof Integer)
+    return value.toRational();
+  return null;
+}
+function asPoint(value) {
+  let v = value;
+  if (!(v instanceof Rational || v instanceof Integer))
+    v = coreValue(v);
+  const q = exactRational(v);
+  if (!q)
+    fail2("a point must be an exact rational", TypeError);
+  return q;
+}
+function tokenize2(strings, values) {
+  const tokens = [];
+  strings.forEach((text, part) => {
+    let index = 0;
+    while (index < text.length) {
+      const rest = text.slice(index);
+      const space = rest.match(/^\s+/);
+      if (space) {
+        index += space[0].length;
+        continue;
+      }
+      if (rest.startsWith("_:")) {
+        tokens.push({ kind: "unbounded" }, { kind: "link", strict: false });
+        index += 2;
+        continue;
+      }
+      if (rest.startsWith(":_")) {
+        tokens.push({ kind: "link", strict: false }, { kind: "unbounded" });
+        index += 2;
+        continue;
+      }
+      const name = rest.match(NAME);
+      if (name) {
+        tokens.push({ kind: "name", name: name[0] });
+        index += name[0].length;
+        continue;
+      }
+      const literal = readLiteral(rest, null);
+      if (literal) {
+        tokens.push({ kind: "value", value: literal.value });
+        index += literal.text.length;
+        continue;
+      }
+      const op = REGION_OPERATORS.find((candidate) => rest.startsWith(candidate));
+      if (op === ":" || op === ":!") {
+        tokens.push({ kind: "link", strict: op === ":!" });
+        index += op.length;
+        continue;
+      }
+      if (op) {
+        tokens.push({ kind: "op", value: op });
+        index += op.length;
+        continue;
+      }
+      fail2(`unexpected '${rest[0]}'`);
+    }
+    if (part < values.length)
+      tokens.push({ kind: "value", value: coreValue(values[part]) });
+  });
+  return tokens;
+}
+function parseRegionTokens(tokens) {
+  let position = 0;
+  const peek = () => tokens[position];
+  const isOp = (value) => peek()?.kind === "op" && peek().value === value;
+  const take = (value) => isOp(value) ? tokens[position++] : null;
+  function atom() {
+    const token = tokens[position++];
+    if (!token)
+      fail2("expression ended early");
+    if (token.kind === "value") {
+      const q = exactRational(token.value);
+      if (!q)
+        fail2("bounds must be exact rationals (an interval or approximation cannot be a bound)", TypeError);
+      return { type: "num", value: q };
+    }
+    if (token.kind === "name")
+      return { type: "var", name: token.name };
+    if (token.kind === "op" && token.value === "(") {
+      const inner = sum();
+      if (!take(")"))
+        fail2("missing ')'");
+      return inner;
+    }
+    if (token.kind === "unbounded")
+      fail2("_ stands only at either end of a chain, as in _:x:8");
+    return fail2(`unexpected '${token.value ?? ":"}'`);
+  }
+  function power() {
+    const base = atom();
+    if (take("^") || take("**"))
+      return { type: "op", op: "^", args: [base, unary()] };
+    return base;
+  }
+  function juxtaposed() {
+    let value = power();
+    while (peek()?.kind === "name" || isOp("("))
+      value = { type: "op", op: "*", args: [value, power()] };
+    return value;
+  }
+  function unary() {
+    if (take("-"))
+      return { type: "op", op: "neg", args: [unary()] };
+    if (take("+"))
+      return unary();
+    return juxtaposed();
+  }
+  function product() {
+    let value = unary();
+    for (let t;t = take("*") || take("/"); )
+      value = { type: "op", op: t.value, args: [value, unary()] };
+    return value;
+  }
+  function sum() {
+    let value = product();
+    for (let t;t = take("+") || take("-"); )
+      value = { type: "op", op: t.value, args: [value, product()] };
+    return value;
+  }
+  function end() {
+    if (peek()?.kind === "unbounded") {
+      position++;
+      return null;
+    }
+    return sum();
+  }
+  function link() {
+    const token = tokens[position++];
+    if (token?.kind !== "link")
+      fail2("each alternative should look like a:x:b (use _ for an unbounded side)");
+    return token.strict;
+  }
+  function chain() {
+    const lo = end();
+    const loStrict = link();
+    const middle = tokens[position++];
+    if (middle?.kind !== "name")
+      fail2("the middle of a chain should be the variable, as in 2:x:8");
+    const hiStrict = link();
+    const hi = end();
+    if (peek()?.kind === "link")
+      fail2("a region chain has exactly three parts, lo:x:hi");
+    return { lo, hi, loStrict, hiStrict, variable: middle.name };
+  }
+  function conjunction() {
+    const chains = [chain()];
+    while (take("&&"))
+      chains.push(chain());
+    return chains;
+  }
+  const alternatives = [conjunction()];
+  while (take("||"))
+    alternatives.push(conjunction());
+  if (position < tokens.length)
+    fail2(`unexpected '${peek().value ?? peek().name ?? ":"}'`);
+  return alternatives;
+}
+function freeNames(ast, out = new Set) {
+  if (!ast)
+    return out;
+  if (ast.type === "var")
+    out.add(ast.name);
+  if (ast.type === "op")
+    for (const a of ast.args)
+      freeNames(a, out);
+  return out;
+}
+function evaluate(ast, env) {
+  switch (ast.type) {
+    case "num":
+      return ast.value;
+    case "var": {
+      const q = exactRational(env[ast.name]);
+      if (!q)
+        fail2(`bound uses ${ast.name}, which has no exact rational value`, TypeError);
+      return q;
+    }
+    default: {
+      const [a, b] = ast.args.map((x) => evaluate(x, env));
+      switch (ast.op) {
+        case "+":
+          return a.add(b);
+        case "-":
+          return a.subtract(b);
+        case "*":
+          return a.multiply(b);
+        case "/":
+          if (b.numerator === 0n)
+            fail2("a bound divides by 0", RangeError);
+          return a.divide(b);
+        case "neg":
+          return a.negate();
+        default:
+          if (b.denominator !== 1n)
+            fail2("bounds take integer powers only", TypeError);
+          return a.pow(b.numerator);
+      }
+    }
+  }
+}
+function affine(ast, params, integer) {
+  if (!integer || !freeNames(ast).has(integer))
+    return { c0: evaluate(ast, params), c1: ZERO3 };
+  const at = (k) => evaluate(ast, { ...params, [integer]: new Rational(BigInt(k)) });
+  const c0 = at(0);
+  const c1 = at(1).subtract(c0);
+  for (const k of [2, -1, 3, -2]) {
+    if (at(k).compareTo(c0.add(c1.multiply(new Rational(BigInt(k))))) !== 0) {
+      fail2(`a bound is not affine in ${integer}`, TypeError);
+    }
+  }
+  return Object.freeze({ c0, c1 });
+}
+var isZero2 = (q) => q.numerator === 0n;
+var sign2 = (q) => q.numerator > 0n ? 1 : q.numerator < 0n ? -1 : 0;
+function floorQ(v) {
+  const a = v.numerator;
+  const b = v.denominator;
+  const f = a / b;
+  return a < 0n && f * b !== a ? f - 1n : f;
+}
+function matchChain(c, x) {
+  const fixedOk = (A, strict, lower) => {
+    const order = A.c0.compareTo(x) * (lower ? 1 : -1);
+    return strict ? order < 0 : order <= 0;
+  };
+  if (c.L && isZero2(c.L.c1) && !fixedOk(c.L, c.loStrict, true))
+    return null;
+  if (c.U && isZero2(c.U.c1) && !fixedOk(c.U, c.hiStrict, false))
+    return null;
+  const varying = c.L && !isZero2(c.L.c1) || c.U && !isZero2(c.U.c1);
+  if (!varying)
+    return { n: null };
+  let nlo = null;
+  let nhi = null;
+  const tighten = (v, strict, upper) => {
+    if (upper) {
+      const order = nhi ? v.compareTo(nhi.v) : -1;
+      if (order < 0 || order === 0 && strict)
+        nhi = { v, strict };
+    } else {
+      const order = nlo ? v.compareTo(nlo.v) : 1;
+      if (order > 0 || order === 0 && strict)
+        nlo = { v, strict };
+    }
+  };
+  if (c.L && !isZero2(c.L.c1))
+    tighten(x.subtract(c.L.c0).divide(c.L.c1), c.loStrict, sign2(c.L.c1) > 0);
+  if (c.U && !isZero2(c.U.c1))
+    tighten(x.subtract(c.U.c0).divide(c.U.c1), c.hiStrict, sign2(c.U.c1) < 0);
+  if (!nlo) {
+    const f = floorQ(nhi.v);
+    const n = nhi.strict && new Rational(f).compareTo(nhi.v) === 0 ? f - 1n : f;
+    return { n: safeN(n) };
+  }
+  const f = floorQ(nlo.v);
+  const onIt = new Rational(f).compareTo(nlo.v) === 0;
+  const n = onIt && !nlo.strict ? f : f + 1n;
+  if (nhi) {
+    const order = new Rational(n).compareTo(nhi.v);
+    if (nhi.strict ? order >= 0 : order > 0)
+      return null;
+  }
+  return { n: safeN(n) };
+}
+function safeN(n) {
+  if (n > BigInt(Number.MAX_SAFE_INTEGER) || n < -BigInt(Number.MAX_SAFE_INTEGER)) {
+    fail2("the integer variable's value is beyond the safe integer range", RangeError);
+  }
+  return Number(n);
+}
+function integerRange(c, a, b) {
+  let lo = -Infinity;
+  let hi = Infinity;
+  const cut = (A, lowerEnd) => {
+    if (!A || isZero2(A.c1))
+      return;
+    const v = (lowerEnd ? b : a).subtract(A.c0).divide(A.c1);
+    const floor = Number(floorQ(v));
+    const ceil = Number(-floorQ(v.negate()));
+    if (lowerEnd === sign2(A.c1) > 0)
+      hi = Math.min(hi, floor);
+    else
+      lo = Math.max(lo, ceil);
+  };
+  cut(c.L, true);
+  cut(c.U, false);
+  if (!Number.isFinite(lo) || !Number.isFinite(hi)) {
+    fail2("this region has infinitely many pieces in the window; give both bounds in terms of the integer variable", RangeError);
+  }
+  if (hi - lo + 1 > MAX_PIECES)
+    fail2(`more than ${MAX_PIECES} pieces in the window`, RangeError);
+  const out = [];
+  for (let n = lo;n <= hi; n++)
+    out.push(n);
+  return out;
+}
+
+class Region3 {
+  static parse(text, options = {}) {
+    if (options.variables || isMultivariable([String(text)], []))
+      return new MultiRegion([String(text)], [], options);
+    return new Region3([String(text)], [], options);
+  }
+  static from(spec, options = {}) {
+    return spec instanceof Region3 || spec instanceof MultiRegion ? spec : Region3.parse(spec, options);
+  }
+  constructor(strings, values = [], { variable, params = {} } = {}) {
+    const conjunctions = parseRegionTokens(tokenize2(strings, values));
+    if (conjunctions.some((c) => c.length > 1)) {
+      fail2("chains joined with && make a region on several variables; use Region.parse(text, { variables }) or MultiRegion");
+    }
+    const chains = conjunctions.map((c) => c[0]);
+    this.variable = variable ?? chains[0].variable;
+    for (const c of chains) {
+      if (c.variable !== this.variable)
+        fail2(`the middle of every chain should be ${this.variable}, found ${c.variable}`);
+    }
+    const exactInput = (v) => typeof v === "bigint" || typeof v === "string" || typeof v === "number" && Number.isSafeInteger(v);
+    this.params = Object.freeze(Object.fromEntries(Object.entries(params).map(([k, v]) => [k, exactInput(v) ? coreValue(v) : v])));
+    const names = new Set;
+    for (const c of chains) {
+      for (const t of [c.lo, c.hi]) {
+        for (const n of freeNames(t)) {
+          if (n === this.variable)
+            fail2(`a bound cannot use the variable ${n}`);
+          if (!(n in this.params))
+            names.add(n);
+        }
+      }
+    }
+    if (names.size > 1)
+      fail2(`at most one integer variable per region, found ${[...names].join(", ")}`);
+    this.integer = names.size ? [...names][0] : null;
+    this.alternatives = Object.freeze(chains.map((c) => Object.freeze({
+      L: c.lo && affine(c.lo, this.params, this.integer),
+      U: c.hi && affine(c.hi, this.params, this.integer),
+      loStrict: c.lo ? c.loStrict : false,
+      hiStrict: c.hi ? c.hiStrict : false
+    })));
+    let text = strings[0];
+    values.forEach((v, i) => text += String(v) + strings[i + 1]);
+    this.text = text.trim();
+    Object.freeze(this);
+  }
+  match(x) {
+    const q = asPoint(x);
+    for (const c of this.alternatives) {
+      const m = matchChain(c, q);
+      if (m)
+        return m;
+    }
+    return null;
+  }
+  contains(x) {
+    return this.match(x) !== null;
+  }
+  test(x) {
+    return this.contains(x);
+  }
+  intervals(a, b) {
+    a = asPoint(a);
+    b = asPoint(b);
+    const out = [];
+    for (const c of this.alternatives) {
+      const varying = c.L && !isZero2(c.L.c1) || c.U && !isZero2(c.U.c1);
+      const ns = this.integer && varying ? integerRange(c, a, b) : [null];
+      for (const n of ns) {
+        const N = n === null ? ZERO3 : new Rational(BigInt(n));
+        const lo = c.L ? c.L.c0.add(c.L.c1.multiply(N)) : null;
+        const hi = c.U ? c.U.c0.add(c.U.c1.multiply(N)) : null;
+        if (lo && hi && lo.compareTo(hi) > 0)
+          continue;
+        if (lo && hi && lo.compareTo(hi) === 0 && (c.loStrict || c.hiStrict))
+          continue;
+        if (lo && (c.loStrict ? lo.compareTo(b) >= 0 : lo.compareTo(b) > 0))
+          continue;
+        if (hi && (c.hiStrict ? hi.compareTo(a) <= 0 : hi.compareTo(a) < 0))
+          continue;
+        out.push({ lo, hi, loStrict: c.loStrict, hiStrict: c.hiStrict, n });
+      }
+    }
+    return out;
+  }
+  breakpoints(a, b) {
+    a = asPoint(a);
+    b = asPoint(b);
+    const points = [];
+    for (const r of this.intervals(a, b)) {
+      for (const p of [r.lo, r.hi])
+        if (p && p.compareTo(a) >= 0 && p.compareTo(b) <= 0)
+          points.push(p);
+    }
+    points.sort((p, q) => p.compareTo(q));
+    return points.filter((p, i) => i === 0 || p.compareTo(points[i - 1]) !== 0);
+  }
+  within(a, b) {
+    a = asPoint(a);
+    b = asPoint(b);
+    const pieces = this.intervals(a, b).map((r) => ({
+      low: r.lo,
+      high: r.hi,
+      lowClosed: r.lo !== null && !r.loStrict,
+      highClosed: r.hi !== null && !r.hiStrict
+    }));
+    return new RationalIntervalSet(pieces).intersection(new RationalIntervalSet([new RationalInterval(a, b)]));
+  }
+  toString() {
+    return this.text;
+  }
+}
+function region(strings, ...values) {
+  if (isMultivariable([...strings], values))
+    return new MultiRegion([...strings], values);
+  return new Region3([...strings], values);
+}
+function isMultivariable(strings, values) {
+  const conjunctions = parseRegionTokens(tokenize2(strings, values));
+  const middles = new Set(conjunctions.flat().map((c) => c.variable));
+  return conjunctions.some((c) => c.length > 1) || middles.size > 1;
+}
+
+// ../core/src/r-template.js
+var LITERAL = /^(?:\d(?:_?\d)*\.\.\d(?:_?\d)*\/\d(?:_?\d)*|(?:\d(?:_?\d)*)?\.?(?:\d(?:_?\d)*)?(?:\{\d+~\d+\}(?:\d(?:_?\d)*)?)*(?:#(?:\d(?:_?\d)*)?(?:\{\d+~\d+\}(?:\d(?:_?\d)*)?)*)?(?:\[[^\]]*\])?(?:\?[\d~]*)?)/;
+var CONTINUED_FRACTION = /^(?:~-?)?\d(?:_?\d)*\.~(?:\d(?:_?\d)*(?:~\d(?:_?\d)*)*(?:\?[\d~]*)?|\?[\d~]*)/;
+var PREFIXED = /^0(?:z\[(\d+)\]|([a-zA-Z]))([0-9a-zA-Z]+(?:\.[0-9a-zA-Z]*)?(?:#[0-9a-zA-Z]+)?|\.[0-9a-zA-Z]+(?:#[0-9a-zA-Z]+)?)/;
+var BASE_DIGITS = /^[0-9a-zA-Z]+(?:\.[0-9a-zA-Z]*)?(?:#[0-9a-zA-Z]+)?|^\.[0-9a-zA-Z]+(?:#[0-9a-zA-Z]+)?/;
+var RADIX_SHIFT = /^_\^(-?\d+)/;
+var OPERATORS = ["||", "**", "!!", ":!", "+", "-", "*", "/", "^", ":", "(", ")", "!"];
+var UNBOUNDED = Object.freeze({ toString: () => "_" });
+function readInBase(system, text) {
+  const digits = (part) => {
+    if (!part)
+      return 0n;
+    try {
+      return system.toDecimal(part);
+    } catch (error) {
+      if (part === part.toLowerCase())
+        throw error;
+      return system.toDecimal(part.toLowerCase());
+    }
+  };
+  const [body, repeat = ""] = text.split("#");
+  const [whole, fraction = ""] = body.split(".");
+  if ((fraction || repeat) && !system.supportsPositionalFractions) {
+    throw new SyntaxError(`R: ${system.name} has no positional fractions; write an integer or a ratio`);
+  }
+  const radix = BigInt(system.radix);
+  const fractionScale = radix ** BigInt(fraction.length);
+  let value = new Rational(digits(whole) * fractionScale + digits(fraction), fractionScale);
+  if (repeat) {
+    const repeatScale = radix ** BigInt(repeat.length) - 1n;
+    value = value.add(new Rational(digits(repeat), fractionScale * repeatScale));
+  }
+  return value.denominator === 1n ? new Integer(value.numerator) : value;
+}
+function isDigitOf(system, character) {
+  const map = system.charMap;
+  return map.has(character) || map.has(character.toLowerCase());
+}
+function prefixedSystem(match) {
+  if (match[1])
+    return BaseSystem.fromBase(Number(match[1]));
+  const system = BaseSystem.getSystemForPrefix(match[2]);
+  if (!system)
+    throw new SyntaxError(`R: unknown base prefix '0${match[2]}'`);
+  return system;
+}
+var BASE_RADIX_SHIFT = /^_\^(-?[0-9a-zA-Z]+)/;
+function shift(value, exponent, system) {
+  let radix = 10n;
+  let power;
+  if (system) {
+    if (!system.isPositional)
+      throw new SyntaxError(`R: ${system.name} has no radix shift`);
+    radix = BigInt(system.radix);
+    power = readInBase(system, exponent);
+    if (!(power instanceof Integer))
+      throw new SyntaxError(`R: radix shift exponent must be an integer`);
+    power = power.value;
+  } else {
+    power = BigInt(exponent);
+  }
+  const scale = new Rational(radix).pow(power);
+  const shifted = value.multiply(scale);
+  return shifted instanceof Rational && shifted.denominator === 1n ? new Integer(shifted.numerator) : shifted;
+}
+function readLiteral(rest, base) {
+  const cf = rest.match(CONTINUED_FRACTION);
+  if (cf)
+    return { text: cf[0], value: parseNumber(cf[0]), system: null };
+  const prefixed = rest.match(PREFIXED);
+  if (prefixed && !(base && isDigitOf(base, prefixed[0][1]))) {
+    const system = prefixedSystem(prefixed);
+    return { text: prefixed[0], value: readInBase(system, prefixed[3]), system };
+  }
+  if (base) {
+    const digits = rest.match(BASE_DIGITS)?.[0];
+    if (digits && digits !== ".")
+      return { text: digits, value: readInBase(base, digits), system: base };
+    return null;
+  }
+  if (!/^[\d.]/.test(rest))
+    return null;
+  const literal = rest.match(LITERAL)[0];
+  if (!literal || literal === ".")
+    throw new SyntaxError(`R: unexpected '${rest[0]}'`);
+  return { text: literal, value: parseNumber(literal), system: null };
+}
+function tokenize3(strings, values, base) {
+  const tokens = [];
+  let spaced = false;
+  const push = (token) => {
+    tokens.push({ ...token, spaced });
+    spaced = false;
+  };
+  strings.forEach((text, part) => {
+    let index = 0;
+    while (index < text.length) {
+      const rest = text.slice(index);
+      const space = rest.match(/^\s+/);
+      if (space) {
+        index += space[0].length;
+        spaced = true;
+        continue;
+      }
+      if (rest.startsWith("_:")) {
+        push({ kind: "value", value: UNBOUNDED, text: "_" });
+        push({ kind: "op", value: ":", strict: false });
+        index += 2;
+        continue;
+      }
+      if (rest.startsWith(":_")) {
+        push({ kind: "op", value: ":", strict: false });
+        push({ kind: "value", value: UNBOUNDED, text: "_" });
+        index += 2;
+        continue;
+      }
+      const literal = readLiteral(rest, base);
+      if (literal) {
+        index += literal.text.length;
+        const radixShift = text.slice(index).match(literal.system ? BASE_RADIX_SHIFT : RADIX_SHIFT);
+        if (radixShift)
+          index += radixShift[0].length;
+        push({ kind: "value", value: radixShift ? shift(literal.value, radixShift[1], literal.system) : literal.value, text: literal.text });
+        continue;
+      }
+      const op = OPERATORS.find((candidate) => rest.startsWith(candidate));
+      if (op === ":!") {
+        push({ kind: "op", value: ":", strict: true });
+        index += 2;
+        continue;
+      }
+      if (op) {
+        push({ kind: "op", value: op });
+        index += op.length;
+        continue;
+      }
+      throw new SyntaxError(`R: unexpected '${rest[0]}' in \`${strings.join("${…}")}\``);
+    }
+    if (part < values.length)
+      push({ kind: "value", value: coreValue(values[part]), text: `\${${part}}` });
+  });
+  return groupIntervalRuns(tokens);
+}
+var OPEN = { kind: "op", value: "(", spaced: false };
+var CLOSE = { kind: "op", value: ")", spaced: false };
+function groupIntervalRuns(tokens) {
+  let position = 0;
+  const level = (nested) => {
+    const items = [];
+    while (position < tokens.length) {
+      const token = tokens[position];
+      if (token.kind === "op" && token.value === ")") {
+        if (!nested)
+          throw new SyntaxError("R: unexpected ')'");
+        break;
+      }
+      position += 1;
+      if (token.kind === "op" && token.value === "(") {
+        const inner = level(true);
+        if (position >= tokens.length)
+          throw new SyntaxError("R: missing ')'");
+        position += 1;
+        items.push({ spaced: token.spaced, operand: true, tokens: [{ ...token, spaced: false }, ...inner, CLOSE] });
+      } else {
+        const operand = token.kind === "value" || token.value === "!" || token.value === "!!";
+        items.push({ spaced: token.spaced, operand, op: token.kind === "op" ? token.value : null, tokens: [token] });
+      }
+    }
+    const output = [];
+    for (let start = 0;start < items.length; ) {
+      let stop = start + 1;
+      while (stop < items.length && !items[stop].spaced)
+        stop += 1;
+      const run = items.slice(start, stop);
+      start = stop;
+      const isColon = (k) => k > 0 && k < run.length - 1 && run[k].op === ":" && run[k - 1].operand;
+      const colons = run.map((_, k) => k).filter(isColon);
+      if (colons.length === 0) {
+        for (const item of run)
+          output.push(...item.tokens);
+        continue;
+      }
+      const [first, last] = [colons[0], colons[colons.length - 1]];
+      const isSplit = (k) => k > first && k < last && run[k - 1].operand && (run[k].op === "+" || run[k].op === "-" || run[k].op === "*");
+      let segment = [];
+      const flush = () => {
+        const wrap = segment.some((item) => item.op === ":");
+        if (wrap)
+          output.push({ ...OPEN, spaced: segment[0].spaced });
+        for (const item of segment)
+          output.push(...item.tokens);
+        if (wrap)
+          output.push(CLOSE);
+        segment = [];
+      };
+      run.forEach((item, k) => {
+        if (isSplit(k)) {
+          flush();
+          output.push(...item.tokens);
+        } else
+          segment.push(item);
+      });
+      flush();
+    }
+    return output;
+  };
+  const result = level(false);
+  return result;
+}
+function coreValue(value) {
+  if (value instanceof Integer || value instanceof Rational || value instanceof RationalInterval)
+    return value;
+  if (value?.isCertifiedApproximation === true)
+    return value;
+  if (typeof value === "bigint")
+    return new Integer(value);
+  if (typeof value === "number" && Number.isSafeInteger(value))
+    return new Integer(value);
+  if (typeof value === "string")
+    return parseNumber(value);
+  throw new TypeError(`R: cannot use ${typeof value === "number" ? `inexact number ${value}` : typeof value} as an exact value; pass a Core value, bigint, safe integer or literal string`);
+}
+var toRationalish = (value) => value instanceof Integer ? value.toRational() : value;
+function numeric(value) {
+  if (typeof value === "boolean")
+    throw new TypeError("R: a betweenness chain (a:b:c) gives true or false, not a number");
+  if (value === UNBOUNDED)
+    throw new TypeError("R: _ stands only at either end of a betweenness chain, as in _:x:8 or 2:x:_");
+  return value;
+}
+function interval(left, right) {
+  const [low, high] = [toRationalish(numeric(left)), toRationalish(numeric(right))];
+  if (!(low instanceof Rational) || !(high instanceof Rational))
+    throw new TypeError("R: ':' joins two scalar endpoints");
+  return new RationalInterval(low, high);
+}
+function between(values, strict) {
+  const last = values.length - 1;
+  const points = values.map((value, k) => {
+    if (value === UNBOUNDED) {
+      if (k !== 0 && k !== last)
+        throw new TypeError("R: _ stands only at either end of a betweenness chain");
+      return null;
+    }
+    numeric(value);
+    if (value instanceof RationalInterval)
+      return [value.low, value.high];
+    const point = toRationalish(value);
+    if (!(point instanceof Rational))
+      throw new TypeError("R: a betweenness chain compares exact numbers and intervals");
+    return [point];
+  });
+  const runs = (direction) => {
+    for (let k = 1;k < points.length; k++) {
+      if (points[k - 1] === null || points[k] === null)
+        continue;
+      for (const a of points[k - 1]) {
+        for (const b of points[k]) {
+          const order = a.compareTo(b) * direction;
+          if (order > 0 || order === 0 && strict[k])
+            return false;
+        }
+      }
+    }
+    return true;
+  };
+  const unbounded = points[0] === null || points[last] === null;
+  return runs(1) || !unbounded && runs(-1);
+}
+function power(base, exponent, op = "^") {
+  if (!(exponent instanceof Integer))
+    throw new TypeError(`R: '${op}' needs an Integer exponent (exact powers only)`);
+  return base.pow(exponent.value);
+}
+function evaluate2(strings, values, base) {
+  const tokens = tokenize3(strings, values, base);
+  let position = 0;
+  const peek = () => tokens[position];
+  const takeOp = (ops) => {
+    const list = Array.isArray(ops) ? ops : [ops];
+    return peek()?.kind === "op" && list.includes(peek().value) ? tokens[position++].value : null;
+  };
+  function primary() {
+    const token = tokens[position++];
+    if (!token)
+      throw new SyntaxError("R: expression ended early");
+    if (token.kind === "value")
+      return token.value;
+    if (token.value === "(") {
+      const value = either();
+      if (takeOp(")") === null)
+        throw new SyntaxError("R: missing ')'");
+      return value;
+    }
+    throw new SyntaxError(`R: unexpected '${token.value}'`);
+  }
+  function postfix() {
+    let value = primary();
+    for (let op;(op = takeOp(["!!", "!"])) !== null; ) {
+      numeric(value);
+      if (!(value instanceof Integer))
+        throw new TypeError(`R: '${op}' needs an Integer`);
+      value = op === "!!" ? value.doubleFactorial() : value.factorial();
+    }
+    return value;
+  }
+  function exponent() {
+    const base = postfix();
+    const op = takeOp(["^", "**"]);
+    return op !== null ? power(numeric(base), numeric(unary()), op) : base;
+  }
+  function unary() {
+    return takeOp("-") !== null ? numeric(unary()).negate() : (takeOp("+"), exponent());
+  }
+  function product() {
+    let value = unary();
+    for (let op;(op = takeOp(["*", "/"])) !== null; ) {
+      const right = numeric(unary());
+      value = op === "*" ? numeric(value).multiply(right) : numeric(value).divide(right);
+    }
+    return value;
+  }
+  function sum() {
+    let value = product();
+    for (let op;(op = takeOp(["+", "-"])) !== null; ) {
+      const right = numeric(product());
+      value = op === "+" ? numeric(value).add(right) : numeric(value).subtract(right);
+    }
+    return value;
+  }
+  function range() {
+    const values = [sum()];
+    const strict = [false];
+    while (peek()?.kind === "op" && peek().value === ":") {
+      strict.push(tokens[position++].strict === true);
+      values.push(sum());
+    }
+    if (values.length === 1)
+      return values[0];
+    const chain = values.length > 2 || strict.includes(true) || values.includes(UNBOUNDED);
+    if (!chain)
+      return interval(values[0], values[1]);
+    if (values.length === 2) {
+      throw new SyntaxError("R: _ and :! belong in a betweenness chain such as _:x:8 or 2:!x:8, which has a middle value");
+    }
+    return between(values, strict);
+  }
+  function either() {
+    let value = range();
+    while (takeOp("||") !== null) {
+      const right = range();
+      if (typeof value !== "boolean" || typeof right !== "boolean") {
+        throw new TypeError("R: || joins betweenness chains, such as 0:x:1 || 2:x:3");
+      }
+      value = value || right;
+    }
+    return value;
+  }
+  const result = either();
+  if (position < tokens.length)
+    throw new SyntaxError(`R: unexpected '${peek().value ?? peek().text}'`);
+  return result instanceof Rational && result.denominator === 1n ? new Integer(result.numerator) : result;
+}
+function R(strings, ...values) {
+  return evaluate2(strings, values, null);
+}
+R.between = function between(strings, ...values) {
+  const result = evaluate2(strings, values, null);
+  if (typeof result !== "boolean") {
+    throw new TypeError("R.between needs three or more colon-joined values, such as R.between`0:${x}:1`");
+  }
+  return result;
+};
+R.region = region;
+R.base = function base(radix) {
+  let system;
+  if (radix instanceof BaseSystem)
+    system = radix;
+  else if (typeof radix === "string")
+    system = new BaseSystem(radix);
+  else if (typeof radix === "number" || typeof radix === "bigint" || radix instanceof Integer) {
+    system = BaseSystem.fromBase(Number(radix instanceof Integer ? radix.value : radix));
+  } else {
+    throw new TypeError('R.base needs a radix, a BaseSystem or a string of digits such as "01234567"');
+  }
+  return (strings, ...values) => evaluate2(strings, values, system);
+};
+
+// ../core/src/rounding.js
+function asExact(value) {
+  if (value instanceof Rational || value instanceof Integer)
+    return value;
+  if (typeof value === "bigint" || typeof value === "number" || typeof value === "string") {
+    return new Rational(value);
+  }
+  throw new TypeError("A rounder takes an Integer, Rational, bigint, safe integer or exact string");
+}
+function rounding(mode = "half-up") {
+  checkRoundingMode(mode);
+  const round = (value, places) => {
+    const x = asExact(value);
+    if (places === undefined)
+      return x.round(mode);
+    return (x instanceof Rational ? x : new Rational(x.value)).roundTo(places, mode);
+  };
+  return Object.freeze(Object.assign(round, { mode }));
+}
+
+// ../core/src/exact-list.js
+var simplify = (value) => value instanceof Rational && value.denominator === 1n ? new Integer(value.numerator) : value;
+
+class ExactList extends Array {
+  sum(fn) {
+    let total = new Integer(0);
+    this.forEach((value, index) => {
+      total = total.add(coreValue(fn ? fn(value, index) : value));
+    });
+    return simplify(total);
+  }
+  product(fn) {
+    let total = new Integer(1);
+    this.forEach((value, index) => {
+      total = total.multiply(coreValue(fn ? fn(value, index) : value));
+    });
+    return simplify(total);
+  }
+  #elementwise(operation, other) {
+    if (Array.isArray(other)) {
+      if (other.length !== this.length) {
+        throw new RangeError(`${operation} needs lists of the same length (${this.length} and ${other.length})`);
+      }
+      return this.map((value, index) => simplify(coreValue(value)[operation](coreValue(other[index]))));
+    }
+    const operand = coreValue(other);
+    return this.map((value) => simplify(coreValue(value)[operation](operand)));
+  }
+  add(other) {
+    return this.#elementwise("add", other);
+  }
+  subtract(other) {
+    return this.#elementwise("subtract", other);
+  }
+  multiply(other) {
+    return this.#elementwise("multiply", other);
+  }
+  divide(other) {
+    return this.#elementwise("divide", other);
+  }
+  pow(exponent) {
+    const power = coreValue(exponent);
+    if (!(power instanceof Integer))
+      throw new TypeError("pow needs an Integer exponent");
+    return this.map((value) => simplify(coreValue(value).pow(power.value)));
+  }
+  min() {
+    return this.#extreme((candidate, best) => candidate.lessThan(best), "min");
+  }
+  max() {
+    return this.#extreme((candidate, best) => candidate.greaterThan(best), "max");
+  }
+  #extreme(better, name) {
+    if (this.length === 0)
+      throw new RangeError(`${name} of an empty list`);
+    let best = coreValue(this[0]);
+    for (const value of this.slice(1)) {
+      const candidate = coreValue(value);
+      if (better(candidate, best))
+        best = candidate;
+    }
+    return best;
+  }
+  toString() {
+    return `[${Array.prototype.map.call(this, String).join(", ")}]`;
+  }
+}
+function exact2(values) {
+  if (values == null || typeof values[Symbol.iterator] !== "function" || typeof values === "string") {
+    throw new TypeError("exact needs a list (array or other iterable) of exact values");
+  }
+  return ExactList.from(values, (value) => coreValue(value));
+}
+
+// ../core/src/sequences.js
+var MAX_RANGE_LENGTH = 1e6;
+var simplify2 = (value) => value instanceof Rational && value.denominator === 1n ? new Integer(value.numerator) : value;
+function range2(start, end, step = 1) {
+  const first = coreValue(start);
+  const last = coreValue(end);
+  const stride = coreValue(step);
+  const zero = new Integer(0);
+  if (stride.equals(zero))
+    throw new RangeError("range step cannot be zero");
+  const ascending = stride.greaterThan(zero);
+  const values = new ExactList;
+  for (let value = first;ascending ? !value.greaterThan(last) : !value.lessThan(last); value = value.add(stride)) {
+    if (values.length >= MAX_RANGE_LENGTH)
+      throw new RangeError(`range would exceed ${MAX_RANGE_LENGTH} values`);
+    values.push(simplify2(value));
+  }
+  return values;
+}
+function terms(args, name) {
+  const fn = typeof args.at(-1) === "function" ? args.at(-1) : null;
+  const rest = fn ? args.slice(0, -1) : args;
+  if (rest.length === 1 && rest[0] != null && typeof rest[0][Symbol.iterator] === "function" && typeof rest[0] !== "string") {
+    return [ExactList.from(rest[0]), fn];
+  }
+  if (rest.length === 2 || rest.length === 3)
+    return [range2(...rest), fn];
+  throw new TypeError(`${name} takes a list, or start and end (and a step), optionally followed by a function`);
+}
+function seq(...args) {
+  const [values, fn] = terms(args, "seq");
+  return fn ? values.map((value, index) => fn(value, index)) : values;
+}
+function fold(args, name, identity, combine) {
+  const [values, fn] = terms(args, name);
+  let total = identity;
+  values.forEach((value, index) => {
+    total = combine(total, coreValue(fn ? fn(value, index) : value));
+  });
+  return simplify2(total);
+}
+function sum(...args) {
+  return fold(args, "sum", new Integer(0), (total, value) => total.add(value));
+}
+function product(...args) {
+  return fold(args, "product", new Integer(1), (total, value) => total.multiply(value));
+}
+
+// ../core/src/core-values.js
+var isInteger = (value) => value instanceof Integer;
+var isRational = (value) => value instanceof Rational;
+var isRationalInterval = (value) => value instanceof RationalInterval;
+var isRationalIntervalSet = (value) => value instanceof RationalIntervalSet;
+var isCertifiedApproximation = (value) => value instanceof CertifiedApproximation;
+var isFraction = (value) => value instanceof Fraction;
+var isFractionInterval = (value) => value instanceof FractionInterval;
+var isBaseSystem = (value) => value instanceof BaseSystem;
+var isCoreNumber = (value) => isInteger(value) || isRational(value) || isRationalInterval(value) || isCertifiedApproximation(value);
+function reviveCoreValue(_key, value) {
+  if (!value || typeof value !== "object" || typeof value.$ratmath !== "string") {
+    return value;
+  }
+  switch (value.$ratmath) {
+    case "Integer":
+      return new Integer(value.value);
+    case "Rational":
+      return new Rational(value.numerator, value.denominator);
+    case "RationalInterval":
+      return new RationalInterval(value.start, value.end);
+    case "RationalIntervalSet":
+      if (value.version !== undefined && value.version !== 1) {
+        throw new Error(`Unsupported RationalIntervalSet JSON version: ${value.version}`);
+      }
+      return new RationalIntervalSet(value.components);
+    case "CertifiedApproximation":
+      return new CertifiedApproximation(value.candidate, value.enclosure, {
+        representation: value.representation,
+        sourceId: value.sourceId ?? undefined,
+        dependencies: value.dependencies ?? []
+      });
+    case "Fraction":
+      return new Fraction(value.numerator, value.denominator, {
+        allowInfinite: value.denominator === "0"
+      });
+    case "FractionInterval":
+      return new FractionInterval(value.low, value.high);
+    case "BaseSystem":
+      if (value.kind === "roman")
+        return BaseSystem.ROMAN;
+      return new BaseSystem(value.characters, value.name, {
+        radix: value.radix,
+        digitOffset: value.digitOffset,
+        allowReserved: value.allowReserved
+      });
+    default:
+      return value;
+  }
+}
+
+// ../core/index.js
+var core_default = {
+  Rational,
+  RationalInterval,
+  RationalIntervalSet,
+  Region: Region3,
+  MultiRegion,
+  RANGE_ARITHMETIC_CHECKER_ID,
+  RANGE_OPERATION_RESULT_SCHEMA,
+  asRationalIntervalSet,
+  checkRangeOperationResult,
+  rangeAbsoluteValue,
+  rangeAdd,
+  rangeDivide,
+  rangeIntegerPower,
+  rangeMultiply,
+  rangeNegate,
+  rangeReciprocal,
+  rangeSubtract,
+  Fraction,
+  FractionInterval,
+  Integer,
+  TypePromotion,
+  BaseSystem,
+  NumeralSystem,
+  NUMERAL_SYSTEM_SCHEMA,
+  NUMERAL_LIMITS,
+  CertifiedApproximation,
+  Relation,
+  boundedContinuedFractionApproximation,
+  boundedDecimalApproximation,
+  certifiedContinuedFractionPrefix,
+  certifiedRadixPrefix,
+  normalizeCertifiedApproximation,
+  possibleRelations,
+  parseContinuedFraction,
+  parseCertifiedApproximation: parseApproximation,
+  parseDecimal,
+  parseInterval,
+  parseMixedNumber,
+  parseNumber,
+  parseRational,
+  parseRepeatingDecimal,
+  R,
+  rounding,
+  ROUNDING_MODES,
+  isRoundingMode,
+  ExactList,
+  exact: exact2,
+  product,
+  range: range2,
+  seq,
+  sum,
+  isBaseSystem,
+  isCertifiedApproximation,
+  isCoreNumber,
+  isFraction,
+  isFractionInterval,
+  isInteger,
+  isRational,
+  isRationalInterval,
+  isRationalIntervalSet,
+  reviveCoreValue
+};
 
 // ../rix/src/parser/source-limits.js
 var RIX_SOURCE_LIMITS = Object.freeze({
@@ -5914,7 +7983,7 @@ function tryMatchNumber(input, position) {
       pos: [position, position, position + match[0].length]
     };
   }
-  match = remaining.match(/^-?(?:0z\[\d+\]|0[a-zA-Z])[0-9a-zA-Z]+(?:\.[0-9a-zA-Z]*)?#[0-9a-zA-Z]+/);
+  match = remaining.match(/^-?(?:0z\[\d+\]|0[a-zA-Z])[0-9a-zA-Z]+(?:\.[0-9a-zA-Z]*)?#[0-9a-zA-Z]+(?:_\^[+-]?[0-9a-zA-Z]+)?/);
   if (match) {
     return {
       type: "Number",
@@ -5950,7 +8019,7 @@ function tryMatchNumber(input, position) {
       pos: [position, position, position + match[0].length]
     };
   }
-  match = remaining.match(/^-?(?:0z\[\d+\]|0[a-zA-Z])[0-9a-zA-Z]*\.[0-9a-zA-Z]*/);
+  match = remaining.match(/^-?(?:0z\[\d+\]|0[a-zA-Z])[0-9a-zA-Z]*\.[0-9a-zA-Z]*(?:_\^[+-]?[0-9a-zA-Z]+)?/);
   if (match) {
     return {
       type: "Number",
@@ -5959,7 +8028,7 @@ function tryMatchNumber(input, position) {
       pos: [position, position, position + match[0].length]
     };
   }
-  match = remaining.match(/^-?(?:0z\[\d+\]|0[a-zA-Z])[0-9a-zA-Z]*/);
+  match = remaining.match(/^-?(?:0z\[\d+\]|0[a-zA-Z])[0-9a-zA-Z]*(?:_\^[+-]?[0-9a-zA-Z]+)?/);
   if (match) {
     return {
       type: "Number",
@@ -6421,6 +8490,20 @@ function tryMatchBrace(input, position) {
         return specHeader;
       }
     }
+    if (sigil === "?" && after === ":") {
+      const afterColon = input[position + 3];
+      if (!isWhitespace(afterColon) && afterColon !== "/") {
+        const { line, col } = posToLineCol(input, position);
+        throw new Error(`Piecewise opener '{?:' must be followed by a space and a /variables; integers/ header at line ${line}:${col}`);
+      }
+      return {
+        type: "Symbol",
+        original: "{?:",
+        value: "{?:",
+        containerName: null,
+        pos: [position, position, position + 3]
+      };
+    }
     if (isWhitespace(after) || after === "/") {
       return {
         type: "Symbol",
@@ -6641,6 +8724,16 @@ function finalizeLoopHeader(input, position, end, options) {
     pos: [position, position, end]
   };
 }
+function matchChainLink(remaining) {
+  const after = remaining[2];
+  if (remaining.startsWith(":!") && after !== "=")
+    return ":!";
+  if (remaining.startsWith("_:") && (after === undefined || !/[=:<>~+\/%]/.test(after)))
+    return "_:";
+  if (remaining.startsWith(":_") && (after === undefined || !identifierPart.test(codePointAt(remaining, 2))) && after !== ">" && after !== "^")
+    return ":_";
+  return null;
+}
 function tryMatchSymbol(input, position) {
   const remaining = input.slice(position);
   if (/^\/(?:==|:=|~=|::=|~~=)\s*\/(?=[\s}])/.test(remaining)) {
@@ -6649,6 +8742,15 @@ function tryMatchSymbol(input, position) {
       original: "/",
       value: "/",
       pos: [position, position, position + 1]
+    };
+  }
+  const chainLink = matchChainLink(remaining);
+  if (chainLink) {
+    return {
+      type: "Symbol",
+      original: chainLink,
+      value: chainLink,
+      pos: [position, position, position + chainLink.length]
     };
   }
   for (const symbol of symbols) {
@@ -7457,6 +9559,7 @@ var SYMBOL_TABLE = {
   "}": { precedence: 0, type: "grouping" },
   "{=": { precedence: 0, type: "brace_sigil" },
   "{?": { precedence: 0, type: "brace_sigil" },
+  "{?:": { precedence: 0, type: "brace_sigil" },
   "{;": { precedence: 0, type: "brace_sigil" },
   "{|": { precedence: 0, type: "brace_sigil" },
   "{:": { precedence: 0, type: "brace_sigil" },
@@ -7481,6 +9584,23 @@ var SYMBOL_TABLE = {
   "|": { precedence: 0, type: "separator" },
   "|}": { precedence: 0, type: "separator" }
 };
+function semanticChainFromIntervalDivision(node) {
+  if (node?.type !== "IntervalDivision")
+    return null;
+  const head = node.interval?.type === "String" && node.interval.kind === "colon" ? [{ name: node.interval.value, exclude: false }] : semanticChainFromIntervalDivision(node.interval);
+  if (!head)
+    return null;
+  let link = node.count;
+  let exclude = false;
+  if (link?.type === "UnaryOperation" && link.operator === "!") {
+    exclude = true;
+    link = link.operand;
+  }
+  if (link?.type !== "SystemIdentifier" && link?.type !== "UserIdentifier")
+    return null;
+  const name = String(link.original ?? link.name).trim();
+  return [...head, { name, exclude }];
+}
 
 class RixParseError extends Error {
   constructor(message, options = {}) {
@@ -7502,7 +9622,7 @@ var STRING_TOKEN_VALUE = Symbol("string literal");
 function scanIntervalRun(tokens, start, splitOperators = new Set) {
   const isOpen = (value) => typeof value === "string" && (value === "(" || value === "[" || value === "~[" || value === "~{" || value.startsWith("{"));
   const isClose = (value) => typeof value === "string" && (value === ")" || value === "]" || value.endsWith("}") && !value.startsWith("{"));
-  const endsOperand = (token) => token.type === "Number" || token.type === "ActiveBaseNumber" || token.type === "Identifier" || token.type === "OuterIdentifier" || token.type === "PlaceHolder" || token.type === "String" || isClose(token.value);
+  const endsOperand = (token) => token.type === "Number" || token.type === "ActiveBaseNumber" || token.unbounded === true || token.type === "Identifier" || token.type === "OuterIdentifier" || token.type === "PlaceHolder" || token.type === "String" || isClose(token.value);
   const top = [];
   let index = start;
   while (index < tokens.length) {
@@ -7567,13 +9687,50 @@ function scanIntervalRun(tokens, start, splitOperators = new Set) {
   }
   return { end, stop: index, members: new Set(top.filter((at) => at < end)), tokens: top };
 }
+function expandChainLinks(tokens) {
+  if (!tokens.some((token) => token.type === "Symbol" && (token.value === ":!" || token.value === "_:" || token.value === ":_"))) {
+    return tokens;
+  }
+  const out = [];
+  for (const token of tokens) {
+    if (token.type !== "Symbol" || !(token.value === ":!" || token.value === "_:" || token.value === ":_")) {
+      out.push(token);
+      continue;
+    }
+    const [start, at] = token.pos;
+    const lead = token.original.slice(0, token.original.length - 2);
+    const colon = (from, strict) => ({
+      type: "Symbol",
+      value: ":",
+      original: from === start ? `${lead}${strict ? ":!" : ":"}` : ":",
+      pos: [from, from === start ? at : from, (from === start ? at : from) + (strict ? 2 : 1)],
+      ...strict ? { strict: true } : {},
+      link: token.value
+    });
+    const blank = (from) => ({
+      type: "Symbol",
+      value: "_",
+      original: from === start ? `${lead}_` : "_",
+      pos: [from, from === start ? at : from, (from === start ? at : from) + 1],
+      unbounded: true,
+      link: token.value
+    });
+    if (token.value === ":!")
+      out.push(colon(start, true));
+    else if (token.value === "_:")
+      out.push(blank(start), colon(at + 1, false));
+    else
+      out.push(colon(start, false), blank(at + 1));
+  }
+  return out;
+}
 
 class Parser {
   constructor(tokens, systemLookup, source = "", customOperators = new Map, limits = sourceLimits()) {
     this.limits = limits;
     this.expressionDepth = 0;
     this.nodeCount = 0;
-    this.tokens = tokens.map((token) => token.type === "String" && token.kind !== "comment" ? { ...token, text: token.value, value: STRING_TOKEN_VALUE } : token);
+    this.tokens = expandChainLinks(tokens).map((token) => token.type === "String" && token.kind !== "comment" ? { ...token, text: token.value, value: STRING_TOKEN_VALUE } : token);
     this.systemLookup = systemLookup || (() => ({ type: "identifier" }));
     this.source = source;
     this.customOperators = customOperators;
@@ -7937,7 +10094,7 @@ class Parser {
           return this.parseMathematicalContext();
         } else if (token.value === ":::") {
           return this.parseSymbolicVariable(false);
-        } else if (token.value === "{=" || token.value === "{?" || token.value === "{;" || token.value === "{|" || token.value === "{:" || token.value === "{@" || token.value === "{#" || token.value === "{.." || token.value === "{>" || token.value === "{~" || token.value === "{^" || token.value === "{$" || token.value === "{$$") {
+        } else if (token.value === "{=" || token.value === "{?" || token.value === "{?:" || token.value === "{;" || token.value === "{|" || token.value === "{:" || token.value === "{@" || token.value === "{#" || token.value === "{.." || token.value === "{>" || token.value === "{~" || token.value === "{^" || token.value === "{$" || token.value === "{$$") {
           if (token.value === "{#") {
             return this.parseSystemSpecLiteral();
           }
@@ -7979,7 +10136,7 @@ class Parser {
             });
           }
           const nextVal = this.current.value;
-          if (nextVal === "{" || nextVal === "{;" || nextVal === "{?" || nextVal === "{=" || nextVal === "{|" || nextVal === "{:" || nextVal === "{@" || nextVal === "{#" || nextVal === "{$" || nextVal === "{$$" || nextVal === "{.." || nextVal === "{^" || nextVal === "{>") {
+          if (nextVal === "{" || nextVal === "{;" || nextVal === "{?" || nextVal === "{?:" || nextVal === "{=" || nextVal === "{|" || nextVal === "{:" || nextVal === "{@" || nextVal === "{#" || nextVal === "{$" || nextVal === "{$$" || nextVal === "{.." || nextVal === "{^" || nextVal === "{>") {
             let inner;
             if (nextVal === "{") {
               inner = this.parseBraceContainer();
@@ -8097,7 +10254,8 @@ class Parser {
           this.advance();
           return this.createNode("NULL", {
             original: token.original,
-            pos: token.pos
+            pos: token.pos,
+            ...token.unbounded ? { unbounded: true } : {}
           });
         } else if (token.value === "$$") {
           this.advance();
@@ -8660,6 +10818,16 @@ class Parser {
           original: left.original + operator.original + right.original
         });
       }
+      const semanticChain = semanticChainFromIntervalDivision(right);
+      if (semanticChain) {
+        return this.createNode("SemanticHas", {
+          expression: left,
+          name: semanticChain[0].name,
+          chain: semanticChain,
+          pos: left.pos,
+          original: left.original + operator.original + right.original
+        });
+      }
       return this.createNode("BinaryOperation", {
         operator: operator.value,
         left,
@@ -8708,7 +10876,8 @@ class Parser {
         left: assignmentLeft,
         right,
         pos: left.pos,
-        original: left.original + operator.original
+        original: left.original + operator.original,
+        ...operator.strict ? { strict: true } : {}
       });
     }
   }
@@ -9880,6 +12049,91 @@ class Parser {
       original: this.source ? this.source.slice(startToken.pos[0], end) : startToken.original
     });
   }
+  parsePiecewiseHeader() {
+    if (this.current.value !== "/") {
+      this.error("A piecewise literal needs a /variables; integers/ header, as in {?: /x; n/ n:x:!n+1 ? x - n }");
+    }
+    const startToken = this.current;
+    this.advance();
+    const readName = (what) => {
+      const token = this.current;
+      if (token.type !== "Identifier")
+        this.error(`Expected ${what} name in piecewise header`);
+      const name = token.original.trim();
+      const pattern = what === "type" ? /^[A-Za-z][A-Za-z0-9_]*$/ : /^[a-z][A-Za-z0-9_]*$/;
+      if (!pattern.test(name))
+        this.error(`Piecewise ${what} names must start with a ${what === "type" ? "letter" : "lowercase letter"} and contain only letters, digits, or underscores`);
+      this.advance();
+      return name;
+    };
+    const variables = [readName("variable")];
+    while (this.current.value === ",") {
+      this.advance();
+      variables.push(readName("variable"));
+    }
+    const integers = [];
+    if (this.current.value === ";") {
+      this.advance();
+      do {
+        if (this.current.value === ",")
+          this.advance();
+        const name = readName("integer");
+        const types = [];
+        while (this.current.value === "::") {
+          this.advance();
+          let exclude = false;
+          if (this.current.value === "!") {
+            exclude = true;
+            this.advance();
+          }
+          types.push({ name: readName("type"), exclude });
+        }
+        let neighbor = null;
+        if ([">", ">=", "<", "<="].includes(this.current.value)) {
+          const relation = this.current.value;
+          this.advance();
+          neighbor = { relation, of: readName("integer") };
+        }
+        integers.push({ name, types, ...neighbor ? { neighbor } : {} });
+      } while (this.current.value === ",");
+    }
+    let name = null;
+    const traits = [];
+    while (this.current.value !== "/" && this.current.type !== "End") {
+      if (this.current.type === "ActiveBaseNumber" && /^#[A-Za-z][A-Za-z0-9_]*$/.test(this.current.original.trim())) {
+        if (name !== null)
+          this.error("Header may only specify one name");
+        name = this.current.original.trim().slice(1);
+        this.advance();
+        continue;
+      }
+      if (this.current.value === "#") {
+        this.advance();
+        if (name !== null)
+          this.error("Header may only specify one name");
+        name = this.parseHeaderDirectiveName();
+        continue;
+      }
+      if (this.current.value === ":") {
+        this.advance();
+        traits.push(this.parseHeaderDirectiveName());
+        continue;
+      }
+      this.error(`Invalid directive ${JSON.stringify(this.current.value)} in piecewise header; expected '; integers', '#name', or ':trait'`);
+    }
+    if (this.current.value !== "/")
+      this.error("Unterminated piecewise /.../ header");
+    const end = this.current.pos[2];
+    this.advance();
+    return this.createNode("PiecewiseHeader", {
+      variables,
+      integers,
+      name,
+      traits,
+      pos: [startToken.pos[0], startToken.pos[1], end],
+      original: this.source ? this.source.slice(startToken.pos[0], end) : startToken.original
+    });
+  }
   parseValueOutfit() {
     const startToken = this.current;
     this.advance();
@@ -9908,6 +12162,7 @@ class Parser {
       "{..": "ArrayContainer",
       "{=": "MapContainer",
       "{?": "CaseContainer",
+      "{?:": "PiecewiseContainer",
       "{;": "BlockContainer",
       "{|": "SetContainer",
       "{:": "TupleContainer",
@@ -9919,7 +12174,7 @@ class Parser {
       "{~": "HaloContainer"
     };
     const nodeType = sigilTypeMap[effectiveSigil];
-    const temporalSigils = new Set(["{?", "{;", "{@", "{$", "{$$"]);
+    const temporalSigils = new Set(["{?", "{?:", "{;", "{@", "{$", "{$$"]);
     const isTemporal = temporalSigils.has(effectiveSigil);
     const closerMap = {
       "{|": ["|}", "}"]
@@ -9944,7 +12199,7 @@ class Parser {
     const pushHoleSlot = () => {
       elements.push(this.createNode("Hole", { original: "" }));
     };
-    const header = effectiveSigil === "{=" || effectiveSigil === "{|" || effectiveSigil === "{:" || effectiveSigil === "{.." ? this.parseSemanticHeader() : null;
+    const header = effectiveSigil === "{?:" ? this.parsePiecewiseHeader() : effectiveSigil === "{=" || effectiveSigil === "{|" || effectiveSigil === "{:" || effectiveSigil === "{.." ? this.parseSemanticHeader() : null;
     const imports = (effectiveSigil === "{;" || effectiveSigil === "{@" || effectiveSigil === "{$" || effectiveSigil === "{$$") && this.startsImportHeader() ? this.parseImportHeader() : [];
     const elements = [];
     const parseElement = effectiveSigil === "{=" ? () => this.parseMapConstructorEntry() : effectiveSigil === "{|" || effectiveSigil === "{:" || effectiveSigil === "{.." ? () => this.parseCapturedConstructorElement() : isTemporal ? () => this.parseCommaSequenceExpression(0) : () => this.parseExpression(0);
@@ -10003,7 +12258,9 @@ class Parser {
     if (!isCloser(this.current.value)) {
       this.error(`Expected closing ${primaryCloser} for ${nodeType}`);
     }
+    const closerToken = this.current;
     this.advance();
+    const sourceText = effectiveSigil === "{?:" && this.source ? this.source.slice(startToken.pos[1], closerToken.pos[2]) : null;
     if (effectiveSigil === "{~" && (elements.length < 2 || elements.length > 3)) {
       this.error("Halo neighborhood requires target, positive epsilon, and optional limits map");
     }
@@ -10016,6 +12273,7 @@ class Parser {
       ...effectiveSigil === "{$" && options.asyncLimit !== undefined ? { concurrencyLimit: options.asyncLimit } : {},
       ...effectiveSigil === "{$" && options.asyncTimeout !== undefined ? { timeoutSeconds: options.asyncTimeout } : {},
       ...header ? { header } : {},
+      ...sourceText ? { sourceText } : {},
       ...imports.length > 0 ? { imports } : {},
       elements,
       pos: startToken.pos,
@@ -11595,7 +13853,7 @@ class Parser {
     });
   }
 }
-function parse(input, systemLookup, options = {}) {
+function parse4(input, systemLookup, options = {}) {
   const limits = sourceLimits(options);
   let tokens;
   let source = "";
@@ -11788,7 +14046,7 @@ function traceExactArithmetic(source, resolve, { maxNodes = 64, maxDepth = 16 } 
     diagnostics.push("Trace source exceeds the 8192-character limit");
   else {
     try {
-      const nodes = parse(source);
+      const nodes = parse4(source);
       if (nodes.length !== 1)
         diagnostics.push("Trace requires one arithmetic expression; statements are not replayed");
       else
@@ -13757,16 +16015,16 @@ var DOCUMENT_VIEW_KEYS = Object.freeze([
   "regions",
   "formats"
 ]);
-function fail2(path, message) {
+function fail3(path, message) {
   throw new Error(`Invalid RiX Ripple document at ${path}: ${message}`);
 }
 function plainObject(value, path) {
   if (!value || typeof value !== "object" || Array.isArray(value)) {
-    fail2(path, "must be an object");
+    fail3(path, "must be an object");
   }
   const prototype = Object.getPrototypeOf(value);
   if (prototype !== Object.prototype && prototype !== null) {
-    fail2(path, "must be a plain object");
+    fail3(path, "must be a plain object");
   }
   return value;
 }
@@ -13775,19 +16033,19 @@ function jsonClone(value, path, seen = new Set) {
     return value;
   if (typeof value === "number") {
     if (!Number.isFinite(value))
-      fail2(path, "must not contain non-finite numbers");
+      fail3(path, "must not contain non-finite numbers");
     return value;
   }
   if (typeof value !== "object")
-    fail2(path, `contains unsupported ${typeof value} value`);
+    fail3(path, `contains unsupported ${typeof value} value`);
   if (seen.has(value))
-    fail2(path, "must not contain cycles");
+    fail3(path, "must not contain cycles");
   seen.add(value);
   try {
     if (Array.isArray(value)) {
       return Array.from({ length: value.length }, (_unused, index) => {
         if (!Object.hasOwn(value, index))
-          fail2(`${path}[${index}]`, "must not be sparse");
+          fail3(`${path}[${index}]`, "must not be sparse");
         return jsonClone(value[index], `${path}[${index}]`, seen);
       });
     }
@@ -13812,21 +16070,21 @@ function documentInput(value) {
 }
 function documentId(value) {
   if (typeof value !== "string" || value.trim().length === 0) {
-    fail2("$.id", "must be a non-empty string");
+    fail3("$.id", "must be a non-empty string");
   }
   return value;
 }
 function documentShape(value) {
   if (!Array.isArray(value) || value.length === 0)
-    fail2("$.shape", "must be a non-empty array");
+    fail3("$.shape", "must be a non-empty array");
   let size = 1;
   const shape = value.map((length, axis) => {
     if (!Number.isSafeInteger(length) || length < 1) {
-      fail2(`$.shape[${axis}]`, "must be a positive safe integer");
+      fail3(`$.shape[${axis}]`, "must be a positive safe integer");
     }
     size *= length;
     if (!Number.isSafeInteger(size))
-      fail2("$.shape", "has too many logical slots");
+      fail3("$.shape", "has too many logical slots");
     return length;
   });
   return { shape, size };
@@ -13849,11 +16107,11 @@ function linearOffset(index, shape) {
 }
 function normalizeIndex3(value, shape, path) {
   if (!Array.isArray(value) || value.length !== shape.length) {
-    fail2(path, `must contain exactly ${shape.length} indices`);
+    fail3(path, `must contain exactly ${shape.length} indices`);
   }
   return value.map((item, axis) => {
     if (!Number.isSafeInteger(item) || item < 1 || item > shape[axis]) {
-      fail2(`${path}[${axis}]`, `must be an integer from 1 through ${shape[axis]}`);
+      fail3(`${path}[${axis}]`, `must be an integer from 1 through ${shape[axis]}`);
     }
     return item;
   });
@@ -13868,12 +16126,12 @@ function normalizeBounds(value, shape, path) {
   const start = normalizeIndex3(value.start, shape, `${path}.start`);
   const end = normalizeIndex3(value.end, shape, `${path}.end`);
   if (start.some((n, axis) => n > end[axis]))
-    fail2(path, "start must not exceed end on any axis");
+    fail3(path, "start must not exceed end on any axis");
   return { start, end };
 }
 function regionName(value, path) {
   if (typeof value !== "string" || !/^[A-Za-z][A-Za-z0-9_]{0,63}$/u.test(value))
-    fail2(path, "must be a 1..64 character identifier starting with a letter");
+    fail3(path, "must be a 1..64 character identifier starting with a letter");
   return value;
 }
 function normalizeFormat(value, path) {
@@ -13892,9 +16150,9 @@ function normalizeFormat(value, path) {
     else if (key === "precision")
       valid = Number.isInteger(item) && item >= 0 && item <= 20;
     else
-      fail2(`${path}.${key}`, "unsupported formatting property");
+      fail3(`${path}.${key}`, "unsupported formatting property");
     if (item !== null && !valid)
-      fail2(`${path}.${key}`, "invalid formatting value");
+      fail3(`${path}.${key}`, "invalid formatting value");
     result[key] = item;
   }
   return result;
@@ -13919,7 +16177,7 @@ function normalizeDocumentView(value, path, shape) {
   for (const canonical of DOCUMENT_VIEW_KEYS) {
     const matches = entries.filter(([key]) => key.toLowerCase() === canonical.toLowerCase());
     if (matches.length > 1)
-      fail2(path, `contains duplicate case variants for ${canonical}`);
+      fail3(path, `contains duplicate case variants for ${canonical}`);
     if (matches.length === 1 && matches[0][0] !== canonical) {
       delete view[matches[0][0]];
       view[canonical] = matches[0][1];
@@ -13928,12 +16186,12 @@ function normalizeDocumentView(value, path, shape) {
   if (view.regions !== undefined) {
     plainObject(view.regions, `${path}.regions`);
     if (Object.keys(view.regions).length > 256)
-      fail2(`${path}.regions`, "exceeds 256 named regions");
+      fail3(`${path}.regions`, "exceeds 256 named regions");
     view.regions = Object.fromEntries(Object.entries(view.regions).map(([name, bounds]) => [regionName(name, `${path}.regions`), normalizeBounds(plainObject(bounds, `${path}.regions.${name}`), shape, `${path}.regions.${name}`)]));
   }
   if (view.formats !== undefined) {
     if (!Array.isArray(view.formats) || view.formats.length > 1e4)
-      fail2(`${path}.formats`, "must be an array with at most 10000 format layers");
+      fail3(`${path}.formats`, "must be an array with at most 10000 format layers");
     view.formats = view.formats.map((layer, offset) => {
       const at = `${path}.formats[${offset}]`;
       plainObject(layer, at);
@@ -13941,34 +16199,34 @@ function normalizeDocumentView(value, path, shape) {
     });
   }
   if (view.title !== undefined && typeof view.title !== "string") {
-    fail2(`${path}.title`, "must be a string");
+    fail3(`${path}.title`, "must be a string");
   }
   if (view.address !== undefined && (typeof view.address !== "string" || view.address.length === 0)) {
-    fail2(`${path}.address`, "must be a non-empty string");
+    fail3(`${path}.address`, "must be a non-empty string");
   }
   if (view.axes !== undefined) {
     if (!Array.isArray(view.axes) || view.axes.length !== shape.length) {
-      fail2(`${path}.axes`, `must contain exactly ${shape.length} names`);
+      fail3(`${path}.axes`, `must contain exactly ${shape.length} names`);
     }
     view.axes.forEach((name, axis) => {
       if (typeof name !== "string" || name.length === 0) {
-        fail2(`${path}.axes[${axis}]`, "must be a non-empty string");
+        fail3(`${path}.axes[${axis}]`, "must be a non-empty string");
       }
     });
   }
   if (view.axisLabels !== undefined) {
     if (!Array.isArray(view.axisLabels) || view.axisLabels.length !== shape.length) {
-      fail2(`${path}.axisLabels`, `must contain exactly ${shape.length} axis entries`);
+      fail3(`${path}.axisLabels`, `must contain exactly ${shape.length} axis entries`);
     }
     view.axisLabels.forEach((labels, axis) => {
       if (labels === null)
         return;
       if (!Array.isArray(labels) || labels.length !== shape[axis]) {
-        fail2(`${path}.axisLabels[${axis}]`, `must be null or contain exactly ${shape[axis]} labels`);
+        fail3(`${path}.axisLabels[${axis}]`, `must be null or contain exactly ${shape[axis]} labels`);
       }
       labels.forEach((label, index) => {
         if (label !== null && (typeof label !== "string" || label.length === 0)) {
-          fail2(`${path}.axisLabels[${axis}][${index}]`, "must be null or a non-empty string");
+          fail3(`${path}.axisLabels[${axis}][${index}]`, "must be null or a non-empty string");
         }
       });
     });
@@ -13977,25 +16235,25 @@ function normalizeDocumentView(value, path, shape) {
   const viewAxes = view.viewAxes === undefined ? defaultViewAxes : view.viewAxes;
   const visibleCount = shape.length === 1 ? 1 : 2;
   if (!Array.isArray(viewAxes) || viewAxes.length !== visibleCount || viewAxes.some((axis) => !Number.isSafeInteger(axis) || axis < 1 || axis > shape.length) || new Set(viewAxes).size !== viewAxes.length) {
-    fail2(`${path}.viewAxes`, `must contain ${visibleCount} distinct valid axis indices`);
+    fail3(`${path}.viewAxes`, `must contain ${visibleCount} distinct valid axis indices`);
   }
   if (view.slice !== undefined) {
     if (!Array.isArray(view.slice) || view.slice.length !== shape.length) {
-      fail2(`${path}.slice`, `must contain exactly ${shape.length} entries`);
+      fail3(`${path}.slice`, `must contain exactly ${shape.length} entries`);
     }
     const visible = new Set(viewAxes);
     view.slice.forEach((coordinate, axisIndex) => {
       const axis = axisIndex + 1;
       if (visible.has(axis)) {
         if (coordinate !== null)
-          fail2(`${path}.slice[${axisIndex}]`, "must be null for a visible axis");
+          fail3(`${path}.slice[${axisIndex}]`, "must be null for a visible axis");
       } else if (!Number.isSafeInteger(coordinate) || coordinate < 1 || coordinate > shape[axisIndex]) {
-        fail2(`${path}.slice[${axisIndex}]`, `must be an integer from 1 through ${shape[axisIndex]}`);
+        fail3(`${path}.slice[${axisIndex}]`, `must be an integer from 1 through ${shape[axisIndex]}`);
       }
     });
   }
   if (view.columnLabels !== undefined && !["dual", "letters", "numbers"].includes(view.columnLabels)) {
-    fail2(`${path}.columnLabels`, "must be dual, letters, or numbers");
+    fail3(`${path}.columnLabels`, "must be dual, letters, or numbers");
   }
   return view;
 }
@@ -14004,10 +16262,10 @@ function normalizeSlotDefinition(value, path, { defaultView = {} } = {}) {
   const source = slot.source ?? "_";
   const assignmentMode = slot.assignmentMode ?? ":=";
   if (typeof source !== "string" || source.trim().length === 0) {
-    fail2(`${path}.source`, "must be a non-empty string");
+    fail3(`${path}.source`, "must be a non-empty string");
   }
   if (!ASSIGNMENT_MODES2.has(assignmentMode)) {
-    fail2(`${path}.assignmentMode`, `is not supported: ${assignmentMode}`);
+    fail3(`${path}.assignmentMode`, `is not supported: ${assignmentMode}`);
   }
   return {
     source,
@@ -14050,7 +16308,7 @@ function normalizeEvent(rawEvent, offset, id, shape) {
   const sequence = offset + 1;
   const type = event.type;
   if (!EVENT_TYPES.has(type))
-    fail2(`${path}.type`, `is not supported: ${type}`);
+    fail3(`${path}.type`, `is not supported: ${type}`);
   const normalized = type === "view:region" ? (() => {
     const name = regionName(event.name, `${path}.name`);
     const bounds = event.start === null && event.end === null ? { start: null, end: null } : normalizeBounds(event, shape, path);
@@ -14064,11 +16322,11 @@ function normalizeEvent(rawEvent, offset, id, shape) {
   } : type === "axis:insert" ? (() => {
     const { axis, coordinate, count = 1 } = event;
     if (!Number.isSafeInteger(axis) || axis < 1 || axis > shape.length)
-      fail2(`${path}.axis`, "is out of range");
+      fail3(`${path}.axis`, "is out of range");
     if (!Number.isSafeInteger(coordinate) || coordinate < 1 || coordinate > shape[axis - 1] + 1)
-      fail2(`${path}.coordinate`, "is out of range");
+      fail3(`${path}.coordinate`, "is out of range");
     if (!Number.isSafeInteger(count) || count < 1 || count > 1e6)
-      fail2(`${path}.count`, "must be 1..1000000");
+      fail3(`${path}.count`, "must be 1..1000000");
     const next = [...shape];
     next[axis - 1] += count;
     documentShape(next);
@@ -14081,7 +16339,7 @@ function normalizeEvent(rawEvent, offset, id, shape) {
     ...normalizeSlotDefinition(event, path)
   } : type === "slot:batch" ? (() => {
     if (!Array.isArray(event.edits) || event.edits.length < 1) {
-      fail2(`${path}.edits`, "must be a non-empty array");
+      fail3(`${path}.edits`, "must be a non-empty array");
     }
     const occupied = new Set;
     const edits = event.edits.map((edit, editOffset) => {
@@ -14090,7 +16348,7 @@ function normalizeEvent(rawEvent, offset, id, shape) {
       const index = normalizeIndex3(edit.index, shape, `${editPath}.index`);
       const key = indexKey(index);
       if (occupied.has(key))
-        fail2(`${editPath}.index`, "duplicates a coordinate in this batch");
+        fail3(`${editPath}.index`, "duplicates a coordinate in this batch");
       occupied.add(key);
       return { index, ...normalizeSlotDefinition(edit, editPath) };
     });
@@ -14099,23 +16357,23 @@ function normalizeEvent(rawEvent, offset, id, shape) {
     const axis = event.axis;
     const coordinate = event.coordinate;
     if (!Number.isSafeInteger(axis) || axis < 1 || axis > shape.length) {
-      fail2(`${path}.axis`, `must be an integer from 1 through ${shape.length}`);
+      fail3(`${path}.axis`, `must be an integer from 1 through ${shape.length}`);
     }
     if (!Number.isSafeInteger(coordinate) || coordinate < 1 || coordinate > shape[axis - 1]) {
-      fail2(`${path}.coordinate`, `must be an integer from 1 through ${shape[axis - 1]}`);
+      fail3(`${path}.coordinate`, `must be an integer from 1 through ${shape[axis - 1]}`);
     }
     if (event.label !== null && (typeof event.label !== "string" || event.label.trim().length === 0)) {
-      fail2(`${path}.label`, "must be null or a non-empty string");
+      fail3(`${path}.label`, "must be null or a non-empty string");
     }
     return { id: eventId(id, sequence), sequence, type, axis, coordinate, label: event.label };
   })();
   if (event.id !== undefined && event.id !== normalized.id)
-    fail2(`${path}.id`, `must equal "${normalized.id}"`);
+    fail3(`${path}.id`, `must equal "${normalized.id}"`);
   if (event.sequence !== undefined && event.sequence !== sequence)
-    fail2(`${path}.sequence`, `must equal ${sequence}`);
+    fail3(`${path}.sequence`, `must equal ${sequence}`);
   const command = rixCelEventCommand(normalized);
   if (event.command !== undefined && event.command !== command) {
-    fail2(`${path}.command`, "must match the canonical RiX command");
+    fail3(`${path}.command`, "must match the canonical RiX command");
   }
   return { ...normalized, command };
 }
@@ -14126,14 +16384,14 @@ function normalizeDraft(rawDraft, offset, shape) {
   const source = draft.source;
   const assignmentMode = draft.assignmentMode ?? ":=";
   if (typeof source !== "string" || source.trim().length === 0)
-    fail2(`${path}.source`, "must be a non-empty string");
+    fail3(`${path}.source`, "must be a non-empty string");
   if (!ASSIGNMENT_MODES2.has(assignmentMode))
-    fail2(`${path}.assignmentMode`, `is not supported: ${assignmentMode}`);
+    fail3(`${path}.assignmentMode`, `is not supported: ${assignmentMode}`);
   if (draft.kind !== undefined && !["parse", "cycle", "runtime"].includes(draft.kind)) {
-    fail2(`${path}.kind`, "must be parse, cycle, or runtime");
+    fail3(`${path}.kind`, "must be parse, cycle, or runtime");
   }
   if (draft.message !== undefined && typeof draft.message !== "string")
-    fail2(`${path}.message`, "must be a string");
+    fail3(`${path}.message`, "must be a string");
   const normalized = {
     index,
     source,
@@ -14147,9 +16405,9 @@ function denseVersionOne(input) {
   const id = documentId(input.id);
   const { shape, size } = documentShape(input.shape);
   if (!Array.isArray(input.slots))
-    fail2("$.slots", "must be an array");
+    fail3("$.slots", "must be an array");
   if (input.slots.length !== size)
-    fail2("$.slots", `must contain exactly ${size} dense slots`);
+    fail3("$.slots", `must contain exactly ${size} dense slots`);
   const occupied = new Set;
   const slots = input.slots.map((rawSlot, offset) => {
     const path = `$.slots[${offset}]`;
@@ -14157,11 +16415,11 @@ function denseVersionOne(input) {
     const index = normalizeIndex3(slot.index, shape, `${path}.index`);
     const key = indexKey(index);
     if (occupied.has(key))
-      fail2(`${path}.index`, `duplicates coordinate [${index.join(",")}]`);
+      fail3(`${path}.index`, `duplicates coordinate [${index.join(",")}]`);
     occupied.add(key);
     const expectedId = slotId(id, index);
     if (slot.id !== expectedId)
-      fail2(`${path}.id`, `must equal "${expectedId}"`);
+      fail3(`${path}.id`, `must equal "${expectedId}"`);
     return { id: expectedId, index, ...normalizeSlotDefinition(slot, path) };
   });
   slots.sort((left, right) => linearOffset(left.index, shape) - linearOffset(right.index, shape));
@@ -14171,9 +16429,9 @@ function draftToVersionOne(document) {
   const input = plainObject(document, "$");
   const format = input.format ?? input.kind;
   if (format !== RIXCEL_FORMAT)
-    fail2("$.format", `must equal "${RIXCEL_FORMAT}"`);
+    fail3("$.format", `must equal "${RIXCEL_FORMAT}"`);
   if (!Array.isArray(input.slots))
-    fail2("$.slots", "must be an array");
+    fail3("$.slots", "must be an array");
   const id = documentId(input.id);
   return {
     format: RIXCEL_FORMAT,
@@ -14220,9 +16478,9 @@ function parseRixCelDocument(value) {
   if (input.version === undefined || input.version === 0)
     input = draftToVersionOne(input);
   if (input.format !== RIXCEL_FORMAT)
-    fail2("$.format", `must equal "${RIXCEL_FORMAT}"`);
+    fail3("$.format", `must equal "${RIXCEL_FORMAT}"`);
   if (!Number.isSafeInteger(input.version))
-    fail2("$.version", "must be an integer");
+    fail3("$.version", "must be an integer");
   if (input.version > RIXCEL_VERSION) {
     throw new Error(`Unsupported RiX Ripple document version ${input.version}; this runtime supports through version ${RIXCEL_VERSION}`);
   }
@@ -14231,16 +16489,16 @@ function parseRixCelDocument(value) {
   if (input.version === 2)
     input = { ...input, version: RIXCEL_VERSION, events: input.events?.map(({ command, ...event }) => event) };
   if (input.version !== RIXCEL_VERSION)
-    fail2("$.version", `must equal ${RIXCEL_VERSION}`);
+    fail3("$.version", `must equal ${RIXCEL_VERSION}`);
   const id = documentId(input.id);
   const { shape: initialShape } = documentShape(input.initialShape ?? input.shape);
   let runningShape = [...initialShape];
   const view = normalizeDocumentView(input.view, "$.view", initialShape);
   const defaultSlot = normalizeSlotDefinition(input.defaultSlot, "$.defaultSlot");
   if (!Array.isArray(input.events))
-    fail2("$.events", "must be an array");
+    fail3("$.events", "must be an array");
   if (input.events.length > 1e4)
-    fail2("$.events", "exceeds 10000 history events");
+    fail3("$.events", "exceeds 10000 history events");
   const events = input.events.map((raw, offset) => {
     const event = normalizeEvent(raw, offset, id, runningShape);
     if (event.type === "axis:insert")
@@ -14249,20 +16507,20 @@ function parseRixCelDocument(value) {
   });
   const cursor = input.cursor ?? events.length;
   if (!Number.isSafeInteger(cursor) || cursor < 0 || cursor > events.length) {
-    fail2("$.cursor", `must be an integer from 0 through ${events.length}`);
+    fail3("$.cursor", `must be an integer from 0 through ${events.length}`);
   }
   const shape = historyShape(initialShape, events, cursor);
   if (JSON.stringify(shape) !== JSON.stringify(input.shape))
-    fail2("$.shape", "must equal the active history shape");
+    fail3("$.shape", "must equal the active history shape");
   const draftsInput = input.drafts ?? [];
   if (!Array.isArray(draftsInput))
-    fail2("$.drafts", "must be an array");
+    fail3("$.drafts", "must be an array");
   const drafts = draftsInput.map((draft, offset) => normalizeDraft(draft, offset, shape));
   const draftCoordinates = new Set;
   for (const [offset, draft] of drafts.entries()) {
     const key = indexKey(draft.index);
     if (draftCoordinates.has(key))
-      fail2(`$.drafts[${offset}].index`, "duplicates a draft coordinate");
+      fail3(`$.drafts[${offset}].index`, "duplicates a draft coordinate");
     draftCoordinates.add(key);
   }
   return { format: RIXCEL_FORMAT, version: RIXCEL_VERSION, id, initialShape, shape, view, defaultSlot, events, cursor, drafts };
@@ -14798,7 +17056,7 @@ function integer(value, label = "Binding index") {
     return Number(value);
   throw new Error(`${label} must be an integer`);
 }
-function interval(value) {
+function interval2(value) {
   if (value instanceof RationalInterval)
     return { start: value.start, end: value.end };
   if (value?.type === "interval")
@@ -14806,7 +17064,7 @@ function interval(value) {
   return null;
 }
 function selector(value) {
-  const range = interval(value);
+  const range = interval2(value);
   return range ? { kind: "slice", start: range.start, end: range.end } : { kind: "index", value };
 }
 function selectorLabel(item) {
@@ -16074,7 +18332,7 @@ function timelineTracks(value, count) {
     return track;
   }));
 }
-function exactRational(value, label) {
+function exactRational2(value, label) {
   if (value instanceof Rational)
     return value;
   if (value instanceof Integer)
@@ -16116,7 +18374,7 @@ function exactScale(interval, stepValue, stepsValue, name) {
     steps = positiveCount(stepsValue, `${name} steps`);
     step = span.divide(new Integer(BigInt(steps)));
   } else {
-    step = stepValue === null ? span.divide(new Integer(20n)) : exactRational(stepValue, `${name} step`);
+    step = stepValue === null ? span.divide(new Integer(20n)) : exactRational2(stepValue, `${name} step`);
     if (step.numerator <= 0n)
       throw new Error(`${name} step must be positive`);
     const ratio = span.divide(step);
@@ -16129,7 +18387,7 @@ function exactScale(interval, stepValue, stepsValue, name) {
   return { low, high, step, steps };
 }
 function scaleIndex(value, scale, label) {
-  const exact = exactRational(value, label);
+  const exact = exactRational2(value, label);
   const indexValue = exact.subtract(scale.low).divide(scale.step);
   if (indexValue.denominator !== 1n) {
     const stepKind = label.includes("Slider") ? "slider" : "control";
@@ -16145,8 +18403,8 @@ function controlValuesEqual(left, right) {
   if (left === right)
     return true;
   if ((left instanceof Integer || left instanceof Rational) && (right instanceof Integer || right instanceof Rational)) {
-    const a = exactRational(left, "Control value");
-    const b = exactRational(right, "Control value");
+    const a = exactRational2(left, "Control value");
+    const b = exactRational2(right, "Control value");
     return a.numerator === b.numerator && a.denominator === b.denominator;
   }
   if (left instanceof RationalInterval && right instanceof RationalInterval) {
@@ -16746,7 +19004,7 @@ function createSliderControl(args, runtime = null) {
   const target = reactiveTarget(entry, "Controls.Slider");
   const interval = get(entry, "interval");
   const scale = exactScale(interval, get(entry, "step"), get(entry, "steps"), "Controls.Slider");
-  const value = exactRational(target.get(), "Controls.Slider target value");
+  const value = exactRational2(target.get(), "Controls.Slider target value");
   const index = scaleIndex(value, scale, "Controls.Slider target value");
   return output("control_slider", {
     id: asString(get(entry, "id")) || `${target.id}:slider`,
@@ -20474,7 +22732,7 @@ function refineRealConstant(value, options, context, evaluate) {
 // ../rix/src/runtime/refinable-real-json.js
 var REFINABLE_REAL_SCHEMA = "rix.refinable-real@1";
 var REAL_JSON_LIMITS = Object.freeze({ text: 2000000, nodes: 8192, depth: 64, digits: 4096, evidence: 128, graphNodes: 128, calls: 4096 });
-var fail3 = (message) => {
+var fail4 = (message) => {
   throw new Error(`Real interchange: ${message}`);
 };
 var str = (value) => ({ type: "string", value });
@@ -20484,9 +22742,9 @@ var one = (value) => value instanceof Integer && value.value === 1n;
 var record = (entries) => ({ type: "map", entries: new Map(entries), _ext: new Map([["immutable", new Integer(1n)]]) });
 function tree(value, depth = 0, budget = { nodes: 0 }) {
   if (typeof value === "number" && !Number.isFinite(value))
-    fail3("nonfinite JSON number");
+    fail4("nonfinite JSON number");
   if (++budget.nodes > REAL_JSON_LIMITS.nodes || depth > REAL_JSON_LIMITS.depth)
-    fail3("structure budget exceeded");
+    fail4("structure budget exceeded");
   if (value && typeof value === "object")
     for (const child of Object.values(value))
       tree(child, depth + 1, budget);
@@ -20494,57 +22752,57 @@ function tree(value, depth = 0, budget = { nodes: 0 }) {
 function clone(value) {
   const source = JSON.stringify(value);
   if (source.length > REAL_JSON_LIMITS.text)
-    fail3("text budget exceeded");
+    fail4("text budget exceeded");
   const result = JSON.parse(source);
   tree(result);
   return result;
 }
 function integer2(value) {
   if (typeof value !== "string" || value.length > REAL_JSON_LIMITS.digits || !/^(0|-?[1-9][0-9]*)$/.test(value))
-    fail3("invalid or oversized exact integer");
+    fail4("invalid or oversized exact integer");
   return BigInt(value);
 }
-function exact2(value) {
+function exact3(value) {
   if (!value || typeof value !== "object" || Object.keys(value).length !== 1)
-    fail3("requires exact scalar tag");
+    fail4("requires exact scalar tag");
   if (Object.hasOwn(value, "$integer"))
     return new Rational(integer2(value.$integer));
   if (Array.isArray(value.$rational) && value.$rational.length === 2) {
     const [n, d] = value.$rational.map(integer2);
     if (d <= 0n)
-      fail3("nonpositive denominator");
+      fail4("nonpositive denominator");
     const r = new Rational(n, d);
     if (r.numerator !== n || r.denominator !== d)
-      fail3("noncanonical rational");
+      fail4("noncanonical rational");
     return r;
   }
-  fail3("invalid scalar tag");
+  fail4("invalid scalar tag");
 }
 function encodeExact(value) {
   const r = value instanceof Integer ? new Rational(value.value) : value;
   if (!(r instanceof Rational) || r.denominator <= 0n)
-    fail3("requires finite exact scalar");
+    fail4("requires finite exact scalar");
   integer2(String(r.numerator));
   integer2(String(r.denominator));
   return r.denominator === 1n ? { $integer: String(r.numerator) } : { $rational: [String(r.numerator), String(r.denominator)] };
 }
-function interval2(value) {
+function interval3(value) {
   if (!value || Object.keys(value).length !== 1 || !Array.isArray(value.$interval) || value.$interval.length !== 2)
-    fail3("invalid interval");
-  const [low, high] = value.$interval.map(exact2);
+    fail4("invalid interval");
+  const [low, high] = value.$interval.map(exact3);
   if (low.greaterThan(high))
-    fail3("descending singleton enclosure");
+    fail4("descending singleton enclosure");
   return new RationalInterval(low, high);
 }
 var encodeInterval = (value) => ({ $interval: [encodeExact(value.low), encodeExact(value.high)] });
 function short(value, label) {
   if (typeof value !== "string" || !value.length || value.length > 256)
-    fail3(`invalid ${label}`);
+    fail4(`invalid ${label}`);
   return value;
 }
 function shape(value, required, optional = []) {
   if (!value || typeof value !== "object" || Array.isArray(value) || required.some((key) => !Object.hasOwn(value, key)) || Object.keys(value).some((key) => ![...required, ...optional].includes(key)))
-    fail3("unexpected or missing fields");
+    fail4("unexpected or missing fields");
 }
 function sorted(value) {
   if (Array.isArray(value))
@@ -20558,14 +22816,14 @@ var METHODS = Object.freeze({ "rix.function.sqrt@1": ["Sqrt", 1, "nonnegative"],
 var REAL_RECIPE_SEMANTICS = Object.freeze(["rix.constant.pi@1", "rix.constant.e@1", ...Object.keys(METHODS)]);
 function graph(node, budget = { nodes: 0 }, depth = 0) {
   if (++budget.nodes > REAL_JSON_LIMITS.graphNodes || depth > 32)
-    fail3("recipe graph budget exceeded");
+    fail4("recipe graph budget exceeded");
   if (!node || typeof node !== "object")
-    fail3("invalid recipe graph");
+    fail4("invalid recipe graph");
   const child = (value) => graph(value, budget, depth + 1);
   switch (node.kind) {
     case "constant":
       shape(node, ["kind", "value"]);
-      exact2(node.value);
+      exact3(node.value);
       break;
     case "namedConstant":
       shape(node, ["kind", "semanticId"]);
@@ -20587,14 +22845,14 @@ function graph(node, budget = { nodes: 0 }, depth = 0) {
     case "power":
       shape(node, ["kind", "base", "exponent"]);
       if (integer2(node.exponent) < -64n || integer2(node.exponent) > 64n)
-        fail3("power budget exceeded");
+        fail4("power budget exceeded");
       return child(node.base);
     case "call":
       shape(node, ["kind", "semanticId", "branch", "arguments"]);
       short(node.semanticId, "semantic ID");
       short(node.branch, "branch");
       if (!Array.isArray(node.arguments) || node.arguments.length > 8)
-        fail3("invalid call arguments");
+        fail4("invalid call arguments");
       {
         const args = node.arguments.map(child);
         const entry = METHODS[node.semanticId];
@@ -20610,21 +22868,21 @@ function subjectGraph(subject) {
 }
 function validate(source) {
   if (typeof source !== "string" || source.length > REAL_JSON_LIMITS.text)
-    fail3("text budget exceeded");
+    fail4("text budget exceeded");
   let doc;
   try {
     doc = JSON.parse(source);
   } catch {
-    fail3("invalid JSON");
+    fail4("invalid JSON");
   }
   tree(doc);
   shape(doc, ["schema", "subject", "snapshot", "recipe"], ["id", "requirements", "metadata"]);
   if (doc.schema !== REFINABLE_REAL_SCHEMA)
-    fail3("unsupported version");
+    fail4("unsupported version");
   if (doc.id !== undefined)
     short(doc.id, "document ID");
   if (!doc.subject || typeof doc.subject !== "object" || Array.isArray(doc.subject))
-    fail3("invalid subject");
+    fail4("invalid subject");
   short(doc.subject.kind, "subject kind");
   if (doc.subject.kind === "opaqueSingleton") {
     shape(doc.subject, ["kind", "stableName"]);
@@ -20638,37 +22896,37 @@ function validate(source) {
   }
   const s = doc.snapshot;
   shape(s, ["interval", "status", "evidenceLevel", "verification", "evidence", "achievedWidth", "work"]);
-  const enclosure = interval2(s.interval);
-  if (!enclosure.high.subtract(enclosure.low).equals(exact2(s.achievedWidth)))
-    fail3("inconsistent snapshot width");
+  const enclosure = interval3(s.interval);
+  if (!enclosure.high.subtract(enclosure.low).equals(exact3(s.achievedWidth)))
+    fail4("inconsistent snapshot width");
   if (!["certified", "assumed", "approximate", "unresolved"].includes(s.status) || !["checked", "providerChecked", "unavailable", "failed"].includes(s.verification))
-    fail3("invalid evidence status");
+    fail4("invalid evidence status");
   short(s.evidenceLevel, "evidence level");
   if (!Array.isArray(s.evidence) || s.evidence.length > REAL_JSON_LIMITS.evidence || s.evidence.some((item) => !item || typeof item !== "object" || Array.isArray(item)))
-    fail3("invalid evidence list");
+    fail4("invalid evidence list");
   for (const evidence of s.evidence)
     if (evidence.schema === "rix.real.replay-evidence@1") {
       shape(evidence, ["schema", "checker", "provider", "providerVersion", "algorithm", "algorithmVersion", "claim", "premises", "conclusion"]);
       for (const key of ["checker", "provider", "providerVersion", "algorithm", "algorithmVersion"])
         short(evidence[key], key);
-      interval2(evidence.conclusion);
+      interval3(evidence.conclusion);
       if (stable(evidence.claim) !== stable(doc.subject))
-        fail3("replay evidence subject mismatch");
+        fail4("replay evidence subject mismatch");
     }
   shape(s.work, ["calls", "iterations"], ["exhausted"]);
   if (integer2(s.work.calls) < 0n || integer2(s.work.iterations) < 0n)
-    fail3("negative work");
+    fail4("negative work");
   if (s.work.exhausted !== undefined && typeof s.work.exhausted !== "boolean")
-    fail3("invalid exhaustion");
+    fail4("invalid exhaustion");
   if (doc.recipe !== null) {
     if (!doc.recipe || typeof doc.recipe !== "object" || Array.isArray(doc.recipe))
-      fail3("invalid recipe");
+      fail4("invalid recipe");
     short(doc.recipe.kind, "recipe kind");
   }
   if (doc.requirements !== undefined && (!Array.isArray(doc.requirements) || doc.requirements.length > 128))
-    fail3("invalid requirements");
+    fail4("invalid requirements");
   if (doc.metadata !== undefined && (!doc.metadata || typeof doc.metadata !== "object" || Array.isArray(doc.metadata)))
-    fail3("invalid metadata");
+    fail4("invalid metadata");
   return { doc, enclosure };
 }
 
@@ -20678,10 +22936,10 @@ class RealRecipeRegistry {
     for (const value of [provider, providerVersion, algorithm, algorithmVersion, checker])
       short(value, "provider identity");
     if (typeof refine !== "function" || typeof check !== "function")
-      fail3("provider requires refinement and an independent checker");
+      fail4("provider requires refinement and an independent checker");
     const key = stable([provider, providerVersion, algorithm, algorithmVersion, checker]);
     if (this.#providers.has(key))
-      fail3("provider already registered");
+      fail4("provider already registered");
     this.#providers.set(key, Object.freeze({ provider, providerVersion, algorithm, algorithmVersion, checker, refine, check }));
     return this;
   }
@@ -20697,7 +22955,7 @@ function decodeRefinableReal(source) {
 function encodeRefinableReal(value) {
   const state = realState(value);
   if (!state)
-    fail3("requires mathematical real");
+    fail4("requires mathematical real");
   const doc = state.interchange?.document ?? { schema: REFINABLE_REAL_SCHEMA, subject: { kind: "opaqueSingleton", stableName: "subject" }, snapshot: { interval: encodeInterval(state.interval), status: state.source ? "certified" : "assumed", evidenceLevel: state.savedEvidence ?? state.evidence?.value ?? "declared", verification: "unavailable", evidence: [], achievedWidth: encodeExact(state.interval.high.subtract(state.interval.low)), work: { calls: "0", iterations: "0" } }, recipe: null };
   const source = stable(doc);
   validate(source);
@@ -20706,30 +22964,30 @@ function encodeRefinableReal(value) {
 function inspectRefinableReal(value) {
   const state = realState(value);
   if (!state)
-    fail3("requires mathematical real");
+    fail4("requires mathematical real");
   const saved = state.interchange;
   return record([["schema", str("rix.real.import-state@1")], ["interval", state.interval], ["verification", str(saved?.verification ?? "unavailable")], ["status", str(saved?.document.snapshot.status ?? "assumed")], ["state", str(saved?.verification === "providerChecked" ? "checkedSnapshot" : "frozen")], ["diagnostics", { type: "sequence", values: (saved?.diagnostics ?? ["No portable recipe"]).map(str) }], ["subject", str(stable(saved?.document.subject ?? { kind: "opaqueSingleton" }))]]);
 }
 function request(options) {
   if (options !== null && options !== undefined && options?.type !== "map")
-    fail3("refinement options require a map");
+    fail4("refinement options require a map");
   const count = (name, fallback) => {
     const x = field(options, name) ?? new Integer(BigInt(fallback));
     if (!(x instanceof Integer) || x.value < 1n || x.value > BigInt(REAL_JSON_LIMITS.calls))
-      fail3(`${name} must be 1..4096`);
+      fail4(`${name} must be 1..4096`);
     return Number(x.value);
   };
   const width = field(options, "width") ?? new Rational(1n, 1000000n);
   const scalar = width instanceof Integer ? new Rational(width.value) : width;
   if (!(scalar instanceof Rational) || scalar.numerator <= 0n)
-    fail3("width must be positive exact scalar");
+    fail4("width must be positive exact scalar");
   encodeExact(scalar);
   return Object.freeze({ width: scalar, maxCalls: count("maxcalls", 256), maxIterations: count("maxiterations", 256) });
 }
 async function refineImportedReal(value, options, registry, runtime = {}) {
   const state = realState(value);
   if (!state?.interchange)
-    fail3("requires an imported real envelope");
+    fail4("requires an imported real envelope");
   const saved = state.interchange, revision = saved.revision;
   const doc = clone(saved.document), r = doc.recipe, provider = registry?.resolve(r), sg = subjectGraph(doc.subject);
   const unavailable = (message) => {
@@ -20766,7 +23024,7 @@ async function refineImportedReal(value, options, registry, runtime = {}) {
     const work = result.work ?? {};
     const calls = Number(work.calls ?? 0), iterations = Number(work.iterations ?? 0);
     if (!Number.isSafeInteger(calls) || !Number.isSafeInteger(iterations) || calls < 0 || iterations < 0 || calls > part.maxCalls || iterations > part.maxIterations)
-      fail3("provider exceeded work contract");
+      fail4("provider exceeded work contract");
     doc.snapshot = { interval: encodeInterval(result.interval), status: "certified", evidenceLevel: "proof", verification: "providerChecked", evidence: [{ schema: "rix.real.replay-evidence@1", checker: provider.checker, provider: provider.provider, providerVersion: provider.providerVersion, algorithm: provider.algorithm, algorithmVersion: provider.algorithmVersion, claim: clone(doc.subject), premises: { request: { width: encodeExact(limits.width), maxCalls: String(limits.maxCalls), maxIterations: String(limits.maxIterations) } }, conclusion: encodeInterval(result.interval) }], achievedWidth: encodeExact(result.interval.high.subtract(result.interval.low)), work: { calls: String(calls * 2), iterations: String(iterations * 2) } };
     validate(stable(doc));
     state.interval = result.interval;
@@ -20781,15 +23039,15 @@ async function refineImportedReal(value, options, registry, runtime = {}) {
 }
 async function numericsRefine(node, limits, runtime) {
   if (typeof runtime.evaluate !== "function")
-    fail3("Numerics provider requires its permitted evaluator context");
+    fail4("Numerics provider requires its permitted evaluator context");
   const call = (namespace, method, args = []) => runtime.evaluate({ fn: "CALL_METHOD", args: [{ fn: "SYS_GET", args: [namespace] }, method, ...args] }, runtime.context);
   let nodes = 0;
   async function build(n) {
     if (++nodes > REAL_JSON_LIMITS.graphNodes)
-      fail3("recipe graph budget exceeded");
+      fail4("recipe graph budget exceeded");
     switch (n.kind) {
       case "constant":
-        return exact2(n.value);
+        return exact3(n.value);
       case "namedConstant":
         return call("numerics", "Constant", [str(n.semanticId === "rix.constant.pi@1" ? "pi" : "e")]);
       case "negate":
@@ -20809,13 +23067,13 @@ async function numericsRefine(node, limits, runtime) {
       case "call":
         return call("numerics", METHODS[n.semanticId][0], await Promise.all(n.arguments.map(build)));
       default:
-        fail3("unsupported recipe node");
+        fail4("unsupported recipe node");
     }
   }
   const value = await build(node), options = record([["abstol", limits.width], ["maxcalls", new Integer(BigInt(limits.maxCalls))], ["maxiterations", new Integer(BigInt(limits.maxIterations))]]);
   const result = await call("numerics", "Refine", [value, options]), range = field(result, "interval");
   if (!one(field(result, "certified")) || !(range instanceof RationalInterval))
-    fail3("Numerics did not establish a certified singleton enclosure");
+    fail4("Numerics did not establish a certified singleton enclosure");
   const work = field(result, "work");
   return { interval: range, work: { calls: Number(field(work, "calls")?.value ?? 0n), iterations: Number(field(work, "iterations")?.value ?? 0n) } };
 }
@@ -20874,7 +23132,7 @@ function rationalFrom(value, label = "value") {
     return new Integer(BigInt(value));
   throw new Error(`${label} must be an exact Integer or Rational`);
 }
-function isZero(value) {
+function isZero3(value) {
   const parts = rationalParts(value);
   return parts ? parts[0] === 0n : false;
 }
@@ -20896,7 +23154,7 @@ function normalizePolynomial(polynomial) {
   if (!polynomial)
     return null;
   const values = polynomial.map((value, index) => rationalFrom(value, `minimal polynomial coefficient ${index}`));
-  if (values.length < 2 || isZero(values[values.length - 1])) {
+  if (values.length < 2 || isZero3(values[values.length - 1])) {
     throw new Error("Minimal polynomial must have positive degree and nonzero leading coefficient");
   }
   const lead = values[values.length - 1];
@@ -20937,13 +23195,13 @@ function monomialKey(powers) {
   return [...powers.entries()].filter(([, exponent]) => exponent !== 0).sort(([a], [b]) => a.id.localeCompare(b.id)).map(([generator, exponent]) => `${generator.id}^${exponent}`).join("|");
 }
 function addRawTerm(target, powers, coefficient) {
-  if (isZero(coefficient))
+  if (isZero3(coefficient))
     return;
   const clean = new Map([...powers.entries()].filter(([, exponent]) => exponent !== 0));
   const key = monomialKey(clean);
   const existing = target.get(key);
   const next = existing ? existing.coefficient.add(coefficient) : coefficient;
-  if (isZero(next))
+  if (isZero3(next))
     target.delete(key);
   else
     target.set(key, { powers: clean, coefficient: next });
@@ -20964,7 +23222,7 @@ function reduceTerms(rawTerms) {
   }));
   while (queue.length) {
     const term = queue.pop();
-    if (isZero(term.coefficient))
+    if (isZero3(term.coefficient))
       continue;
     const reducible = reducibleGenerator(term.powers);
     if (!reducible) {
@@ -20974,7 +23232,7 @@ function reduceTerms(rawTerms) {
     const [generator, exponent, polynomial] = reducible;
     const degree = polynomial.length - 1;
     for (let i = 0;i < degree; i++) {
-      if (isZero(polynomial[i]))
+      if (isZero3(polynomial[i]))
         continue;
       const powers = clonePowers(term.powers);
       const nextExponent = exponent - degree + i;
@@ -21000,7 +23258,7 @@ function expressionFromTerms(terms) {
 }
 function trimPolynomial(polynomial) {
   const result = [...polynomial];
-  while (result.length > 0 && isZero(result[result.length - 1]))
+  while (result.length > 0 && isZero3(result[result.length - 1]))
     result.pop();
   return result;
 }
@@ -21076,7 +23334,7 @@ function algebraicPolynomial(value) {
 function expressionFromPolynomial(generator, polynomial) {
   const terms = new Map;
   for (let exponent = 0;exponent < polynomial.length; exponent++) {
-    if (isZero(polynomial[exponent]))
+    if (isZero3(polynomial[exponent]))
       continue;
     addRawTerm(terms, exponent === 0 ? new Map : new Map([[generator, exponent]]), polynomial[exponent]);
   }
@@ -21087,7 +23345,7 @@ function invertSingleAlgebraicExpression(value) {
   if (!parsed || parsed.polynomial.length === 0)
     return null;
   const [gcd, coefficient] = polynomialExtendedGcd(parsed.polynomial, parsed.generator.minimalPolynomial);
-  if (gcd.length !== 1 || isZero(gcd[0]))
+  if (gcd.length !== 1 || isZero3(gcd[0]))
     return null;
   const normalized = coefficient.map((entry) => entry.divide(gcd[0]));
   const [, reduced] = polynomialDivmod(normalized, parsed.generator.minimalPolynomial);
@@ -22048,38 +24306,38 @@ var MAX_TEXT = 2000000;
 var MAX_NODES = 1e4;
 var MAX_DEPTH = 128;
 var MAX_DIGITS = 1024;
-var fail4 = (message) => {
+var fail5 = (message) => {
   throw new Error(`Mathematical JSON: ${message}`);
 };
 var text4 = (value) => ({ type: "string", value });
 var immutable = (entries) => attachMathContextMethods({ type: "map", entries: new Map(entries), _ext: new Map([["immutable", new Integer(1n)]]) });
 function fields(value, keys) {
   if (!value || typeof value !== "object" || Array.isArray(value) || Object.keys(value).length !== keys.length || keys.some((key) => !Object.hasOwn(value, key)))
-    fail4("unexpected or missing fields");
+    fail5("unexpected or missing fields");
 }
 function string2(value) {
   if (typeof value !== "string" || value.length > MAX_TEXT)
-    fail4("invalid string");
+    fail5("invalid string");
   return value;
 }
 function integer3(value) {
   if (typeof value !== "string" || value.length > MAX_DIGITS || !/^(0|-?[1-9][0-9]*)$/.test(value))
-    fail4("invalid or oversized integer");
+    fail5("invalid or oversized integer");
   return BigInt(value);
 }
 function list(value) {
   if (!Array.isArray(value) || value.length > MAX_NODES)
-    fail4("invalid or oversized array");
+    fail5("invalid or oversized array");
   return value;
 }
-function exact3(value) {
+function exact4(value) {
   if (!(value instanceof Integer || value instanceof Rational))
-    fail4("expected exact scalar");
+    fail5("expected exact scalar");
   return value;
 }
 function safeTree(value, depth = 0) {
   if (depth > MAX_DEPTH)
-    fail4("nesting budget exceeded");
+    fail5("nesting budget exceeded");
   if (value && typeof value === "object")
     for (const item of Object.values(value))
       safeTree(item, depth + 1);
@@ -22088,7 +24346,7 @@ function encodeMathematicalJSON(root) {
   const nodes = [], identities = new Map, objects = new Map;
   function encode(value, depth = 0) {
     if (depth > MAX_DEPTH)
-      fail4("graph depth budget exceeded");
+      fail5("graph depth budget exceeded");
     if (value === null)
       return null;
     if (value === UNDECIDED)
@@ -22099,7 +24357,7 @@ function encodeMathematicalJSON(root) {
     }
     if (value instanceof Rational) {
       if (value.denominator === 0n)
-        fail4("nonfinite rational");
+        fail5("nonfinite rational");
       integer3(String(value.numerator));
       integer3(String(value.denominator));
       return { $rational: [String(value.numerator), String(value.denominator)] };
@@ -22107,7 +24365,7 @@ function encodeMathematicalJSON(root) {
     if (value?.type === "string")
       return { $string: value.value };
     if (!value || typeof value !== "object")
-      fail4("unsupported value or callable");
+      fail5("unsupported value or callable");
     const kind = isMathExpression(value) ? expressionField(value, "kind")?.value : null;
     const real = realConstantState(value);
     const identity = kind === "variable" ? `symbol:${expressionStructuralKey(value)}` : real ? `real:${real.id}` : value.type === "exact_generator" ? `generator:${value.id}` : null;
@@ -22116,7 +24374,7 @@ function encodeMathematicalJSON(root) {
     if (objects.has(value))
       return { $ref: objects.get(value) };
     if (nodes.length >= MAX_NODES)
-      fail4("node budget exceeded");
+      fail5("node budget exceeded");
     const id = `n${nodes.length}`, node = { id };
     nodes.push(node);
     objects.set(value, id);
@@ -22168,7 +24426,7 @@ function encodeMathematicalJSON(root) {
     else if (value.type === "map")
       Object.assign(node, { kind: "map", entries: list([...value.entries]).map(([key, item]) => [string2(key), child(item)]) });
     else
-      fail4(`unsupported value type ${value.type || "object"}`);
+      fail5(`unsupported value type ${value.type || "object"}`);
     return { $ref: id };
   }
   const doc = { schema: MATH_DOCUMENT_SCHEMA, root: encode(root), nodes };
@@ -22178,36 +24436,36 @@ function encodeMathematicalJSON(root) {
 }
 function validateDocument(source) {
   if (typeof source !== "string" || source.length > MAX_TEXT)
-    fail4("text budget exceeded or non-string input");
+    fail5("text budget exceeded or non-string input");
   let doc;
   try {
     doc = JSON.parse(source);
   } catch {
-    fail4("invalid JSON");
+    fail5("invalid JSON");
   }
   safeTree(doc);
   fields(doc, ["schema", "root", "nodes"]);
   if (doc.schema !== MATH_DOCUMENT_SCHEMA)
-    fail4("unsupported document version");
+    fail5("unsupported document version");
   const table = new Map;
   for (const node of list(doc.nodes)) {
     if (!node || typeof node.id !== "string" || !/^n[0-9]+$/.test(node.id) || table.has(node.id))
-      fail4("invalid or duplicate node ID");
+      fail5("invalid or duplicate node ID");
     table.set(node.id, node);
   }
   const visited = new Set, active = new Set;
   function scan(value, depth = 0) {
     if (depth > MAX_DEPTH)
-      fail4("graph depth budget exceeded");
+      fail5("graph depth budget exceeded");
     if (!value || typeof value !== "object")
       return;
     if (Object.hasOwn(value, "$ref")) {
       fields(value, ["$ref"]);
       const id = value.$ref;
       if (!table.has(id))
-        fail4("dangling reference");
+        fail5("dangling reference");
       if (active.has(id))
-        fail4("cyclic graph or definition");
+        fail5("cyclic graph or definition");
       if (visited.has(id))
         return;
       active.add(id);
@@ -22243,7 +24501,7 @@ function validateDocument(source) {
           size += child.size;
           height = Math.max(height, child.height + 1);
           if (size > 1e5 || height > MAX_DEPTH)
-            fail4("expanded graph budget exceeded");
+            fail5("expanded graph budget exceeded");
         }
         return { size, height };
       };
@@ -22255,7 +24513,7 @@ function validateDocument(source) {
       total += nested.size;
       height = Math.max(height, nested.height + 1);
       if (total > 1e5 || height > MAX_DEPTH)
-        fail4("expanded graph budget exceeded");
+        fail5("expanded graph budget exceeded");
     }
     return { size: total, height };
   }
@@ -22268,26 +24526,26 @@ function decodeMathematicalJSON(source) {
   const { doc, table } = validateDocument(source), memo = new Map;
   function decode(value, depth = 0) {
     if (depth > MAX_DEPTH)
-      fail4("graph depth budget exceeded");
+      fail5("graph depth budget exceeded");
     if (value === null)
       return null;
     if (!value || typeof value !== "object" || Array.isArray(value))
-      fail4("expected tagged value");
+      fail5("expected tagged value");
     const keys = Object.keys(value);
     if (keys.length !== 1)
-      fail4("invalid value tag");
+      fail5("invalid value tag");
     if (keys[0] === "$integer")
       return new Integer(integer3(value.$integer));
     if (keys[0] === "$rational") {
       const parts = list(value.$rational);
       if (parts.length !== 2)
-        fail4("invalid rational");
+        fail5("invalid rational");
       const n = integer3(parts[0]), d = integer3(parts[1]);
       if (d <= 0n)
-        fail4("nonpositive denominator");
+        fail5("nonpositive denominator");
       const rational = new Rational(n, d);
       if (rational.numerator !== n || rational.denominator !== d)
-        fail4("noncanonical rational");
+        fail5("noncanonical rational");
       return rational;
     }
     if (keys[0] === "$string")
@@ -22295,7 +24553,7 @@ function decodeMathematicalJSON(source) {
     if (keys[0] === "$undecided" && value.$undecided === true)
       return UNDECIDED;
     if (keys[0] !== "$ref" || !table.has(value.$ref))
-      fail4("unknown tag or reference");
+      fail5("unknown tag or reference");
     if (memo.has(value.$ref))
       return memo.get(value.$ref);
     const n = table.get(value.$ref), child = (value) => decode(value, depth + 1);
@@ -22306,7 +24564,7 @@ function decodeMathematicalJSON(source) {
         shape("name", "bound", "definition");
         string2(n.name);
         if (!n.name || typeof n.bound !== "boolean")
-          fail4("invalid symbol");
+          fail5("invalid symbol");
         result = freshExpressionSymbol(n.name, n.bound);
         if (n.definition !== null)
           restoreExpressionDefinition(result, child(n.definition));
@@ -22326,22 +24584,22 @@ function decodeMathematicalJSON(source) {
         break;
       case "interval":
         shape("start", "end");
-        result = new RationalInterval(exact3(child(n.start)), exact3(child(n.end)));
+        result = new RationalInterval(exact4(child(n.start)), exact4(child(n.end)));
         break;
       case "namedConstant": {
         shape("semanticId");
         if (n.semanticId !== "rix.constant.pi@1")
-          fail4("unknown named constant semantic ID");
+          fail5("unknown named constant semantic ID");
         result = exactPi();
         break;
       }
       case "generator": {
         shape("name", "category", "real", "positiveRoot", "polynomial");
         if (typeof n.real !== "boolean" || typeof n.positiveRoot !== "boolean")
-          fail4("invalid generator flags");
-        const polynomial = n.polynomial === null ? null : list(n.polynomial).map((value) => exact3(child(value)));
+          fail5("invalid generator flags");
+        const polynomial = n.polynomial === null ? null : list(n.polynomial).map((value) => exact4(child(value)));
         if (polynomial && polynomial.length > 64)
-          fail4("generator degree budget exceeded");
+          fail5("generator degree budget exceeded");
         result = createExactGenerator(string2(n.name), { category: string2(n.category), real: n.real, positiveRoot: n.positiveRoot, minimalPolynomial: polynomial });
         break;
       }
@@ -22350,18 +24608,18 @@ function decodeMathematicalJSON(source) {
         const terms = new Map;
         for (const term of list(n.terms)) {
           fields(term, ["coefficient", "powers"]);
-          const coefficient = exact3(child(term.coefficient)), powers = new Map;
+          const coefficient = exact4(child(term.coefficient)), powers = new Map;
           for (const pair of list(term.powers)) {
             if (!Array.isArray(pair) || pair.length !== 2)
-              fail4("invalid generator power");
+              fail5("invalid generator power");
             const generator = child(pair[0]), exponent = pair[1];
             if (generator?.type !== "exact_generator" || !Number.isSafeInteger(exponent) || exponent < 1 || exponent > 1e4 || powers.has(generator))
-              fail4("invalid generator power");
+              fail5("invalid generator power");
             powers.set(generator, exponent);
           }
           const key = [...powers].sort(([a], [b]) => a.id.localeCompare(b.id)).map(([g, e]) => `${g.id}^${e}`).join("|");
           if (terms.has(key))
-            fail4("duplicate exact term");
+            fail5("duplicate exact term");
           terms.set(key, { coefficient, powers });
         }
         result = { type: "exact_expression", terms };
@@ -22382,7 +24640,7 @@ function decodeMathematicalJSON(source) {
         const entries = new Map;
         for (const pair of list(n.entries)) {
           if (!Array.isArray(pair) || pair.length !== 2 || entries.has(string2(pair[0])))
-            fail4("invalid or duplicate map key");
+            fail5("invalid or duplicate map key");
           entries.set(pair[0], child(pair[1]));
         }
         if (entries.get("schema")?.value === "rix.math.context@1") {
@@ -22393,7 +24651,7 @@ function decodeMathematicalJSON(source) {
         break;
       }
       default:
-        fail4("unknown node kind");
+        fail5("unknown node kind");
     }
     memo.set(n.id, result);
     return result;
@@ -22408,28 +24666,28 @@ var mathematicalJSONCapabilities = {
   MathDecodeJSON: { impl: ([value]) => decodeMathematicalJSON(value?.type === "string" ? value.value : value), pure: false, groups: ["Symbolic"], doc: "Load fresh identities and frozen real snapshots without executing code" },
   MathEncodeJSONL: { impl: ([values]) => {
     if (!["sequence", "tuple"].includes(values?.type) || values.values.length > 1000)
-      fail4("JSONL requires at most 1000 values");
+      fail5("JSONL requires at most 1000 values");
     const lines = values.values.map(encodeMathematicalJSON).join(`
 `), output = lines ? lines + `
 ` : "";
     if (output.length > MAX_TEXT)
-      fail4("JSONL text budget exceeded");
+      fail5("JSONL text budget exceeded");
     return text4(output);
   }, pure: false, groups: ["Symbolic"], doc: "Encode independent mathematical documents, one per line" },
   MathDecodeJSONL: { impl: ([value]) => {
     const source = value?.type === "string" ? value.value : value;
     if (typeof source !== "string" || source.length > MAX_TEXT)
-      fail4("JSONL text budget exceeded");
+      fail5("JSONL text budget exceeded");
     const lines = source.split(/\r?\n/);
     if (lines.at(-1) === "")
       lines.pop();
     if (lines.length > 1000 || lines.some((line) => !line.trim()))
-      fail4("JSONL line budget or blank line");
+      fail5("JSONL line budget or blank line");
     return { type: "sequence", values: lines.map((line, index) => {
       try {
         return decodeMathematicalJSON(line);
       } catch (error) {
-        fail4(`line ${index + 1}: ${error.message}`);
+        fail5(`line ${index + 1}: ${error.message}`);
       }
     }) };
   }, pure: false, groups: ["Symbolic"], doc: "Decode independent bounded JSONL documents without executing code" }
@@ -22453,7 +24711,7 @@ var DEFAULTS2 = Object.freeze({
   index: [],
   requires: []
 });
-var fail5 = (message) => {
+var fail6 = (message) => {
   throw new Error(`Publication: ${message}`);
 };
 var unwrap2 = (value) => value instanceof Integer ? Number(value.value) : value?.type === "string" ? value.value : value;
@@ -22465,7 +24723,7 @@ function fields2(value, label) {
     return value.entries;
   if (value && typeof value === "object" && !Array.isArray(value) && Object.getPrototypeOf(value) === Object.prototype)
     return Object.entries(value);
-  fail5(`${label} must be a map`);
+  fail6(`${label} must be a map`);
 }
 function publicationField(value, key, fallback = null) {
   for (const [name, entry] of fields2(value, "record"))
@@ -22476,13 +24734,13 @@ function publicationField(value, key, fallback = null) {
 function shortText(value, label, max = 4096) {
   const text = unwrap2(value);
   if (typeof text !== "string" || text.length > max || /[\x00-\x08\x0b\x0c\x0e-\x1f]/.test(text))
-    fail5(`invalid ${label}`);
+    fail6(`invalid ${label}`);
   return text;
 }
 function label(value) {
   const text = shortText(value, "label", 128);
   if (!/^[A-Za-z][A-Za-z0-9:_-]*$/.test(text))
-    fail5("invalid label");
+    fail6("invalid label");
   return text;
 }
 function createPublicationPlan(options = {}, value = null) {
@@ -22491,11 +24749,11 @@ function createPublicationPlan(options = {}, value = null) {
   for (const [name, entry] of fields2(options ?? {}, "plan")) {
     const key = keys.get(String(name).toLowerCase());
     if (!key)
-      fail5(`unknown plan field ${name}`);
+      fail6(`unknown plan field ${name}`);
     plan[key] = unwrap2(entry);
   }
   if (plan.schema !== PUBLICATION_PLAN_SCHEMA)
-    fail5("unsupported plan version");
+    fail6("unsupported plan version");
   for (const [key, choices] of Object.entries({
     profile: ["article", "slides"],
     pageSize: ["letterpaper", "a4paper", "a5paper"],
@@ -22505,34 +24763,34 @@ function createPublicationPlan(options = {}, value = null) {
     bibliography: ["retained"]
   })) {
     if (!choices.includes(plan[key]))
-      fail5(`invalid ${key}`);
+      fail6(`invalid ${key}`);
   }
   for (const [key, low, high] of [["columns", 1, 4], ["longTableRows", 1, 1000]]) {
     if (!Number.isSafeInteger(plan[key]) || plan[key] < low || plan[key] > high)
-      fail5(`${key} must be within ${low}…${high}`);
+      fail6(`${key} must be within ${low}…${high}`);
   }
   for (const key of ["repeatTableHeaders", "runningRegions"]) {
     if ([0, 1].includes(plan[key]))
       plan[key] = Boolean(plan[key]);
     if (typeof plan[key] !== "boolean")
-      fail5(`${key} must be boolean or 0/1`);
+      fail6(`${key} must be boolean or 0/1`);
   }
   const entries = sequence2(plan.index), requires = sequence2(plan.requires);
   if (!entries || entries.length > 500 || !requires || requires.length > 16)
-    fail5("index/capability budget exceeded or invalid sequence");
+    fail6("index/capability budget exceeded or invalid sequence");
   const seen = new Set;
   plan.index = Object.freeze(entries.map((entry) => {
     const term = shortText(publicationField(entry, "term"), "index term", 256);
     const target = label(publicationField(entry, "label"));
     if (!term.trim() || seen.has(term + "\x00" + target))
-      fail5("empty or duplicate index entry");
+      fail6("empty or duplicate index entry");
     seen.add(term + "\x00" + target);
     return Object.freeze({ term, label: target });
   }).sort((a, b) => a.term < b.term ? -1 : a.term > b.term ? 1 : a.label < b.label ? -1 : a.label > b.label ? 1 : 0));
   plan.requires = Object.freeze([...new Set(requires.map((value) => shortText(value, "capability", 64)))].sort());
   const allowed = new Set(["svg", "png", "tikz", "audio", "video", "pdf", "tagged-pdf", "pdf-a", "embedded-fonts", "color-managed"]);
   if (plan.requires.some((name) => !allowed.has(name)))
-    fail5("unknown required capability");
+    fail6("unknown required capability");
   return Object.freeze(plan);
 }
 function resolvePublicationPlan(value, options = {}) {
@@ -22540,10 +24798,10 @@ function resolvePublicationPlan(value, options = {}) {
 }
 function withPublicationPlan(value, options = {}) {
   if (value?.type !== "output")
-    fail5("Publish expects retained output");
+    fail6("Publish expects retained output");
   const plan = createPublicationPlan(options, value);
   if (plan.profile === "slides" && !["slides", "slide"].includes(value.kind))
-    fail5("slides profile requires explicit Slide/Slides content");
+    fail6("slides profile requires explicit Slide/Slides content");
   validatePublicationTree(value, plan);
   return Object.freeze({ ...value, publicationPlan: plan });
 }
@@ -22554,9 +24812,9 @@ function visitPublicationTree(root, visit) {
     if (!value || typeof value !== "object")
       return;
     if (++count > 20000 || depth > 64)
-      fail5("document work/depth budget exceeded");
+      fail6("document work/depth budget exceeded");
     if (active.has(value))
-      fail5("cyclic document");
+      fail6("cyclic document");
     active.add(value);
     visit(value, path);
     for (const key of ["children", "items", "slides", "title", "caption", "transcript", "attribution"]) {
@@ -22577,7 +24835,7 @@ function validatePublicationTree(value, plan) {
     const id = node.label || node.id;
     if (id && node.type === "output" && !node.kind?.startsWith("control_")) {
       if (labels.has(id))
-        fail5(`duplicate label ${id} at ${path}`);
+        fail6(`duplicate label ${id} at ${path}`);
       labels.set(id, path);
     }
     if (Object.hasOwn(regions, node.documentRegion))
@@ -22585,7 +24843,7 @@ function validatePublicationTree(value, plan) {
   });
   for (const entry of plan.index)
     if (!labels.has(entry.label))
-      fail5(`index label ${entry.label} does not exist`);
+      fail6(`index label ${entry.label} does not exist`);
   return { labels, regions };
 }
 function publicationDiagnostics(plan, target) {
@@ -22605,17 +24863,17 @@ function publicationDiagnostics(plan, target) {
 function safePublicationPath(value) {
   const text = shortText(value, "relative publication path", 512);
   if (!text || !/^[A-Za-z0-9_.\/-]+$/.test(text) || text.startsWith("/") || text.split("/").some((part) => !part || part === "." || part === ".."))
-    fail5("unsafe publication path");
+    fail6("unsafe publication path");
   return text;
 }
 function quartoProjectYaml(title, pages, { type = "website", outputDir = "_site" } = {}) {
   if (!["website", "book", "default"].includes(type))
-    fail5("project type must be website, book, or default");
+    fail6("project type must be website, book, or default");
   if (!Array.isArray(pages) || pages.length > 256)
-    fail5("project page budget exceeded");
+    fail6("project page budget exceeded");
   const paths = pages.map((page) => safePublicationPath(page.path));
   if (new Set(paths).size !== paths.length)
-    fail5("duplicate project path");
+    fail6("duplicate project path");
   const header = `project:
   type: ${type}
   output-dir: ${JSON.stringify(safePublicationPath(outputDir))}
@@ -22665,7 +24923,7 @@ var OUTPUT_DOCUMENT_SCHEMA = "rix.output.document@1";
 var DEFAULTS3 = Object.freeze({ maxBytes: 4000000, maxNodes: 20000, maxEdges: 1e5, maxDepth: 128, maxDigits: 4096 });
 var MODES = new Set(["warn-and-skip", "strict-error", "preserve-opaque"]);
 var OPAQUE = Symbol("inert output record");
-var fail6 = (message, path = "$", code = "output-json-invalid") => {
+var fail7 = (message, path = "$", code = "output-json-invalid") => {
   throw Object.assign(new Error(`Output JSON at ${path}: ${message}`), { code, path });
 };
 var record2 = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
@@ -22773,37 +25031,37 @@ function settings(options = {}) {
   const result = { ...DEFAULTS3, unknownTags: "warn-and-skip", ...options };
   for (const name of Object.keys(DEFAULTS3)) {
     if (!Number.isSafeInteger(result[name]) || result[name] < 1 || result[name] > DEFAULTS3[name] * 16)
-      fail6(`invalid ${name}`);
+      fail7(`invalid ${name}`);
   }
   if (!MODES.has(result.unknownTags))
-    fail6("unknownTags must be warn-and-skip, strict-error, or preserve-opaque");
+    fail7("unknownTags must be warn-and-skip, strict-error, or preserve-opaque");
   return result;
 }
 function digits(value, limits, path) {
   if (typeof value !== "string" || value.length > limits.maxDigits || !/^(0|-?[1-9][0-9]*)$/.test(value))
-    fail6("invalid or oversized integer", path);
+    fail7("invalid or oversized integer", path);
   return BigInt(value);
 }
 function entries2(value, path) {
   if (!record2(value) || ![Object.prototype, null].includes(Object.getPrototypeOf(value)))
-    fail6("unsupported host object", path);
+    fail7("unsupported host object", path);
   const descriptors = Object.getOwnPropertyDescriptors(value);
   for (const [key, descriptor] of Object.entries(descriptors)) {
     if (descriptor.get || descriptor.set)
-      fail6(`accessor ${key} is not inert`, path);
+      fail7(`accessor ${key} is not inert`, path);
     if (["__proto__", "prototype", "constructor"].includes(key))
-      fail6(`unsafe key ${key}`, path);
+      fail7(`unsafe key ${key}`, path);
   }
   return Object.entries(value);
 }
 function list2(value, path) {
   if (!Array.isArray(value))
-    fail6("expected an array", path);
+    fail7("expected an array", path);
   return value;
 }
 function assertKeys(value, allowed, path) {
   if (!record2(value) || Object.keys(value).some((key) => !allowed.includes(key)) || allowed.some((key) => !Object.hasOwn(value, key)))
-    fail6("unexpected or missing fields", path);
+    fail7("unexpected or missing fields", path);
 }
 function encodeOutputJSON(value, options = {}) {
   const limits = settings(options), nodes = [], seen = new Map, active = new Set, maths = [], sources = new Map;
@@ -22817,7 +25075,7 @@ function encodeOutputJSON(value, options = {}) {
     while (stack.length) {
       const [node, depth] = stack.pop();
       if (++work > limits.maxEdges || depth > limits.maxDepth)
-        fail6("formal graph work/depth budget exceeded", path);
+        fail7("formal graph work/depth budget exceeded", path);
       entries2(node, path);
       if (visited.has(node))
         continue;
@@ -22842,7 +25100,7 @@ function encodeOutputJSON(value, options = {}) {
         return false;
       }
       if (children.length > limits.maxEdges)
-        fail6("formal graph work/depth budget exceeded", path);
+        fail7("formal graph work/depth budget exceeded", path);
       for (const entry of children)
         stack.push([entry, depth + 1]);
     }
@@ -22852,12 +25110,12 @@ function encodeOutputJSON(value, options = {}) {
   }
   function child(item, path, depth) {
     if (++edges > limits.maxEdges || depth > limits.maxDepth)
-      fail6("graph work/depth budget exceeded", path);
+      fail7("graph work/depth budget exceeded", path);
     if (item === null || typeof item === "string" || typeof item === "boolean")
       return item;
     if (typeof item === "number") {
       if (!Number.isFinite(item))
-        fail6("nonfinite number", path);
+        fail7("nonfinite number", path);
       return item;
     }
     if (typeof item === "bigint") {
@@ -22865,15 +25123,15 @@ function encodeOutputJSON(value, options = {}) {
       return { $bigint: String(item) };
     }
     if (typeof item !== "object" || item === undefined)
-      fail6("unsupported value or callable", path);
+      fail7("unsupported value or callable", path);
     if ([Object.prototype, null].includes(Object.getPrototypeOf(item)))
       entries2(item, path);
     if (active.has(item))
-      fail6("cyclic document graph", path);
+      fail7("cyclic document graph", path);
     if (seen.has(item))
       return { $ref: seen.get(item) };
     if (nodes.length >= limits.maxNodes)
-      fail6("node budget exceeded", path);
+      fail7("node budget exceeded", path);
     const id = `n${nodes.length}`, node = { id, tag: "", data: null };
     nodes.push(node);
     seen.set(item, id);
@@ -22932,7 +25190,7 @@ function encodeOutputJSON(value, options = {}) {
       node.tag = "map";
       node.data = [...item].map(([key, entry], index) => {
         if (typeof key !== "string")
-          fail6("map keys must be strings", path);
+          fail7("map keys must be strings", path);
         return [key, descend(entry, index)];
       });
     } else if (isShaped(item)) {
@@ -22947,10 +25205,10 @@ function encodeOutputJSON(value, options = {}) {
           visit([...index, i]);
       };
       if (shape.reduce((a, b) => a * b, 1) > limits.maxEdges)
-        fail6("shaped cell budget exceeded", path);
+        fail7("shaped cell budget exceeded", path);
       const semantic = item._ext?.get("__type")?.value ?? "Shaped";
       if (!["Shaped", "Matrix"].includes(semantic))
-        fail6("coordinate tensors require a versioned identity adapter", path);
+        fail7("coordinate tensors require a versioned identity adapter", path);
       visit();
       node.data = descend({ shape, data, scalarDomain: shapedScalarDomain(item), semantic }, "shaped");
     } else {
@@ -22958,21 +25216,21 @@ function encodeOutputJSON(value, options = {}) {
       if (item.type === "output") {
         node.tag = `output:${item.kind}`;
         if (!CTORS[item.kind] && !STATIC_KINDS.has(item.kind))
-          fail6(`unknown output kind ${item.kind}`, path);
+          fail7(`unknown output kind ${item.kind}`, path);
         for (const key of ["target", "binding", "formulaSheet", "action", "run", "validateCandidate"]) {
           if (key === "target" && item.kind === "timeline_track")
             continue;
           if (item[key] !== null && item[key] !== undefined)
-            fail6(`live ${key}; take an explicit snapshot first`, path);
+            fail7(`live ${key}; take an explicit snapshot first`, path);
         }
         if (item.interactive === true || item.editable === true || item.formulaBacked === true)
-          fail6("live output; take an explicit snapshot first", path);
+          fail7("live output; take an explicit snapshot first", path);
       } else {
         if (item.type && !["string", "sequence", "tuple", "set", "array", "map"].includes(item.type))
-          fail6(`unsupported runtime value ${item.type}`, path);
+          fail7(`unsupported runtime value ${item.type}`, path);
         node.tag = "record";
         if (item._ext instanceof Map && [...item._ext.values()].some((v) => v?.type?.includes("function") || v?.type === "method_builtin")) {
-          fail6("live extension methods are not portable", path);
+          fail7("live extension methods are not portable", path);
         }
       }
       node.data = fields.map(([key, entry]) => [key, descend(entry, key)]);
@@ -22988,24 +25246,24 @@ function encodeOutputJSON(value, options = {}) {
   };
   const result = JSON.stringify(doc);
   if (new TextEncoder().encode(result).length > limits.maxBytes)
-    fail6("text byte budget exceeded");
+    fail7("text byte budget exceeded");
   decodeOutputJSON(result, { ...limits, unknownTags: "preserve-opaque" });
   return result;
 }
 function restoreOutput(kind, fields, path) {
   if (fields.type !== "output" || fields.kind !== kind)
-    fail6("output discriminator mismatch", path);
+    fail7("output discriminator mismatch", path);
   for (const key of REQUIRED[kind] || [])
     if (!Object.hasOwn(fields, key) || fields[key] === undefined || fields[key] === null)
-      fail6(`missing required ${key}`, path);
+      fail7(`missing required ${key}`, path);
   for (const key of ["target", "binding", "formulaSheet", "action", "run", "validateCandidate"]) {
     if (key === "target" && kind === "timeline_track")
       continue;
     if (fields[key] !== null && fields[key] !== undefined)
-      fail6(`live ${key} is forbidden`, path);
+      fail7(`live ${key} is forbidden`, path);
   }
   if (fields.interactive === true || fields.editable === true || fields.formulaBacked === true)
-    fail6("live output is forbidden", path);
+    fail7("live output is forbidden", path);
   let restored;
   if (CTORS[kind]) {
     const spec = Object.fromEntries(Object.entries(fields).map(([key, value]) => [key, value instanceof Map ? wrapper(value) : value]));
@@ -23016,24 +25274,24 @@ function restoreOutput(kind, fields, path) {
     try {
       restored = exports_output[CTORS[kind]](kind === "line_break" ? [] : [wrapper(spec)]);
     } catch (error) {
-      fail6(error.message, path);
+      fail7(error.message, path);
     }
   } else if (kind === "sheet") {
     const shape = list2(fields.shape, path);
     if (shape.length !== fields.rank || !shape.length || shape.some((n) => !Number.isSafeInteger(n) || n < 0))
-      fail6("invalid Sheet shape", path);
+      fail7("invalid Sheet shape", path);
     for (const plane of list2(fields.planes, path))
       for (const row of list2(plane.cells, path))
         for (const cell of list2(row, path)) {
           if (!Object.hasOwn(cell, "value") || !Array.isArray(cell.index) || cell.index.length !== shape.length || cell.index.some((n, i) => !Number.isSafeInteger(n) || n < 1 || n > shape[i]))
-            fail6("invalid Sheet cell", path);
+            fail7("invalid Sheet cell", path);
         }
     list2(fields.cells, path);
     list2(fields.viewAxes, path);
     for (const key of ["axes", "axisLabels", "rowHeaders", "columnHeaders", "hiddenAxes"])
       list2(fields[key], path);
     if (!record2(fields.rowAxis) || !record2(fields.window))
-      fail6("missing Sheet axis/window", path);
+      fail7("missing Sheet axis/window", path);
     const at = (selectors) => resolveLabeledCoordinate(shape, { axes: fields.axes, axisLabels: fields.axisLabels }, selectors, "Sheet snapshot");
     restored = { _ext: new Map([
       ["INDEX", { type: "method_builtin", name: "Index", impl: ([, coords]) => coordinateTuple(at(coords)) }],
@@ -23044,38 +25302,38 @@ function restoreOutput(kind, fields, path) {
             for (const cell of row)
               if (cell.index.every((n, i) => n === indices[i]))
                 return cell.value;
-        fail6("Sheet coordinate unavailable in snapshot");
+        fail7("Sheet coordinate unavailable in snapshot");
       } }]
     ]) };
   } else if (kind === "control_panel") {
     if (!list2(fields.controls, path).every((c) => c?.type === "output" && c.kind.startsWith("control_") && c.disabled === true && c.readOnly === true))
-      fail6("invalid control snapshot", path);
+      fail7("invalid control snapshot", path);
   } else if (kind.startsWith("control_")) {
     if (typeof fields.id !== "string" || fields.disabled !== true || fields.readOnly !== true)
-      fail6("invalid inert control", path);
+      fail7("invalid inert control", path);
     if (!["control_action", "control_hold"].includes(kind) && !Object.hasOwn(fields, "value"))
-      fail6("missing control value", path);
+      fail7("missing control value", path);
   } else if (kind === "scene3d_snapshot") {
     if (fields.value?.kind !== "graphic")
-      fail6("Scene3D snapshot requires a Graphic", path);
+      fail7("Scene3D snapshot requires a Graphic", path);
   } else if (kind === "snapshots") {
     if (!list2(fields.snapshots, path).length || fields.snapshots.some((frame) => !isOutputValue(frame.content)))
-      fail6("invalid snapshot frames", path);
+      fail7("invalid snapshot frames", path);
   } else if (kind === "timeline_track") {
     const spec = { ...fields, kind: fields.trackKind, keyframes: list2(fields.keyframes, path).map(wrapper) };
     try {
       restored = createTimelineTrack([wrapper(spec)]);
     } catch (error) {
-      fail6(error.message, path);
+      fail7(error.message, path);
     }
   } else if (kind === "timeline" || kind === "timeline_manifest") {
     if (!list2(fields.frames, path).length)
-      fail6("empty timeline", path);
+      fail7("empty timeline", path);
   } else if (kind === "timeline_render") {
     if (!Number.isSafeInteger(fields.frame) || fields.frame < 1 || fields.frame > fields.timeline?.frames?.length)
-      fail6("invalid timeline frame", path);
+      fail7("invalid timeline frame", path);
   } else if (kind === "drag_point" || kind === "graphic_action") {
-    fail6("interactive graphic nodes require a static Graphic snapshot", path);
+    fail7("interactive graphic nodes require a static Graphic snapshot", path);
   }
   const publicationPlan = fields.publicationPlan == null ? null : createPublicationPlan(fields.publicationPlan, fields);
   if (publicationPlan)
@@ -23091,43 +25349,43 @@ function restoreOutput(kind, fields, path) {
 function decodeOutputJSON(source, options = {}) {
   const limits = settings(options), diagnostics = [];
   if (typeof source !== "string" || new TextEncoder().encode(source).length > limits.maxBytes)
-    fail6("text byte budget exceeded or non-string input");
+    fail7("text byte budget exceeded or non-string input");
   let doc;
   try {
     doc = JSON.parse(source);
   } catch {
-    fail6("invalid JSON");
+    fail7("invalid JSON");
   }
   if (doc?.schema === "rix.control-panel" && doc.version === 1)
     return migratePanel(doc, limits);
   assertKeys(doc, ["schema", "root", "nodes", "mathematics"], "$");
   if (doc.schema !== OUTPUT_DOCUMENT_SCHEMA)
-    fail6("unsupported document version");
+    fail7("unsupported document version");
   const table = new Map, cache = new Map, active = new Set, sources = new Map;
   let steps = 0;
   for (const node of list2(doc.nodes, "$.nodes")) {
     assertKeys(node, ["id", "tag", "data"], "$.nodes");
     if (table.size >= limits.maxNodes || typeof node.id !== "string" || !/^n[0-9]+$/.test(node.id) || table.has(node.id) || typeof node.tag !== "string")
-      fail6("invalid, duplicate or excessive node ID");
+      fail7("invalid, duplicate or excessive node ID");
     table.set(node.id, node);
   }
   let wireSteps = 0;
   const adjacency = new Map;
   function scan(item, refs, depth = 0) {
     if (++wireSteps > limits.maxEdges || depth > limits.maxDepth)
-      fail6("wire work/depth budget exceeded");
+      fail7("wire work/depth budget exceeded");
     if (!item || typeof item !== "object")
       return;
     if (Object.hasOwn(item, "$ref")) {
       assertKeys(item, ["$ref"], "$wire");
       if (!table.has(item.$ref))
-        fail6("dangling reference", "$wire");
+        fail7("dangling reference", "$wire");
       refs.add(item.$ref);
       return;
     }
     for (const key of Object.keys(item)) {
       if (["__proto__", "prototype", "constructor"].includes(key))
-        fail6("unsafe key", "$wire");
+        fail7("unsafe key", "$wire");
       scan(item[key], refs, depth + 1);
     }
   }
@@ -23140,9 +25398,9 @@ function decodeOutputJSON(source, options = {}) {
   const visiting = new Set, visited = new Set;
   function visit(id, depth = 0) {
     if (depth > limits.maxDepth)
-      fail6("graph depth budget exceeded");
+      fail7("graph depth budget exceeded");
     if (visiting.has(id))
-      fail6("cyclic document graph");
+      fail7("cyclic document graph");
     if (visited.has(id))
       return;
     visiting.add(id);
@@ -23155,19 +25413,19 @@ function decodeOutputJSON(source, options = {}) {
     visit(id);
   const math = doc.mathematics === null ? [] : decodeMathematicalJSON(JSON.stringify(doc.mathematics))?.values;
   if (!Array.isArray(math))
-    fail6("mathematics must be a sequence graph");
+    fail7("mathematics must be a sequence graph");
   function decode(item, path = "$", depth = 0) {
     if (++steps > limits.maxEdges || depth > limits.maxDepth)
-      fail6("graph work/depth budget exceeded", path);
+      fail7("graph work/depth budget exceeded", path);
     if (item === null || typeof item === "string" || typeof item === "boolean")
       return item;
     if (typeof item === "number") {
       if (!Number.isFinite(item))
-        fail6("nonfinite number", path);
+        fail7("nonfinite number", path);
       return item;
     }
     if (!record2(item))
-      fail6("invalid reference/value", path);
+      fail7("invalid reference/value", path);
     if (Object.hasOwn(item, "$bigint")) {
       assertKeys(item, ["$bigint"], path);
       return digits(item.$bigint, limits, path);
@@ -23175,9 +25433,9 @@ function decodeOutputJSON(source, options = {}) {
     assertKeys(item, ["$ref"], path);
     const node = table.get(item.$ref);
     if (!node)
-      fail6("dangling reference", path);
+      fail7("dangling reference", path);
     if (active.has(node.id))
-      fail6("cyclic document graph", path);
+      fail7("cyclic document graph", path);
     if (cache.has(node.id))
       return cache.get(node.id);
     active.add(node.id);
@@ -23186,7 +25444,7 @@ function decodeOutputJSON(source, options = {}) {
       const keys = new Set;
       return list2(data, path).map((pair) => {
         if (!Array.isArray(pair) || pair.length !== 2 || typeof pair[0] !== "string" || keys.has(pair[0]))
-          fail6("invalid or duplicate field", path);
+          fail7("invalid or duplicate field", path);
         keys.add(pair[0]);
         return [pair[0], descend(pair[1], pair[0])];
       });
@@ -23196,33 +25454,33 @@ function decodeOutputJSON(source, options = {}) {
       value = new Integer(digits(node.data, limits, path));
     else if (["rational", "fraction"].includes(node.tag)) {
       if (!Array.isArray(node.data) || node.data.length !== 2)
-        fail6("invalid fraction", path);
+        fail7("invalid fraction", path);
       const [n, d] = node.data.map((s) => digits(s, limits, path));
       if (d === 0n && (node.tag !== "fraction" || n === 0n))
-        fail6("nonfinite or indeterminate fraction", path);
+        fail7("nonfinite or indeterminate fraction", path);
       value = node.tag === "fraction" ? new Fraction(n, d, { allowInfinite: d === 0n }) : new Rational(n, d);
     } else if (node.tag === "fraction-interval") {
       if (!Array.isArray(node.data) || node.data.length !== 2)
-        fail6("invalid fraction interval", path);
+        fail7("invalid fraction interval", path);
       const ends = node.data.map((entry, index) => descend(entry, index));
       if (!ends.every((value) => value instanceof Fraction))
-        fail6("fraction interval endpoints must be Fractions", path);
+        fail7("fraction interval endpoints must be Fractions", path);
       if (!ends[0].lessThanOrEqual(ends[1]))
-        fail6("fraction interval endpoints must retain low/high order", path);
+        fail7("fraction interval endpoints must retain low/high order", path);
       value = new FractionInterval(...ends);
     } else if (node.tag === "interval") {
       if (!Array.isArray(node.data) || node.data.length !== 2)
-        fail6("invalid interval", path);
+        fail7("invalid interval", path);
       const ends = node.data.map((entry, index) => descend(entry, index));
       if (!ends.every((v) => v instanceof Integer || v instanceof Rational))
-        fail6("interval endpoints must be exact scalars", path);
+        fail7("interval endpoints must be exact scalars", path);
       value = new RationalInterval(...ends);
     } else if (node.tag === "interval-set") {
       const components = list2(node.data, path).map((entry, index) => {
         const component = descend(entry, index);
         assertKeys(component, ["low", "high", "lowClosed", "highClosed"], path);
         if (!["low", "high"].every((key) => Object.hasOwn(component, key) && (component[key] === null || component[key] instanceof Rational || component[key] instanceof Integer)) || typeof component.lowClosed !== "boolean" || typeof component.highClosed !== "boolean")
-          fail6("invalid interval-set component", path);
+          fail7("invalid interval-set component", path);
         return {
           ...component,
           low: component.low instanceof Integer ? new Rational(component.low.value) : component.low,
@@ -23232,33 +25490,33 @@ function decodeOutputJSON(source, options = {}) {
       try {
         value = new RationalIntervalSet(components);
       } catch (error) {
-        fail6(error.message, path);
+        fail7(error.message, path);
       }
       if (value.components.length !== components.length || value.components.some((component, index) => {
         const original = components[index];
         return ["low", "high"].some((key) => String(component[key]) !== String(original[key])) || component.lowClosed !== original.lowClosed || component.highClosed !== original.highClosed;
       }))
-        fail6("interval-set components must be normalized", path);
+        fail7("interval-set components must be normalized", path);
     } else if (node.tag === "array")
       value = list2(node.data, path).map((entry, index) => descend(entry, index));
     else if (node.tag === "map")
       value = new Map(pairs(node.data));
     else if (node.tag === "hole") {
       if (node.data !== null)
-        fail6("invalid hole", path);
+        fail7("invalid hole", path);
       value = HOLE;
     } else if (node.tag === "undecided") {
       const data = descend(node.data, "decision");
       value = data.reason === null ? UNDECIDED : undecidedDiagnostic(data.reason, data.details);
     } else if (node.tag === "math") {
       if (!Number.isSafeInteger(node.data) || node.data < 0 || node.data >= math.length)
-        fail6("invalid mathematical reference", path);
+        fail7("invalid mathematical reference", path);
       value = math[node.data];
     } else if (node.tag === "certified") {
       const data = descend(node.data, "approximation");
       const identity = (key) => {
         if (typeof key !== "string")
-          fail6("invalid approximation source", path);
+          fail7("invalid approximation source", path);
         if (!sources.has(key))
           sources.set(key, Symbol(key));
         return sources.get(key);
@@ -23271,9 +25529,9 @@ function decodeOutputJSON(source, options = {}) {
     } else if (node.tag === "shaped") {
       const data = descend(node.data, "shaped");
       if (!Array.isArray(data.shape) || data.shape.reduce((a, b) => a * b, 1) > limits.maxEdges)
-        fail6("shaped cell budget exceeded", path);
+        fail7("shaped cell budget exceeded", path);
       if (!["Shaped", "Matrix"].includes(data.semantic) || data.semantic === "Matrix" && data.shape.length !== 2)
-        fail6("invalid Shaped semantic type", path);
+        fail7("invalid Shaped semantic type", path);
       value = createShaped(data.shape, data.data, { scalarDomain: data.scalarDomain });
       if (data.semantic === "Matrix")
         value._ext.set("__type", TEXT("Matrix"));
@@ -23282,19 +25540,19 @@ function decodeOutputJSON(source, options = {}) {
       entries2(data, path);
       if (node.tag === "record") {
         if (data.type && !["string", "sequence", "tuple", "set", "array", "map"].includes(data.type))
-          fail6("invalid runtime record", path);
+          fail7("invalid runtime record", path);
         if (data.type === "string" && typeof data.value !== "string")
-          fail6("invalid text value", path);
+          fail7("invalid text value", path);
         if (["sequence", "tuple", "set", "array"].includes(data.type))
           list2(data.values ?? data.elements, path);
         if (data.type === "map" && !(data.entries instanceof Map))
-          fail6("invalid RiX map", path);
+          fail7("invalid RiX map", path);
         value = data;
       } else
         value = restoreOutput(node.tag.slice(7), data, path);
     } else {
       if (limits.unknownTags === "strict-error")
-        fail6(`unknown tag ${node.tag}`, path, "output-json-unknown-tag");
+        fail7(`unknown tag ${node.tag}`, path, "output-json-unknown-tag");
       diagnostics.push({ code: "output-json-unknown-tag", path, tag: node.tag, severity: "warning", message: `Unsupported ${node.tag}` });
       value = createText([TEXT(`[Unsupported ${node.tag}]`)]);
       if (limits.unknownTags === "preserve-opaque") {
@@ -23317,7 +25575,7 @@ function migratePanel(doc, limits) {
   let count = 0;
   const revive = (value, depth = 0) => {
     if (++count > limits.maxEdges || depth > limits.maxDepth)
-      fail6("legacy panel budget exceeded");
+      fail7("legacy panel budget exceeded");
     if (value === null || typeof value !== "object")
       return value;
     if (Array.isArray(value))
@@ -23348,13 +25606,13 @@ function snapshotOutputDocument(root) {
   let steps = 0;
   function snapshot(value, depth = 0) {
     if (++steps > DEFAULTS3.maxEdges || depth > DEFAULTS3.maxDepth)
-      fail6("snapshot work/depth budget exceeded");
+      fail7("snapshot work/depth budget exceeded");
     if (!value || typeof value !== "object")
       return value;
     if ([Object.prototype, null].includes(Object.getPrototypeOf(value)))
       entries2(value, "$snapshot");
     if (active.has(value))
-      fail6("cyclic snapshot input");
+      fail7("cyclic snapshot input");
     if (seen.has(value))
       return seen.get(value);
     if (value instanceof Integer || value instanceof Rational || value instanceof Fraction || value instanceof FractionInterval || value instanceof RationalInterval || value instanceof RationalIntervalSet || value instanceof CertifiedApproximation || isShaped(value) || isMathExpression(value) || realConstantState(value) || ["exact_generator", "exact_expression"].includes(value.type) || isUndecided(value) || isHole(value))
@@ -23906,12 +26164,978 @@ function serializeObject(obj, options) {
   return `{${entries.join(", ")}}`;
 }
 
+// ../core/src/time.js
+var NOT_A_DATE_LIBRARY = "Classroom helpers only: no time zones, daylight saving, leap seconds or historical calendars. " + "For real dates and times use Temporal (or @js-temporal/polyfill), Luxon or date-fns.";
+var quantityFactory = null;
+function _registerQuantityFactory(Q) {
+  quantityFactory = Q;
+}
+
+// ../core/src/units.js
+var BASE_DIMENSIONS = Object.freeze([
+  "Mass",
+  "Length",
+  "Time",
+  "Current",
+  "Temperature",
+  "Amount",
+  "Luminosity",
+  "Angle",
+  "Information",
+  "Money"
+]);
+var BASE_SYMBOLS = Object.freeze({
+  Mass: "kg",
+  Length: "m",
+  Time: "s",
+  Current: "A",
+  Temperature: "K",
+  Amount: "mol",
+  Luminosity: "cd",
+  Angle: "rad",
+  Information: "bit",
+  Money: "USD"
+});
+var ZERO4 = new Integer(0n);
+var ONE3 = new Integer(1n);
+function exactRational3(value, label = "value") {
+  if (value instanceof Integer || value instanceof Rational)
+    return normalize3(value);
+  if (typeof value === "bigint")
+    return new Integer(value);
+  if (typeof value === "number" && Number.isSafeInteger(value))
+    return new Integer(BigInt(value));
+  if (typeof value === "string") {
+    const parsed = parseScalarText(value);
+    if (parsed instanceof Integer || parsed instanceof Rational)
+      return normalize3(parsed);
+  }
+  throw new TypeError(`${label} must be an exact rational`);
+}
+function normalize3(value) {
+  return value instanceof Rational && value.denominator === 1n ? new Integer(value.numerator) : value;
+}
+var DECIMAL_E = /^([-+]?)(\d*)(?:\.(\d*))?[eE]([-+]?\d+)$/;
+function parseScalarText(text) {
+  const source = String(text).trim();
+  const match = DECIMAL_E.exec(source);
+  if (match && (match[2] || match[3])) {
+    const [, sign, whole, part = "", exponent] = match;
+    let numerator = BigInt((whole || "0") + part);
+    if (sign === "-")
+      numerator = -numerator;
+    const shift = BigInt(exponent) - BigInt(part.length);
+    return normalize3(shift >= 0n ? new Integer(numerator * 10n ** shift) : new Rational(numerator, 10n ** -shift));
+  }
+  return parseNumber(source);
+}
+function isCoreScalar(value) {
+  return value instanceof Integer || value instanceof Rational || value instanceof RationalInterval || value instanceof CertifiedApproximation;
+}
+var PI_LOW = new Rational("3.14159265358979323846264338327950288");
+var PI_HIGH = new Rational("3.14159265358979323846264338327950289");
+var PI_ENCLOSURE = new RationalInterval(PI_LOW, PI_HIGH);
+var piPowers = new Map;
+var coreScalars = Object.freeze({
+  isScalar: isCoreScalar,
+  from(value) {
+    if (isCoreScalar(value))
+      return value;
+    if (typeof value === "bigint")
+      return new Integer(value);
+    if (typeof value === "number" && Number.isSafeInteger(value))
+      return new Integer(BigInt(value));
+    if (typeof value === "string")
+      return parseScalarText(value);
+    if (typeof value === "number") {
+      throw new TypeError(`Cannot use inexact number ${value} as a magnitude; pass a string such as "${value}"`);
+    }
+    throw new TypeError(`Cannot use ${value === null ? "null" : typeof value} as a magnitude`);
+  },
+  add: (a, b) => TypePromotion.add(a, b),
+  subtract: (a, b) => TypePromotion.subtract(a, b),
+  multiply: (a, b) => TypePromotion.multiply(a, b),
+  divide: (a, b) => TypePromotion.divide(a, b),
+  negate: (a) => typeof a.negate === "function" ? a.negate() : TypePromotion.negate(a),
+  pow: (a, n) => a.pow(n),
+  relation: (a, b) => possibleRelations(a, b),
+  pi(k) {
+    if (!piPowers.has(k))
+      piPowers.set(k, PI_ENCLOSURE.pow(k));
+    return piPowers.get(k);
+  }
+});
+function makeDimensions(entries) {
+  const out = {};
+  for (const name of BASE_DIMENSIONS) {
+    const exponent = entries[name];
+    if (exponent)
+      out[name] = exponent;
+  }
+  for (const [name, exponent] of Object.entries(entries)) {
+    if (!(name in out) && exponent)
+      out[name] = exponent;
+  }
+  return Object.freeze(out);
+}
+function combineDimensions(a, b, sign) {
+  const out = { ...a };
+  for (const [name, exponent] of Object.entries(b))
+    out[name] = (out[name] || 0) + sign * exponent;
+  return makeDimensions(out);
+}
+function scaleDimensions(a, n) {
+  return makeDimensions(Object.fromEntries(Object.entries(a).map(([k, e]) => [k, e * n])));
+}
+function dimensionsEqual(a, b) {
+  const ka = Object.keys(a);
+  return ka.length === Object.keys(b).length && ka.every((k) => a[k] === b[k]);
+}
+function formatDimensions(dimensions) {
+  const parts = Object.entries(dimensions).map(([k, e]) => e === 1 ? k : `${k}^${e}`);
+  return parts.length ? parts.join("*") : "Dimensionless";
+}
+function checkInteger(n, label = "exponent") {
+  if (typeof n === "bigint")
+    n = Number(n);
+  if (n instanceof Integer)
+    n = Number(n.value);
+  if (!Number.isSafeInteger(n))
+    throw new TypeError(`Unit ${label} must be an integer`);
+  return n;
+}
+var SUPERSCRIPT = { "-": "⁻", 0: "⁰", 1: "¹", 2: "²", 3: "³", 4: "⁴", 5: "⁵", 6: "⁶", 7: "⁷", 8: "⁸", 9: "⁹" };
+
+class Unit {
+  constructor(name, options = {}) {
+    if (typeof name !== "string" || !name)
+      throw new TypeError("A unit needs a name");
+    this.name = name;
+    this.dimensions = makeDimensions(options.dimensions || {});
+    this.scale = exactRational3(options.scale ?? ONE3, "Unit scale");
+    if (signOf(this.scale) <= 0) {
+      throw new RangeError("Unit scale must be positive");
+    }
+    this.piPower = checkInteger(options.piPower ?? 0, "pi power");
+    this.kind = options.kind || "linear";
+    if (!["linear", "affine", "difference"].includes(this.kind))
+      throw new TypeError(`Unknown unit kind '${this.kind}'`);
+    this.offset = exactRational3(options.offset ?? ZERO4, "Unit offset");
+    if (this.kind !== "affine" && !isZero4(this.offset))
+      throw new TypeError("Only an affine unit has an offset");
+    if (this.kind === "affine" && this.piPower !== 0)
+      throw new TypeError("An affine unit cannot carry pi");
+    this.differenceUnit = options.differenceUnit || null;
+    this.group = options.group || null;
+    this.prefixes = options.prefixes || null;
+    if (this.prefixes !== null && this.prefixes !== "SI" && this.prefixes !== "SI+binary") {
+      throw new TypeError(`Unit prefixes must be "SI" or "SI+binary"`);
+    }
+    this.factors = Object.freeze(options.factors || [[this, 1]]);
+    Object.freeze(this);
+  }
+  get isNamed() {
+    return this.factors.length === 1 && this.factors[0][0] === this && this.factors[0][1] === 1;
+  }
+  get isDimensionless() {
+    return Object.keys(this.dimensions).length === 0;
+  }
+  multiply(other) {
+    return compound(this, other, 1);
+  }
+  divide(other) {
+    return compound(this, other, -1);
+  }
+  inverse() {
+    return compound(null, this, -1);
+  }
+  pow(exponent) {
+    const n = checkInteger(exponent);
+    requireLinear(this);
+    if (n === 1)
+      return this;
+    return buildCompound(this.factors.map(([u, e]) => [u, e * n]), scaleDimensions(this.dimensions, n), normalize3(this.scale.pow(n)), this.piPower * n);
+  }
+  isCompatible(other) {
+    return dimensionsEqual(this.dimensions, other.dimensions);
+  }
+  equals(other) {
+    return other instanceof Unit && this.isCompatible(other) && this.kind === other.kind && this.piPower === other.piPower && this.scale.equals(other.scale) && this.offset.equals(other.offset);
+  }
+  toString({ style = "ascii" } = {}) {
+    if (this.isNamed)
+      return this.name;
+    const unicode = style === "unicode";
+    const times = unicode ? "·" : "*";
+    const power = (n) => n === 1 ? "" : unicode ? [...String(n)].map((c) => SUPERSCRIPT[c]).join("") : `^${n}`;
+    const top = [];
+    const bottom = [];
+    for (const [unit, e] of this.factors)
+      (e > 0 ? top : bottom).push(`${unit.name}${power(Math.abs(e))}`);
+    if (!top.length && !bottom.length)
+      return "1";
+    const numerator = top.length ? top.join(times) : "1";
+    if (!bottom.length)
+      return numerator;
+    return `${numerator}/${bottom.length > 1 ? `(${bottom.join(times)})` : bottom[0]}`;
+  }
+}
+function signOf(r) {
+  const n = r instanceof Integer ? r.value : r.numerator;
+  return n > 0n ? 1 : n < 0n ? -1 : 0;
+}
+function isZero4(r) {
+  return signOf(r) === 0;
+}
+var rmul = (a, b) => normalize3(TypePromotion.multiply(a, b));
+var rdiv = (a, b) => normalize3(TypePromotion.divide(a, b));
+var rsub = (a, b) => normalize3(TypePromotion.subtract(a, b));
+function requireLinear(unit) {
+  if (unit.kind === "affine") {
+    throw new Error(`Affine unit '${unit.name}' cannot be used in a compound unit (a product, quotient or power); convert to K first`);
+  }
+}
+function compound(left, right, sign) {
+  if (!(right instanceof Unit))
+    throw new TypeError("Expected a Unit");
+  if (left)
+    requireLinear(left);
+  requireLinear(right);
+  const factors = new Map;
+  const add = (unit, e) => {
+    const [key, prev] = [unit.name, factors.get(unit.name)];
+    const next = (prev ? prev[1] : 0) + e;
+    if (next === 0)
+      factors.delete(key);
+    else
+      factors.set(key, [prev ? prev[0] : unit, next]);
+  };
+  if (left)
+    for (const [u, e] of left.factors)
+      add(u, e);
+  for (const [u, e] of right.factors)
+    add(u, sign * e);
+  const scale = left ? sign > 0 ? rmul(left.scale, right.scale) : rdiv(left.scale, right.scale) : rdiv(ONE3, right.scale);
+  return buildCompound([...factors.values()], combineDimensions(left ? left.dimensions : {}, right.dimensions, sign), scale, (left ? left.piPower : 0) + sign * right.piPower);
+}
+function buildCompound(factors, dimensions, scale, piPower) {
+  if (factors.length === 1 && factors[0][1] === 1)
+    return factors[0][0];
+  const unit = Object.create(Unit.prototype);
+  const name = Unit.prototype.toString.call({ isNamed: false, factors });
+  Object.assign(unit, {
+    name,
+    dimensions,
+    scale: normalize3(scale),
+    piPower,
+    kind: "linear",
+    offset: ZERO4,
+    differenceUnit: null,
+    group: null,
+    prefixes: null,
+    factors: Object.freeze(factors)
+  });
+  return Object.freeze(unit);
+}
+var SUPER_DIGITS = { "⁰": "0", "¹": "1", "²": "2", "³": "3", "⁴": "4", "⁵": "5", "⁶": "6", "⁷": "7", "⁸": "8", "⁹": "9", "⁻": "-" };
+var NAME2 = /^[\p{L}_°][\p{L}\p{Nd}_]*/u;
+function parseUnitExpression(source, lookup) {
+  const text = String(source);
+  let i = 0;
+  const skip = () => {
+    while (i < text.length && /\s/.test(text[i]))
+      i++;
+  };
+  const fail = (msg) => {
+    throw new SyntaxError(`${msg} in unit '${text}' at character ${i + 1}`);
+  };
+  function exponent() {
+    skip();
+    if (text[i] === "^") {
+      i++;
+      skip();
+      const m = /^[-+]?\d+/.exec(text.slice(i)) || /^\([-+]?\d+\)/.exec(text.slice(i));
+      if (!m)
+        fail("Expected an integer exponent");
+      i += m[0].length;
+      return Number(m[0].replace(/[()]/g, ""));
+    }
+    let digits = "";
+    while (i < text.length && text[i] in SUPER_DIGITS)
+      digits += SUPER_DIGITS[text[i++]];
+    if (digits) {
+      if (!/^-?\d+$/.test(digits))
+        fail("Bad superscript exponent");
+      return Number(digits);
+    }
+    return 1;
+  }
+  function primary() {
+    skip();
+    if (text[i] === "(") {
+      i++;
+      const value = product();
+      skip();
+      if (text[i] !== ")")
+        fail("Expected ')'");
+      i++;
+      return value;
+    }
+    if (text[i] === "1" && !/\d/.test(text[i + 1] || "")) {
+      i++;
+      return null;
+    }
+    const m = NAME2.exec(text.slice(i));
+    if (!m)
+      fail("Expected a unit name");
+    i += m[0].length;
+    return lookup(m[0]);
+  }
+  function factor() {
+    const base = primary();
+    const e = exponent();
+    if (base === null) {
+      if (e !== 1)
+        fail("Cannot raise 1 to a power");
+      return null;
+    }
+    return e === 1 ? base : base.pow(e);
+  }
+  const times = (a, b) => a === null ? b : b === null ? a : a.multiply(b);
+  const over = (a, b) => b === null ? a : a === null ? b.inverse() : a.divide(b);
+  function product() {
+    let value = factor();
+    for (;; ) {
+      skip();
+      const c = text[i];
+      if (c === "*" || c === "·" || c === "⋅") {
+        i++;
+        value = times(value, factor());
+      } else if (c === "/") {
+        i++;
+        value = over(value, factor());
+      } else if (c !== undefined && c !== ")" && (NAME2.test(text.slice(i)) || c === "("))
+        value = times(value, factor());
+      else
+        return value;
+    }
+  }
+  skip();
+  if (i >= text.length)
+    throw new SyntaxError("A unit expression cannot be empty");
+  const result = product();
+  skip();
+  if (i < text.length)
+    fail("Unexpected input");
+  if (result === null)
+    fail("A unit expression needs a unit");
+  return result;
+}
+function toUnit(system, unit) {
+  if (unit instanceof Unit)
+    return unit;
+  if (typeof unit === "string")
+    return system.parse(unit);
+  throw new TypeError("Expected a Unit or a unit expression string");
+}
+
+class Quantity {
+  constructor(value, unit, { point, system = units } = {}) {
+    if (!(system instanceof UnitSystem))
+      throw new TypeError("Quantity system must be a UnitSystem");
+    this.system = system;
+    this.unit = toUnit(system, unit);
+    this.value = system.scalars.from(value);
+    this.point = point ?? this.unit.kind === "affine";
+    if (this.point && this.unit.kind === "difference")
+      throw new TypeError("A difference unit cannot hold a point");
+    if (!this.point && this.unit.kind === "affine")
+      throw new TypeError(`'${this.unit.name}' values are points`);
+    Object.freeze(this);
+  }
+  get dimensions() {
+    return this.unit.dimensions;
+  }
+  #make(value, unit, point = false) {
+    return new Quantity(value, unit, { point, system: this.system });
+  }
+  #factor(from, to) {
+    const s = this.system.scalars;
+    const ratio = rdiv(from.scale, to.scale);
+    const k = from.piPower - to.piPower;
+    return k === 0 ? ratio : s.multiply(ratio, s.pi(k));
+  }
+  #linearIn(target) {
+    if (this.unit === target)
+      return this.value;
+    return this.system.scalars.multiply(this.value, this.#factor(this.unit, target));
+  }
+  #sameDimensions(other, what) {
+    if (!dimensionsEqual(this.dimensions, other.dimensions)) {
+      throw new Error(`Incompatible dimensions for ${what}: ${formatDimensions(this.dimensions)} and ${formatDimensions(other.dimensions)}`);
+    }
+  }
+  #other(other) {
+    if (other instanceof Quantity)
+      return other;
+    throw new TypeError("Expected a Quantity");
+  }
+  valueIn(target) {
+    return this.to(target).value;
+  }
+  to(target) {
+    const unit = toUnit(this.system, target);
+    this.#sameDimensions(unit, "conversion");
+    if (this.point && unit.kind === "difference")
+      throw new Error(`Cannot convert a temperature point to the difference unit '${unit.name}'`);
+    if (!this.point && unit.kind === "affine" && this.unit.kind === "difference") {
+      throw new Error(`Cannot convert the difference unit '${this.unit.name}' to the point scale '${unit.name}'`);
+    }
+    const point = this.point || unit.kind === "affine";
+    if (unit === this.unit)
+      return this;
+    const s = this.system.scalars;
+    let value = this.#linearIn(unit);
+    if (point) {
+      const shift = rsub(this.unit.kind === "affine" ? this.unit.offset : ZERO4, unit.kind === "affine" ? unit.offset : ZERO4);
+      if (!isZero4(shift))
+        value = s.add(value, rdiv(shift, unit.scale));
+    }
+    return this.#make(value, unit, point);
+  }
+  toBase() {
+    return this.to(this.system.coherentUnit(this.dimensions));
+  }
+  simplify() {
+    const named = this.system.namedCoherentUnit(this.dimensions);
+    return this.to(named || this.system.coherentUnit(this.dimensions));
+  }
+  add(other) {
+    other = this.#other(other);
+    this.#sameDimensions(other, "addition");
+    const s = this.system.scalars;
+    if (this.point && other.point)
+      throw new Error("Cannot add two temperature points; add a difference instead");
+    if (other.point)
+      return this.#make(s.add(this.#linearIn(other.unit), other.value), other.unit, true);
+    return this.#make(s.add(this.value, other.#linearIn(this.unit)), this.unit, this.point);
+  }
+  subtract(other) {
+    other = this.#other(other);
+    this.#sameDimensions(other, "subtraction");
+    const s = this.system.scalars;
+    if (other.point && !this.point && this.unit.kind === "difference") {
+      throw new Error("Cannot subtract a temperature point from a difference");
+    }
+    if (other.point) {
+      const value = s.subtract(this.value, other.to(this.unit).value);
+      return this.#make(value, differenceUnitOf(this.unit), false);
+    }
+    return this.#make(s.subtract(this.value, other.#linearIn(this.unit)), this.unit, this.point);
+  }
+  negate() {
+    if (this.point && this.unit.kind === "affine")
+      throw new Error("Cannot negate a temperature point");
+    return this.#make(this.system.scalars.negate(this.value), this.unit, this.point);
+  }
+  multiply(other) {
+    return this.#product(other, 1);
+  }
+  divide(other) {
+    return this.#product(other, -1);
+  }
+  #product(other, sign) {
+    const s = this.system.scalars;
+    if (other instanceof Quantity) {
+      if (this.unit.kind === "affine" || other.unit.kind === "affine") {
+        throw new Error("Temperatures on the degC or degF scale cannot be multiplied or divided; convert to K");
+      }
+      const value = sign > 0 ? s.multiply(this.value, other.value) : s.divide(this.value, other.value);
+      return this.#collapse(value, sign > 0 ? this.unit.multiply(other.unit) : this.unit.divide(other.unit));
+    }
+    if (other instanceof Unit)
+      return this.#product(this.#make(ONE3, other), sign);
+    const scalar = s.from(other);
+    if (this.point && this.unit.kind === "affine")
+      throw new Error("Cannot scale a temperature point");
+    return this.#make(sign > 0 ? s.multiply(this.value, scalar) : s.divide(this.value, scalar), this.unit, false);
+  }
+  #collapse(value, unit) {
+    if (!unit.isDimensionless)
+      return this.#make(value, unit, false);
+    const s = this.system.scalars;
+    const factor = this.#factor(unit, this.system.coherentUnit({}));
+    return factor instanceof Integer && factor.value === 1n ? value : s.multiply(value, factor);
+  }
+  inverse() {
+    if (this.unit.kind === "affine")
+      throw new Error("Temperatures on the degC or degF scale cannot be inverted; convert to K");
+    return this.#make(this.system.scalars.divide(ONE3, this.value), this.unit.inverse());
+  }
+  pow(exponent) {
+    const n = checkInteger(exponent);
+    if (this.unit.kind === "affine")
+      throw new Error("Temperatures on the degC or degF scale cannot be raised to a power");
+    if (n === 0)
+      return ONE3;
+    return this.#collapse(this.system.scalars.pow(this.value, n), this.unit.pow(n));
+  }
+  relation(other) {
+    other = this.#other(other);
+    this.#sameDimensions(other, "comparison");
+    if (this.point !== other.point && (this.unit.kind === "difference" || other.unit.kind === "difference")) {
+      throw new Error("Cannot compare a temperature point with a difference");
+    }
+    const value = this.point || other.point ? other.to(this.unit).value : other.#linearIn(this.unit);
+    return this.system.scalars.relation(this.value, value);
+  }
+  compare(other) {
+    const mask = this.relation(other);
+    if (mask === Relation.LESS)
+      return -1;
+    if (mask === Relation.EQUAL)
+      return 0;
+    if (mask === Relation.GREATER)
+      return 1;
+    throw new Error("Quantity order is undecided: the magnitudes overlap");
+  }
+  equals(other) {
+    return other instanceof Quantity && dimensionsEqual(this.dimensions, other.dimensions) && this.relation(other) === Relation.EQUAL;
+  }
+  toClock({ seconds = false, wrap, round } = {}) {
+    if (!dimensionsEqual(this.dimensions, { Time: 1 }))
+      throw new TypeError("toClock needs a duration (a time quantity)");
+    const total = this.to("s").value;
+    if (!(total instanceof Integer || total instanceof Rational))
+      throw new TypeError("toClock needs an exact duration");
+    let r = total instanceof Integer ? new Rational(total.value) : total;
+    const step = seconds ? 1n : 60n;
+    if (round) {
+      r = new Rational(r.divide(new Rational(step)).round(round).value * step);
+    } else if (!seconds && r.numerator % (60n * r.denominator) !== 0n) {
+      throw new RangeError("Duration is not a whole number of minutes (pass round, or seconds: true)");
+    }
+    const negative = r.numerator < 0n;
+    if (negative)
+      r = r.negate();
+    const whole = r.floor().value;
+    let frac = r.subtract(new Rational(whole));
+    let h = whole / 3600n;
+    const m = whole / 60n % 60n;
+    const sec = whole % 60n;
+    if (wrap !== undefined) {
+      if (wrap !== 12 && wrap !== 24)
+        throw new RangeError("wrap must be 12 or 24");
+      if (negative)
+        throw new RangeError("A time of day cannot be negative");
+      h %= BigInt(wrap);
+      if (wrap === 12 && h === 0n)
+        h = 12n;
+    }
+    const two = (n) => n.toString().padStart(2, "0");
+    let text = `${negative ? "-" : ""}${h}:${two(m)}`;
+    if (seconds) {
+      text += `:${two(sec)}`;
+      if (frac.numerator !== 0n) {
+        const dec = frac.toDecimal(40);
+        if (!/^0\.\d+$/.test(dec) || !new Rational(dec.replace("0.", ""), 10n ** BigInt(dec.length - 2)).equals(frac)) {
+          throw new RangeError("Fractional seconds do not end as a decimal (pass round)");
+        }
+        text += dec.slice(1);
+      }
+    }
+    return text;
+  }
+  toString({ style = "ascii", format = (v) => v.toString() } = {}) {
+    const unit = this.unit.toString({ style });
+    return unit === "1" ? format(this.value) : `${format(this.value)} ${unit}`;
+  }
+}
+function differenceUnitOf(unit) {
+  if (unit.differenceUnit)
+    return unit.differenceUnit;
+  if (unit.kind !== "affine")
+    return unit;
+  return new Unit(`delta${unit.name}`, { dimensions: unit.dimensions, scale: unit.scale, kind: "difference" });
+}
+var SI_PREFIXES = [
+  ["Q", "quetta", 30],
+  ["R", "ronna", 27],
+  ["Y", "yotta", 24],
+  ["Z", "zetta", 21],
+  ["E", "exa", 18],
+  ["P", "peta", 15],
+  ["T", "tera", 12],
+  ["G", "giga", 9],
+  ["M", "mega", 6],
+  ["k", "kilo", 3],
+  ["h", "hecto", 2],
+  ["da", "deca", 1],
+  ["d", "deci", -1],
+  ["c", "centi", -2],
+  ["m", "milli", -3],
+  ["µ", "micro", -6],
+  ["μ", null, -6],
+  ["u", null, -6],
+  ["n", "nano", -9],
+  ["p", "pico", -12],
+  ["f", "femto", -15],
+  ["a", "atto", -18],
+  ["z", "zepto", -21],
+  ["y", "yocto", -24],
+  ["r", "ronto", -27],
+  ["q", "quecto", -30]
+];
+var BINARY_PREFIXES = [
+  ["Ki", "kibi", 10],
+  ["Mi", "mebi", 20],
+  ["Gi", "gibi", 30],
+  ["Ti", "tebi", 40],
+  ["Pi", "pebi", 50],
+  ["Ei", "exbi", 60]
+];
+function prefixScale(prefix) {
+  const [, , e, binary] = prefix;
+  if (binary)
+    return new Integer(1n << BigInt(e));
+  return e >= 0 ? new Integer(10n ** BigInt(e)) : new Rational(1n, 10n ** BigInt(-e));
+}
+
+class UnitSystem {
+  #entries = new Map;
+  #lower = new Map;
+  #units = [];
+  #prefixed = new Map;
+  constructor({ scalars = coreScalars } = {}) {
+    for (const k of ["isScalar", "from", "add", "subtract", "multiply", "divide", "negate", "pow", "relation", "pi"]) {
+      if (typeof scalars[k] !== "function")
+        throw new TypeError(`scalars.${k} must be a function`);
+    }
+    this.scalars = scalars;
+  }
+  extend({ scalars = this.scalars } = {}) {
+    const copy = new UnitSystem({ scalars });
+    for (const [k, v] of this.#entries)
+      copy.#entries.set(k, v);
+    for (const [k, v] of this.#lower)
+      copy.#lower.set(k, v);
+    copy.#units = [...this.#units];
+    return copy;
+  }
+  define(name, definition, options = {}) {
+    let spec;
+    if (definition instanceof Unit) {
+      spec = {
+        dimensions: definition.dimensions,
+        scale: definition.scale,
+        piPower: definition.piPower,
+        kind: definition.kind,
+        offset: definition.offset,
+        differenceUnit: definition.differenceUnit
+      };
+    } else if (definition instanceof Quantity) {
+      if (definition.unit.kind === "affine")
+        throw new TypeError("Define a unit from a linear quantity");
+      spec = this.#specFrom(definition.value, definition.unit);
+    } else if (typeof definition === "string") {
+      const { value, unit } = this.#splitQuantityText(definition);
+      spec = this.#specFrom(value, unit);
+    } else if (definition && typeof definition === "object") {
+      spec = definition;
+    } else {
+      throw new TypeError("A unit definition must be a Unit, Quantity, string or { dimensions }");
+    }
+    const unit = new Unit(name, {
+      dimensions: spec.dimensions,
+      scale: spec.scale,
+      piPower: spec.piPower,
+      kind: options.kind ?? spec.kind,
+      offset: options.offset ?? spec.offset,
+      differenceUnit: options.differenceUnit ?? spec.differenceUnit,
+      group: options.group ?? null,
+      prefixes: options.prefixes ?? null
+    });
+    const keys = [name, ...options.aliases || []];
+    if (!options.replace) {
+      for (const key of keys)
+        if (this.#entries.has(key))
+          throw new Error(`Unit '${key}' is already defined`);
+    }
+    for (const key of keys)
+      this.#add(key, unit);
+    return unit;
+  }
+  register(key, unit, { replace = false, prefixes = true } = {}) {
+    if (typeof key !== "string" || !key)
+      throw new TypeError("register needs a name");
+    if (!(unit instanceof Unit))
+      throw new TypeError("register needs a Unit");
+    if (!replace && this.#entries.has(key))
+      throw new Error(`Unit '${key}' is already defined`);
+    this.#add(key, unit, prefixes);
+    return unit;
+  }
+  #add(key, unit, prefixes = true) {
+    const word = key !== unit.name && /^\p{Ll}{3,}$/u.test(key);
+    const mode = prefixes && unit.prefixes ? word ? "name" : "symbol" : null;
+    this.#entries.set(key, { unit, prefix: mode, binary: unit.prefixes === "SI+binary" });
+    if (/^\p{L}{3,}$/u.test(key))
+      this.#lower.set(key.toLowerCase(), key);
+    if (!this.#units.includes(unit))
+      this.#units.push(unit);
+    this.#prefixed.clear();
+  }
+  #specFrom(value, unit) {
+    const scale = this.scalars.multiply(value, unit.scale);
+    if (!(scale instanceof Integer || scale instanceof Rational)) {
+      throw new TypeError("A unit definition needs an exact rational magnitude");
+    }
+    return { dimensions: unit.dimensions, scale, piPower: unit.piPower };
+  }
+  #splitQuantityText(text) {
+    const source = String(text).trim();
+    const m = /^([-+]?(?:\d|\.\d)\S*)\s+(.+)$/s.exec(source);
+    if (m)
+      return { value: this.scalars.from(m[1]), unit: this.parse(m[2]) };
+    return { value: ONE3, unit: this.parse(source) };
+  }
+  has(name) {
+    try {
+      this.get(name);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+  get(name) {
+    const entry = this.#entries.get(name);
+    if (entry)
+      return entry.unit;
+    const prefixed = this.#prefixed.get(name) || this.#tryPrefix(name);
+    if (prefixed)
+      return prefixed;
+    const lower = this.#lower.get(name.toLowerCase());
+    if (lower)
+      return this.#entries.get(lower).unit;
+    throw new Error(`Unknown unit '${name}'`);
+  }
+  #tryPrefix(name) {
+    const tables = [
+      ...SI_PREFIXES.map(([sym, word, e]) => [sym, word, e, false]),
+      ...BINARY_PREFIXES.map(([sym, word, e]) => [sym, word, e, true])
+    ];
+    for (const prefix of tables) {
+      const [sym, word, , isBinary] = prefix;
+      for (const [text, mode] of [[sym, "symbol"], [word, "name"]]) {
+        if (!text || !name.startsWith(text) || name.length === text.length)
+          continue;
+        const entry = this.#entries.get(name.slice(text.length));
+        if (!entry || entry.prefix !== mode || isBinary && !entry.binary)
+          continue;
+        const base = entry.unit;
+        const unit = new Unit(name, {
+          dimensions: base.dimensions,
+          scale: rmul(base.scale, prefixScale(prefix)),
+          piPower: base.piPower,
+          group: base.group
+        });
+        this.#prefixed.set(name, unit);
+        return unit;
+      }
+    }
+    return null;
+  }
+  parse(expression) {
+    return parseUnitExpression(expression, (name) => this.get(name));
+  }
+  quantity(value, unit) {
+    if (unit === undefined) {
+      if (typeof value !== "string")
+        throw new TypeError('quantity(text) needs a string such as "9.8 m/s^2"');
+      const parts = this.#splitQuantityText(value);
+      if (!/^\s*[-+]?(?:\d|\.\d)/.test(value))
+        throw new SyntaxError(`Expected a magnitude before the unit in '${value}'`);
+      return new Quantity(parts.value, parts.unit, { system: this });
+    }
+    return new Quantity(value, unit, { system: this });
+  }
+  coherentUnit(dimensions) {
+    let unit = null;
+    for (const [name, e] of Object.entries(dimensions)) {
+      const symbol = BASE_SYMBOLS[name];
+      if (!symbol)
+        throw new Error(`No base unit for dimension '${name}'`);
+      const base = this.get(symbol).pow(e);
+      unit = unit ? unit.multiply(base) : base;
+    }
+    return unit || DIMENSIONLESS;
+  }
+  namedCoherentUnit(dimensions) {
+    return this.#units.find((u) => u.kind === "linear" && u.piPower === 0 && u.scale.equals(ONE3) && dimensionsEqual(u.dimensions, dimensions)) || null;
+  }
+  groups() {
+    const out = new Map;
+    for (const unit of this.#units) {
+      if (!unit.group)
+        continue;
+      if (!out.has(unit.group))
+        out.set(unit.group, []);
+      out.get(unit.group).push(unit);
+    }
+    return [...out].map(([title, list]) => ({ title, units: list }));
+  }
+  names() {
+    return [...this.#entries.keys()];
+  }
+}
+var DIMENSIONLESS = Object.freeze(Object.assign(Object.create(Unit.prototype), {
+  name: "1",
+  dimensions: Object.freeze({}),
+  scale: ONE3,
+  piPower: 0,
+  kind: "linear",
+  offset: ZERO4,
+  differenceUnit: null,
+  group: null,
+  prefixes: null,
+  factors: Object.freeze([])
+}));
+function standardCatalogue(system) {
+  const def = (name, definition, options = {}) => system.define(name, definition, options);
+  const SI = { prefixes: "SI" };
+  let group = null;
+  const g = (title) => {
+    group = title;
+  };
+  const d = (name, definition, options = {}) => def(name, definition, { group, ...options });
+  g("Length");
+  d("m", { dimensions: { Length: 1 } }, { ...SI, aliases: ["metre", "meter"] });
+  g("Mass");
+  d("kg", { dimensions: { Mass: 1 } }, { aliases: ["kilogram"] });
+  d("g", "0.001 kg", { ...SI, aliases: ["gram"] });
+  g("Time");
+  d("s", { dimensions: { Time: 1 } }, { ...SI, aliases: ["second", "sec"] });
+  g("Electricity");
+  d("A", { dimensions: { Current: 1 } }, { ...SI, aliases: ["ampere", "amp"] });
+  g("Temperature");
+  d("K", { dimensions: { Temperature: 1 } }, { ...SI, aliases: ["kelvin"] });
+  g("Amount");
+  d("mol", { dimensions: { Amount: 1 } }, { ...SI, aliases: ["mole"] });
+  g("Luminosity");
+  d("cd", { dimensions: { Luminosity: 1 } }, { ...SI, aliases: ["candela"] });
+  g("Angle");
+  d("rad", { dimensions: { Angle: 1 } }, { ...SI, aliases: ["radian"] });
+  g("Information");
+  d("bit", { dimensions: { Information: 1 } }, { prefixes: "SI+binary", aliases: ["bits"] });
+  g("Length");
+  d("in", "0.0254 m", { aliases: ["inch"] });
+  d("ft", "12 in", { aliases: ["foot", "feet"] });
+  d("yd", "3 ft", { aliases: ["yard"] });
+  d("mi", "5280 ft", { aliases: ["mile"] });
+  d("nmi", "1852 m", { aliases: ["nautical_mile"] });
+  d("Å", "1E-10 m", { aliases: ["angstrom"] });
+  d("au", "149597870700 m");
+  d("ly", "9460730472580800 m", { aliases: ["lightyear"] });
+  d("pc", { dimensions: { Length: 1 }, scale: 149597870700n * 648000n, piPower: -1 }, { aliases: ["parsec"] });
+  g("Mass");
+  d("t", "1000 kg", { aliases: ["tonne"] });
+  d("lb", "0.45359237 kg", { aliases: ["pound"] });
+  d("oz", "1/16 lb", { aliases: ["ounce"] });
+  g("Time");
+  d("min", "60 s", { aliases: ["minute"] });
+  d("h", "60 min", { aliases: ["hr", "hour"] });
+  d("day", "24 h", { aliases: ["days"] });
+  d("week", "7 day", { aliases: ["wk"] });
+  d("yr", "365.25 day", { aliases: ["year"] });
+  g("Area");
+  d("ha", "10000 m^2", { aliases: ["hectare"] });
+  d("acre", "4046.8564224 m^2", { aliases: ["acres"] });
+  g("Volume");
+  d("L", "0.001 m^3", { ...SI, aliases: ["litre", "liter"] });
+  d("gal", "231 in^3", { aliases: ["gallon"] });
+  d("qt", "1/4 gal", { aliases: ["quart"] });
+  d("pt", "1/2 qt", { aliases: ["pint"] });
+  d("cup", "1/2 pt", { aliases: ["cups"] });
+  d("floz", "1/8 cup", { aliases: ["fluid_ounce"] });
+  d("tbsp", "1/2 floz", { aliases: ["tablespoon"] });
+  d("tsp", "1/3 tbsp", { aliases: ["teaspoon"] });
+  g("Speed");
+  d("mph", "1 mi/h");
+  d("kph", "1 km/h");
+  d("kn", "1 nmi/h", { aliases: ["knot"] });
+  g("Frequency");
+  d("Hz", "1 1/s", { ...SI, aliases: ["hertz"] });
+  g("Force");
+  d("N", "1 kg*m/s^2", { ...SI, aliases: ["newton"] });
+  d("lbf", "9.80665 lb*m/s^2", { aliases: ["pound_force"] });
+  g("Energy");
+  d("J", "1 N*m", { ...SI, aliases: ["joule"] });
+  d("cal", "4.184 J", { ...SI, aliases: ["calorie"] });
+  d("eV", "1.602176634E-19 J", { ...SI, aliases: ["electronvolt"] });
+  d("Wh", "3600 J", SI);
+  g("Power");
+  d("W", "1 J/s", { ...SI, aliases: ["watt"] });
+  d("hp", "550 ft*lbf/s", { aliases: ["horsepower"] });
+  g("Pressure");
+  d("Pa", "1 N/m^2", { ...SI, aliases: ["pascal"] });
+  d("bar", "100000 Pa", SI);
+  d("atm", "101325 Pa", { aliases: ["atmosphere"] });
+  d("psi", "1 lbf/in^2");
+  d("Torr", "101325/760 Pa", { aliases: ["torr"] });
+  d("mmHg", "133.322387415 Pa");
+  g("Electricity");
+  d("C", "1 A*s", { ...SI, aliases: ["coulomb"] });
+  d("V", "1 W/A", { ...SI, aliases: ["volt"] });
+  d("Ω", "1 V/A", { ...SI, aliases: ["ohm"] });
+  d("F", "1 C/V", { ...SI, aliases: ["farad"] });
+  d("S", "1 A/V", { ...SI, aliases: ["siemens"] });
+  d("Wb", "1 V*s", { ...SI, aliases: ["weber"] });
+  d("T", "1 Wb/m^2", { ...SI, aliases: ["tesla"] });
+  d("H", "1 Wb/A", { ...SI, aliases: ["henry"] });
+  d("Ah", "3600 C", SI);
+  g("Temperature");
+  d("deltaK", { dimensions: { Temperature: 1 }, kind: "difference" });
+  const deltaDegC = d("deltaDegC", { dimensions: { Temperature: 1 }, kind: "difference" });
+  const deltaDegF = d("deltaDegF", { dimensions: { Temperature: 1 }, scale: new Rational(5n, 9n), kind: "difference" });
+  d("degC", { dimensions: { Temperature: 1 }, kind: "affine", offset: new Rational(27315n, 100n) }, { aliases: ["°C", "celsius"], differenceUnit: deltaDegC });
+  d("degF", { dimensions: { Temperature: 1 }, scale: new Rational(5n, 9n), kind: "affine", offset: new Rational(45967n, 180n) }, { aliases: ["°F", "fahrenheit"], differenceUnit: deltaDegF });
+  g("Angle");
+  d("deg", { dimensions: { Angle: 1 }, scale: new Rational(1n, 180n), piPower: 1 }, { aliases: ["°", "degree"] });
+  d("arcmin", "1/60 deg");
+  d("arcsec", "1/60 arcmin");
+  d("gon", { dimensions: { Angle: 1 }, scale: new Rational(1n, 200n), piPower: 1 }, { aliases: ["grad"] });
+  d("turn", { dimensions: { Angle: 1 }, scale: 2n, piPower: 1 }, { aliases: ["rev", "revolution"] });
+  d("rpm", "1 turn/min");
+  g("Information");
+  d("B", "8 bit", { prefixes: "SI+binary", aliases: ["byte", "bytes"] });
+  g("Money");
+  d("USD", { dimensions: { Money: 1 } }, { aliases: ["dollar", "dollars"] });
+  d("cent", "1/100 USD", { aliases: ["cents", "¢"] });
+  d("penny", "1 cent", { aliases: ["pennies"] });
+  d("nickel", "5 cent", { aliases: ["nickels"] });
+  d("dime", "10 cent", { aliases: ["dimes"] });
+  d("quarter", "25 cent", { aliases: ["quarters"] });
+  return system;
+}
+var units = standardCatalogue(new UnitSystem);
+function Q(value, unit) {
+  return units.quantity(value, unit);
+}
+var constants = Object.freeze({
+  c: Q("299792458 m/s"),
+  h: Q("6.62607015E-34 J*s"),
+  e: Q("1.602176634E-19 C"),
+  kB: Q("1.380649E-23 J/K"),
+  NA: Q("6.02214076E23 1/mol"),
+  R: Q("1.380649E-23 J/K").multiply(Q("6.02214076E23 1/mol")),
+  g0: Q("9.80665 m/s^2"),
+  G: Q(new RationalInterval(parseScalarText("6.67415E-11"), parseScalarText("6.67445E-11")), "m^3/(kg*s^2)")
+});
+_registerQuantityFactory(Q);
+
 // ../rix/src/runtime/quantities.js
 function int3(value) {
   return new Integer(BigInt(value));
-}
-function rat(numerator, denominator = 1n) {
-  return denominator === 1n ? new Integer(numerator) : new Rational(numerator, denominator);
 }
 function stringValue3(value, label = "name") {
   if (typeof value === "string")
@@ -23923,126 +27147,9 @@ function stringValue3(value, label = "name") {
 function isScalar(value) {
   return isRationalScalar(value) || value instanceof RationalInterval || isExactValue(value);
 }
-function isIntervalScalar(value) {
-  return value instanceof RationalInterval;
-}
-function addQuantityScalars(left, right) {
-  return isIntervalScalar(left) || isIntervalScalar(right) ? TypePromotion.add(left, right) : addScalars(left, right);
-}
-function subtractQuantityScalars(left, right) {
-  return isIntervalScalar(left) || isIntervalScalar(right) ? TypePromotion.subtract(left, right) : subtractScalars(left, right);
-}
-function multiplyQuantityScalars(left, right) {
-  return isIntervalScalar(left) || isIntervalScalar(right) ? TypePromotion.multiply(left, right) : multiplyScalars(left, right);
-}
-function divideQuantityScalars(left, right) {
-  return isIntervalScalar(left) || isIntervalScalar(right) ? TypePromotion.divide(left, right) : divideScalars(left, right);
-}
-function negateQuantityScalar(value) {
-  return isIntervalScalar(value) ? TypePromotion.negate(value) : negateScalar(value);
-}
-function powQuantityScalar(value, exponent) {
-  return isIntervalScalar(value) ? value.pow(integerExponent2(exponent)) : powScalar(value, exponent);
-}
-function cloneDimensions(dimensions = {}) {
-  return Object.fromEntries(Object.entries(dimensions).filter(([, exponent]) => exponent !== 0));
-}
-function combineDimensions(left, right, sign = 1) {
-  const dimensions = cloneDimensions(left);
-  for (const [name, exponent] of Object.entries(right)) {
-    const next = (dimensions[name] || 0) + sign * exponent;
-    if (next === 0)
-      delete dimensions[name];
-    else
-      dimensions[name] = next;
-  }
-  return dimensions;
-}
-function scaleDimensions(dimensions, exponent) {
-  return Object.fromEntries(Object.entries(dimensions).map(([name, power]) => [name, power * exponent]).filter(([, power]) => power !== 0));
-}
-function dimensionsEqual(left, right) {
-  const a = Object.entries(cloneDimensions(left)).sort();
-  const b = Object.entries(cloneDimensions(right)).sort();
-  return a.length === b.length && a.every(([name, exponent], index) => name === b[index][0] && exponent === b[index][1]);
-}
-function describeDimensions(dimensions) {
-  const entries = Object.entries(dimensions).sort();
-  return entries.length ? entries.map(([name, exponent]) => exponent === 1 ? name : `${name}^${exponent}`).join("*") : "Dimensionless";
-}
-function unitExt(name) {
-  return new Map([["key", { type: "string", value: name }], ["immutable", int3(1)]]);
-}
-function createUnit(name, options = {}) {
-  const symbol = options.symbol || name;
-  return Object.freeze({
-    type: "unit",
-    name,
-    symbol,
-    dimensions: cloneDimensions(options.dimensions),
-    scale: options.scale || int3(1),
-    offset: options.offset || int3(0),
-    affine: options.affine === true,
-    difference: options.difference === true,
-    differenceUnit: options.differenceUnit || null,
-    _ext: unitExt(name)
-  });
-}
-function isUnitValue(value) {
-  return value?.type === "unit" || value?.type === "unit_expr";
-}
-function factorKey(factor) {
-  return factor.name || factor.symbol;
-}
-function factorsFromUnit(unit) {
-  if (unit.type === "unit_expr")
-    return new Map(unit.factors);
-  return new Map([[unit, 1]]);
-}
-function createUnitExpr(dimensions, scale, factors) {
-  return {
-    type: "unit_expr",
-    dimensions: cloneDimensions(dimensions),
-    scale,
-    offset: int3(0),
-    affine: false,
-    factors: new Map([...factors.entries()].filter(([, exponent]) => exponent !== 0))
-  };
-}
-function ensureLinearUnit(unit) {
-  if (unit?.affine)
-    throw new Error(`Affine unit '${unit.symbol}' cannot be used in a compound unit expression`);
-}
-function multiplyUnits(left, right) {
-  ensureLinearUnit(left);
-  ensureLinearUnit(right);
-  const factors = factorsFromUnit(left);
-  for (const [factor, exponent] of factorsFromUnit(right)) {
-    const next = (factors.get(factor) || 0) + exponent;
-    if (next === 0)
-      factors.delete(factor);
-    else
-      factors.set(factor, next);
-  }
-  return createUnitExpr(combineDimensions(left.dimensions, right.dimensions), multiplyScalars(left.scale, right.scale), factors);
-}
-function divideUnits(left, right) {
-  ensureLinearUnit(left);
-  ensureLinearUnit(right);
-  const factors = factorsFromUnit(left);
-  for (const [factor, exponent] of factorsFromUnit(right)) {
-    const next = (factors.get(factor) || 0) - exponent;
-    if (next === 0)
-      factors.delete(factor);
-    else
-      factors.set(factor, next);
-  }
-  return createUnitExpr(combineDimensions(left.dimensions, right.dimensions, -1), divideScalars(left.scale, right.scale), factors);
-}
-function invertUnit(unit) {
-  ensureLinearUnit(unit);
-  const factors = new Map([...factorsFromUnit(unit)].map(([factor, exponent]) => [factor, -exponent]));
-  return createUnitExpr(scaleDimensions(unit.dimensions, -1), divideScalars(int3(1), unit.scale), factors);
+var isInterval = (value) => value instanceof RationalInterval;
+
+class ExactOrderError extends Error {
 }
 function integerExponent2(value) {
   if (value instanceof Integer)
@@ -24051,168 +27158,157 @@ function integerExponent2(value) {
     return value;
   throw new Error("Unit exponent must be an integer");
 }
+var defaultPi = createDefaultExactCollection()?.entries?.get("pi") ?? null;
+var rixScalars = Object.freeze({
+  isScalar,
+  from(value) {
+    if (isScalar(value))
+      return value;
+    throw new Error("A unit must be applied to an exact scalar value");
+  },
+  add: (a, b) => isInterval(a) || isInterval(b) ? TypePromotion.add(a, b) : addScalars(a, b),
+  subtract: (a, b) => isInterval(a) || isInterval(b) ? TypePromotion.subtract(a, b) : subtractScalars(a, b),
+  multiply: (a, b) => isInterval(a) || isInterval(b) ? TypePromotion.multiply(a, b) : multiplyScalars(a, b),
+  divide: (a, b) => isInterval(a) || isInterval(b) ? TypePromotion.divide(a, b) : divideScalars(a, b),
+  negate: (a) => isInterval(a) ? TypePromotion.negate(a) : negateScalar(a),
+  pow: (a, n) => isInterval(a) ? a.pow(n) : powScalar(a, int3(n)),
+  relation(a, b) {
+    if (isExactValue(a) || isExactValue(b)) {
+      if (equalScalars(a, b))
+        return Relation.EQUAL;
+      throw new ExactOrderError("Exact symbolic quantity expressions are not ordered");
+    }
+    return possibleRelations(a, b);
+  },
+  pi: (k) => defaultPi ? powScalar(defaultPi, int3(k)) : coreScalars.pi(k)
+});
+var RIX_SYSTEM = units.extend({ scalars: rixScalars });
+var unitWrappers = new WeakMap;
+function unitExt(name) {
+  return new Map([["key", { type: "string", value: name }], ["immutable", int3(1)]]);
+}
+function wrapUnit(core) {
+  let value = unitWrappers.get(core);
+  if (value)
+    return value;
+  value = core.isNamed ? Object.freeze({
+    type: "unit",
+    name: core.name,
+    symbol: core.name,
+    dimensions: core.dimensions,
+    core,
+    _ext: unitExt(core.name)
+  }) : Object.freeze({
+    type: "unit_expr",
+    name: core.toString(),
+    dimensions: core.dimensions,
+    core
+  });
+  unitWrappers.set(core, value);
+  return value;
+}
+function coreUnit(value) {
+  if (!isUnitValue(value))
+    throw new Error("Expected a Unit or UnitExpr");
+  return value.core;
+}
+function isUnitValue(value) {
+  return (value?.type === "unit" || value?.type === "unit_expr") && value.core instanceof Unit;
+}
+function multiplyUnits(left, right) {
+  return wrapUnit(coreUnit(left).multiply(coreUnit(right)));
+}
+function divideUnits(left, right) {
+  return wrapUnit(coreUnit(left).divide(coreUnit(right)));
+}
+function invertUnit(unit) {
+  return wrapUnit(coreUnit(unit).inverse());
+}
 function powUnit(unit, exponentValue) {
-  ensureLinearUnit(unit);
-  const exponent = integerExponent2(exponentValue);
-  const factors = new Map([...factorsFromUnit(unit)].map(([factor, power]) => [factor, power * exponent]));
-  return createUnitExpr(scaleDimensions(unit.dimensions, exponent), powScalar(unit.scale, int3(exponent)), factors);
+  return wrapUnit(coreUnit(unit).pow(integerExponent2(exponentValue)));
+}
+function unitsEquivalent(left, right) {
+  return coreUnit(left).equals(coreUnit(right));
+}
+function formatUnit(unit) {
+  return coreUnit(unit).toString();
+}
+function wrapQuantity(core) {
+  let base;
+  return {
+    type: "quantity",
+    core,
+    displayUnit: wrapUnit(core.unit),
+    dimensions: core.dimensions,
+    affinePoint: core.point,
+    get baseMagnitude() {
+      if (base === undefined)
+        base = core.toBase().value;
+      return base;
+    }
+  };
+}
+function fromCore(result) {
+  return result instanceof Quantity ? wrapQuantity(result) : result;
+}
+function isQuantity(value) {
+  return value?.type === "quantity" && value.core instanceof Quantity;
+}
+function coreQuantity(value) {
+  if (!isQuantity(value))
+    throw new Error("Expected a quantity");
+  return value.core;
 }
 function constructQuantity(magnitude, unit) {
   if (!isScalar(magnitude))
     throw new Error("A unit must be applied to an exact scalar value");
   if (!isUnitValue(unit))
     throw new Error("Quantity construction requires a Unit or UnitExpr");
-  const scaled = multiplyQuantityScalars(magnitude, unit.scale);
-  const baseMagnitude = unit.affine ? addQuantityScalars(scaled, unit.offset) : scaled;
-  return {
-    type: "quantity",
-    baseMagnitude,
-    dimensions: cloneDimensions(unit.dimensions),
-    displayUnit: unit,
-    affinePoint: unit.affine === true
-  };
-}
-function isQuantity(value) {
-  return value?.type === "quantity";
+  return wrapQuantity(new Quantity(magnitude, unit.core, { system: RIX_SYSTEM }));
 }
 function displayMagnitude(quantity) {
-  const unit = quantity.displayUnit;
-  const shifted = unit.affine ? subtractQuantityScalars(quantity.baseMagnitude, unit.offset) : quantity.baseMagnitude;
-  return divideQuantityScalars(shifted, unit.scale);
+  return coreQuantity(quantity).value;
 }
 function convertQuantity(quantity, target) {
   if (!isQuantity(quantity))
     throw new Error("ConvertUnit expects a quantity");
   if (!isUnitValue(target))
     throw new Error("ConvertUnit target must be a Unit or UnitExpr");
-  if (!dimensionsEqual(quantity.dimensions, target.dimensions)) {
-    throw new Error(`Incompatible unit dimensions: ${describeDimensions(quantity.dimensions)} cannot convert to ${describeDimensions(target.dimensions)}`);
-  }
-  if (quantity.affinePoint && target.difference) {
-    throw new Error("Cannot convert an affine quantity point to a difference unit");
-  }
-  if (!quantity.affinePoint && target.affine) {
-    throw new Error("Cannot convert a quantity difference to an affine coordinate unit");
-  }
-  return {
-    ...quantity,
-    displayUnit: target,
-    affinePoint: quantity.affinePoint || target.affine === true
-  };
+  return wrapQuantity(quantity.core.to(target.core));
 }
 function addQuantities(left, right) {
-  if (!dimensionsEqual(left.dimensions, right.dimensions)) {
-    throw new Error(`Incompatible quantity dimensions for addition: ${describeDimensions(left.dimensions)} and ${describeDimensions(right.dimensions)}`);
-  }
-  if (left.affinePoint && right.affinePoint) {
-    throw new Error("Cannot add two affine quantity points; add a temperature difference instead");
-  }
-  const point = left.affinePoint ? left : right.affinePoint ? right : null;
-  return {
-    type: "quantity",
-    baseMagnitude: addQuantityScalars(left.baseMagnitude, right.baseMagnitude),
-    dimensions: cloneDimensions(left.dimensions),
-    displayUnit: point?.displayUnit || left.displayUnit,
-    affinePoint: Boolean(point)
-  };
+  return wrapQuantity(coreQuantity(left).add(coreQuantity(right)));
 }
 function subtractQuantities(left, right) {
-  if (!dimensionsEqual(left.dimensions, right.dimensions)) {
-    throw new Error(`Incompatible quantity dimensions for subtraction: ${describeDimensions(left.dimensions)} and ${describeDimensions(right.dimensions)}`);
-  }
-  if (!left.affinePoint && right.affinePoint) {
-    throw new Error("Cannot subtract an affine quantity point from a quantity difference");
-  }
-  const pointDifference = left.affinePoint && right.affinePoint;
-  const displayUnit = pointDifference ? left.displayUnit.differenceUnit || createUnit(`delta${left.displayUnit.symbol}`, {
-    symbol: `delta${left.displayUnit.symbol}`,
-    dimensions: left.dimensions,
-    scale: left.displayUnit.scale,
-    difference: true
-  }) : left.displayUnit;
-  return {
-    type: "quantity",
-    baseMagnitude: subtractQuantityScalars(left.baseMagnitude, right.baseMagnitude),
-    dimensions: cloneDimensions(left.dimensions),
-    displayUnit,
-    affinePoint: left.affinePoint && !pointDifference
-  };
+  return wrapQuantity(coreQuantity(left).subtract(coreQuantity(right)));
 }
-function displayProduct(left, right, divide = false) {
-  return divide ? divideUnits(left, right) : multiplyUnits(left, right);
+function negateQuantity(quantity) {
+  return wrapQuantity(coreQuantity(quantity).negate());
 }
 function multiplyQuantityValues(left, right) {
-  if (isQuantity(left) && isQuantity(right)) {
-    if (left.affinePoint || right.affinePoint)
-      throw new Error("Affine quantity points cannot be multiplied");
-    const dimensions = combineDimensions(left.dimensions, right.dimensions);
-    const baseMagnitude = multiplyQuantityScalars(left.baseMagnitude, right.baseMagnitude);
-    if (Object.keys(dimensions).length === 0)
-      return baseMagnitude;
-    return {
-      type: "quantity",
-      baseMagnitude,
-      dimensions,
-      displayUnit: displayProduct(left.displayUnit, right.displayUnit),
-      affinePoint: false
-    };
-  }
-  const quantity = isQuantity(left) ? left : right;
-  const scalar = isQuantity(left) ? right : left;
-  if (!isScalar(scalar))
+  if (isQuantity(left))
+    return fromCore(left.core.multiply(isQuantity(right) ? right.core : right));
+  if (!isQuantity(right))
     throw new Error("Quantity multiplication requires a scalar or quantity");
-  return { ...quantity, baseMagnitude: multiplyQuantityScalars(quantity.baseMagnitude, scalar) };
+  if (!isScalar(left))
+    throw new Error("Quantity multiplication requires a scalar or quantity");
+  return fromCore(right.core.multiply(left));
 }
 function divideQuantityValues(left, right) {
-  if (isQuantity(left) && isQuantity(right)) {
-    if (left.affinePoint || right.affinePoint)
-      throw new Error("Affine quantity points cannot be divided");
-    const dimensions = combineDimensions(left.dimensions, right.dimensions, -1);
-    const baseMagnitude = divideQuantityScalars(left.baseMagnitude, right.baseMagnitude);
-    if (Object.keys(dimensions).length === 0)
-      return baseMagnitude;
-    return {
-      type: "quantity",
-      baseMagnitude,
-      dimensions,
-      displayUnit: displayProduct(left.displayUnit, right.displayUnit, true),
-      affinePoint: false
-    };
+  if (isQuantity(left)) {
+    if (!isQuantity(right) && !isScalar(right))
+      throw new Error("Unsupported quantity division");
+    return fromCore(left.core.divide(isQuantity(right) ? right.core : right));
   }
-  if (isQuantity(left) && isScalar(right)) {
-    return { ...left, baseMagnitude: divideQuantityScalars(left.baseMagnitude, right) };
-  }
-  if (isScalar(left) && isQuantity(right)) {
-    if (right.affinePoint)
-      throw new Error("Cannot divide by an affine quantity point");
-    return {
-      type: "quantity",
-      baseMagnitude: divideQuantityScalars(left, right.baseMagnitude),
-      dimensions: scaleDimensions(right.dimensions, -1),
-      displayUnit: invertUnit(right.displayUnit),
-      affinePoint: false
-    };
-  }
+  if (isScalar(left) && isQuantity(right))
+    return fromCore(right.core.inverse().multiply(left));
   throw new Error("Unsupported quantity division");
 }
 function powQuantity(quantity, exponentValue) {
-  if (quantity.affinePoint)
-    throw new Error("Affine quantity points cannot be exponentiated");
-  const exponent = integerExponent2(exponentValue);
-  const dimensions = scaleDimensions(quantity.dimensions, exponent);
-  const magnitude = powQuantityScalar(quantity.baseMagnitude, int3(exponent));
-  if (Object.keys(dimensions).length === 0)
-    return magnitude;
-  return {
-    type: "quantity",
-    baseMagnitude: magnitude,
-    dimensions,
-    displayUnit: powUnit(quantity.displayUnit, int3(exponent)),
-    affinePoint: false
-  };
+  return fromCore(coreQuantity(quantity).pow(integerExponent2(exponentValue)));
 }
-function negateQuantity(quantity) {
-  return { ...quantity, baseMagnitude: negateQuantityScalar(quantity.baseMagnitude) };
+function relationMask(left, right) {
+  return coreQuantity(left).relation(coreQuantity(right));
 }
 function quantityRelation(left, right, operation) {
   if (!dimensionsEqual(left.dimensions, right.dimensions)) {
@@ -24220,16 +27316,19 @@ function quantityRelation(left, right, operation) {
       return false;
     if (operation === "neq")
       return true;
-    throw new Error(`Incompatible quantity dimensions for ordering: ${describeDimensions(left.dimensions)} and ${describeDimensions(right.dimensions)}`);
   }
-  if (isExactValue(left.baseMagnitude) || isExactValue(right.baseMagnitude)) {
+  let mask;
+  try {
+    mask = relationMask(left, right);
+  } catch (error) {
+    if (!(error instanceof ExactOrderError))
+      throw error;
     if (operation === "eq")
-      return equalScalars(left.baseMagnitude, right.baseMagnitude);
+      return false;
     if (operation === "neq")
-      return !equalScalars(left.baseMagnitude, right.baseMagnitude);
-    throw new Error("Exact symbolic quantity expressions are not ordered");
+      return true;
+    throw error;
   }
-  const mask = possibleRelations(left.baseMagnitude, right.baseMagnitude);
   switch (operation) {
     case "eq":
       return mask === Relation.EQUAL ? true : (mask & Relation.EQUAL) === 0 ? false : UNDECIDED;
@@ -24247,179 +27346,58 @@ function quantityRelation(left, right, operation) {
       throw new Error(`Unknown quantity relation '${operation}'`);
   }
 }
-function unitsEquivalent(left, right) {
-  return dimensionsEqual(left.dimensions, right.dimensions) && left.affine === right.affine && equalScalars(left.scale, right.scale) && equalScalars(left.offset || int3(0), right.offset || int3(0));
-}
-function formatUnit(unit) {
-  if (unit.type === "unit")
-    return unit.symbol;
-  const numerator = [];
-  const denominator = [];
-  const factors = [...unit.factors.entries()].sort(([a], [b]) => factorKey(a).localeCompare(factorKey(b)));
-  for (const [factor, exponent] of factors) {
-    const target = exponent > 0 ? numerator : denominator;
-    const power = Math.abs(exponent);
-    target.push(power === 1 ? factor.symbol : `${factor.symbol}^${power}`);
-  }
-  if (numerator.length === 0 && denominator.length === 0)
-    return "1";
-  const top = numerator.length ? numerator.join("*") : "1";
-  return denominator.length ? `${top}/${denominator.join("*")}` : top;
-}
 function formatQuantity(quantity, formatScalar) {
   const magnitude = formatScalar(displayMagnitude(quantity));
   const separator = /^-?\d+\/\d+$/.test(magnitude) ? " " : "";
   return `${magnitude}${separator}~[${formatUnit(quantity.displayUnit)}]`;
 }
-function unitEntry(collection, name) {
+var collectionSystems = new WeakMap;
+function checkCollection(collection) {
   if (!collection || collection.type !== "map" || !(collection.entries instanceof Map)) {
     throw new Error("Active Units value must be a RiX map collection");
   }
-  const value = collection.entries.get(name);
-  if (!isUnitValue(value))
-    throw new Error(`Unknown unit '${name}'`);
-  return value;
 }
-function parseUnitExpression(source, collection) {
-  const input = String(source).replace(/\s+/g, "");
-  let index = 0;
-  function parsePrimary() {
-    if (input[index] === "(") {
-      index++;
-      const value = parseProduct();
-      if (input[index] !== ")")
-        throw new Error(`Expected ')' in unit expression '${source}'`);
-      index++;
-      return value;
-    }
-    const match = /^[\p{L}_][\p{L}\p{N}_]*/u.exec(input.slice(index));
-    if (!match)
-      throw new Error(`Invalid unit expression '${source}' at character ${index + 1}`);
-    index += match[0].length;
-    return unitEntry(collection, match[0]);
+function systemFor(collection) {
+  checkCollection(collection);
+  const cached = collectionSystems.get(collection.entries);
+  if (cached && cached.size === collection.entries.size)
+    return cached.system;
+  const system = new UnitSystem({ scalars: rixScalars });
+  for (const [key, value] of collection.entries) {
+    if (!isUnitValue(value))
+      continue;
+    const folded = key !== value.core.name && !CORE_KEYS.has(key);
+    system.register(String(key), value.core, { replace: true, prefixes: !folded });
   }
-  function parsePower() {
-    let value = parsePrimary();
-    if (input[index] === "^") {
-      index++;
-      const match = /^-?\d+/.exec(input.slice(index));
-      if (!match)
-        throw new Error(`Expected integer exponent in unit expression '${source}'`);
-      index += match[0].length;
-      value = powUnit(value, int3(match[0]));
-    }
-    return value;
-  }
-  function parseProduct() {
-    let value = parsePower();
-    while (input[index] === "*" || input[index] === "/") {
-      const operator = input[index++];
-      const right = parsePower();
-      value = operator === "*" ? multiplyUnits(value, right) : divideUnits(value, right);
-    }
-    return value;
-  }
-  if (!input)
-    throw new Error("Unit expression cannot be empty");
-  const result = parseProduct();
-  if (index !== input.length)
-    throw new Error(`Invalid trailing input in unit expression '${source}'`);
-  return result;
+  collectionSystems.set(collection.entries, { system, size: collection.entries.size });
+  return system;
+}
+function parseUnitExpression2(source, collection) {
+  return wrapUnit(systemFor(collection).parse(String(source)));
 }
 function defineUnitFromValue(nameValue, definition) {
   const name = stringValue3(nameValue, "Unit name");
+  const scratch = new UnitSystem({ scalars: rixScalars });
   if (isUnitValue(definition)) {
-    return createUnit(name, {
-      symbol: name,
-      dimensions: definition.dimensions,
-      scale: definition.scale
-    });
+    if (definition.core.kind === "affine")
+      throw new Error("DefineUnit expects a linear Unit or Quantity definition");
+    return wrapUnit(scratch.define(name, definition.core));
   }
   if (!isQuantity(definition) || definition.affinePoint) {
     throw new Error("DefineUnit expects a linear Unit or Quantity definition");
   }
-  return createUnit(name, {
-    symbol: name,
-    dimensions: definition.dimensions,
-    scale: definition.baseMagnitude
-  });
+  return wrapUnit(scratch.define(name, definition.core));
 }
-function createDefaultUnitCollection(exactCollection = createDefaultExactCollection()) {
+var CORE_KEYS = new Set(units.names());
+function createDefaultUnitCollection() {
   const entries = new Map;
-  const add = (name, options, aliases = []) => {
-    const unit = createUnit(name, options);
-    entries.set(name, unit);
-    entries.set(name.toLowerCase(), unit);
-    entries.set(unit.symbol, unit);
-    entries.set(unit.symbol.toLowerCase(), unit);
-    for (const alias of aliases)
-      entries.set(alias, unit);
-    return unit;
-  };
-  const m = add("m", { dimensions: { Length: 1 } }, ["meter", "metre"]);
-  const s = add("s", { dimensions: { Time: 1 } }, ["second"]);
-  const kg = add("kg", { dimensions: { Mass: 1 } }, ["kilogram"]);
-  add("A", { dimensions: { Current: 1 } }, ["ampere"]);
-  add("deltaK", {
-    dimensions: { Temperature: 1 },
-    symbol: "deltaK",
-    difference: true
-  });
-  add("K", { dimensions: { Temperature: 1 }, symbol: "K" }, ["kelvin"]);
-  add("mol", { dimensions: { Amount: 1 } }, ["mole"]);
-  add("cd", { dimensions: { Luminosity: 1 } }, ["candela"]);
-  add("rad", { dimensions: { Angle: 1 } }, ["radian"]);
-  const pi = exactCollection?.entries?.get("pi");
-  if (pi) {
-    add("deg", {
-      dimensions: { Angle: 1 },
-      symbol: "deg",
-      scale: divideScalars(pi, int3(180))
-    }, ["degree"]);
-    add("turn", {
-      dimensions: { Angle: 1 },
-      symbol: "turn",
-      scale: multiplyScalars(int3(2), pi)
-    }, ["turns", "revolution"]);
+  for (const name of CORE_KEYS)
+    entries.set(name, wrapUnit(units.get(name)));
+  for (const name of CORE_KEYS) {
+    const lower = name.toLowerCase();
+    if (!entries.has(lower))
+      entries.set(lower, entries.get(name));
   }
-  add("min", { dimensions: s.dimensions, scale: int3(60), symbol: "min" }, ["minute"]);
-  add("h", { dimensions: s.dimensions, scale: int3(3600), symbol: "h" }, ["hour"]);
-  add("day", { dimensions: s.dimensions, scale: int3(86400), symbol: "day" });
-  add("km", { dimensions: m.dimensions, scale: int3(1000), symbol: "km" }, ["kilometer", "kilometre"]);
-  add("cm", { dimensions: m.dimensions, scale: rat(1n, 100n), symbol: "cm" });
-  add("mm", { dimensions: m.dimensions, scale: rat(1n, 1000n), symbol: "mm" });
-  add("in", { dimensions: m.dimensions, scale: rat(127n, 5000n), symbol: "in" }, ["inch"]);
-  add("ft", { dimensions: m.dimensions, scale: rat(381n, 1250n), symbol: "ft" }, ["foot"]);
-  add("yd", { dimensions: m.dimensions, scale: rat(1143n, 1250n), symbol: "yd" }, ["yard"]);
-  add("mi", { dimensions: m.dimensions, scale: rat(201168n, 125n), symbol: "mi" }, ["mile"]);
-  add("Hz", { dimensions: { Time: -1 }, symbol: "Hz" }, ["hertz"]);
-  add("N", { dimensions: { Mass: 1, Length: 1, Time: -2 }, symbol: "N" }, ["newton"]);
-  add("J", { dimensions: { Mass: 1, Length: 2, Time: -2 }, symbol: "J" }, ["joule"]);
-  add("W", { dimensions: { Mass: 1, Length: 2, Time: -3 }, symbol: "W" }, ["watt"]);
-  add("Pa", { dimensions: { Mass: 1, Length: -1, Time: -2 }, symbol: "Pa" }, ["pascal"]);
-  const deltaDegC = add("deltaDegC", { dimensions: { Temperature: 1 }, symbol: "deltaDegC", difference: true });
-  const deltaDegF = add("deltaDegF", {
-    dimensions: { Temperature: 1 },
-    symbol: "deltaDegF",
-    difference: true,
-    scale: rat(5n, 9n)
-  });
-  add("degC", {
-    dimensions: { Temperature: 1 },
-    symbol: "degC",
-    affine: true,
-    scale: int3(1),
-    offset: rat(27315n, 100n),
-    differenceUnit: deltaDegC
-  }, ["celsius"]);
-  add("degF", {
-    dimensions: { Temperature: 1 },
-    symbol: "degF",
-    affine: true,
-    scale: rat(5n, 9n),
-    offset: rat(45967n, 180n),
-    differenceUnit: deltaDegF
-  }, ["fahrenheit"]);
   return {
     type: "map",
     entries,
@@ -25096,7 +28074,7 @@ function asFraction(value) {
   const integer = integerValue(value);
   return integer === null ? null : new Fraction(integer, 1n);
 }
-function isZero2(value) {
+function isZero5(value) {
   value = semanticLiteralValue(value);
   if (value instanceof Integer)
     return value.value === 0n;
@@ -25176,9 +28154,9 @@ function constructPostfix(operator, operand, span = null, info = DEFAULT_POSTFIX
 function applyAdd(left, right) {
   left = semanticLiteralValue(left);
   right = semanticLiteralValue(right);
-  if (isZero2(left))
+  if (isZero5(left))
     return right;
-  if (isZero2(right))
+  if (isZero5(right))
     return left;
   if (left instanceof Integer && right instanceof Integer)
     return left.add(right);
@@ -25206,7 +28184,7 @@ function applyAdd(left, right) {
 function applySubtract(left, right) {
   left = semanticLiteralValue(left);
   right = semanticLiteralValue(right);
-  if (isZero2(right))
+  if (isZero5(right))
     return left;
   if (left instanceof Integer && right instanceof Integer)
     return left.subtract(right);
@@ -25234,7 +28212,7 @@ function applySubtract(left, right) {
 function applyMultiply(left, right) {
   left = semanticLiteralValue(left);
   right = semanticLiteralValue(right);
-  if (isZero2(left) || isZero2(right))
+  if (isZero5(left) || isZero5(right))
     return new Integer(0n);
   if (isOne2(left))
     return right;
@@ -25254,7 +28232,7 @@ function applyMultiply(left, right) {
 function applyDivide(left, right) {
   left = semanticLiteralValue(left);
   right = semanticLiteralValue(right);
-  if (isZero2(right))
+  if (isZero5(right))
     throw new Error("Structural division by zero");
   if (isOne2(right))
     return left;
@@ -25514,21 +28492,21 @@ function integerComponent(value) {
   return integer === null ? null : integer;
 }
 function componentAdd(left, right, mode) {
-  if (isZero2(left))
+  if (isZero5(left))
     return right;
-  if (isZero2(right))
+  if (isZero5(right))
     return left;
   return mode === "apply" ? applyStructuralBinary("+", left, right) : structuralForm("Sum", [left, right], "construct", combinedSpan(left, right));
 }
 function componentSubtract(left, right, mode) {
-  if (isZero2(right))
+  if (isZero5(right))
     return left;
-  if (isZero2(left))
+  if (isZero5(left))
     return componentNegate(right, mode);
   return mode === "apply" ? applyStructuralBinary("-", left, right) : structuralForm("Difference", [left, right], "construct", combinedSpan(left, right));
 }
 function componentMultiply(left, right, mode) {
-  if (isZero2(left) || isZero2(right))
+  if (isZero5(left) || isZero5(right))
     return new Integer(0n);
   if (isOne2(left))
     return right;
@@ -25537,7 +28515,7 @@ function componentMultiply(left, right, mode) {
   return mode === "apply" ? applyStructuralBinary("*", left, right) : structuralForm("Product", [left, right], "construct", combinedSpan(left, right));
 }
 function componentNegate(value, mode) {
-  if (isZero2(value))
+  if (isZero5(value))
     return value;
   if (value instanceof Integer)
     return value.negate();
@@ -25754,7 +28732,7 @@ function interpretStructuralAlgebra(value, profile) {
     return state.components[0];
   if (!state.usesBasis)
     return state.components[0];
-  const onlyReal = state.components.slice(1).every(isZero2);
+  const onlyReal = state.components.slice(1).every(isZero5);
   if (state.mode === "apply" && onlyReal)
     return state.components[0];
   return structuralAlgebra(profile, state.components, state.mode, structuralSourceSpan(value));
@@ -25862,7 +28840,7 @@ function structuralValueToIr(value) {
   if (isStructuralLiteral(value))
     return structuralValueToIr(value.value);
   if (isStructuralAlgebra(value)) {
-    if (value.components.slice(1).every(isZero2))
+    if (value.components.slice(1).every(isZero5))
       return structuralValueToIr(value.components[0]);
     throw new Error(`Structural ${value.profile} form cannot be represented by scalar symbolic IR`);
   }
@@ -25974,7 +28952,7 @@ function collapseStructuralValue(value, context = null) {
   }
   if (isStructuralAlgebra(value)) {
     const components = value.components.map((component) => collapseStructuralValue(component, context));
-    if (components.slice(1).every(isZero2))
+    if (components.slice(1).every(isZero5))
       return components[0];
     const profile = createStructuralAlgebraProfile(value.profile, value.basis, {
       cayleyDickson: ["Complex", "Quaternion", "Octonion"].includes(value.profile)
@@ -26322,6 +29300,12 @@ function renderSymbolicIr(node, parentPrecedence = 0, side = null) {
     return `|${renderSymbolicIr(node.args[0])}|`;
   if (node.fn === "INTERVAL")
     return node.args.map((arg) => renderSymbolicIr(arg)).join(":");
+  if (node.fn === "BETWEEN") {
+    const [shape, ...values] = node.args;
+    const spelled = String(shape?.args?.[0] ?? shape ?? "");
+    let k = 0;
+    return [...spelled].map((ch) => ch === "_" ? (k++, "_") : ch === "v" ? renderSymbolicIr(values[k++]) : ch === "!" ? ":!" : ":").join("");
+  }
   if (node.fn === "ARRAY")
     return `[${node.args.map((arg) => renderSymbolicIr(arg)).join(", ")}]`;
   if (node.fn === "TUPLE")
@@ -26714,7 +29698,7 @@ function rationalFromIr(node) {
 function rationalToIr(value) {
   return value.denominator === 1n ? literal(value.numerator) : ir("DIV", literal(value.numerator), literal(value.denominator));
 }
-function isZero3(node) {
+function isZero6(node) {
   const value = rationalFromIr(node);
   return Boolean(value && value.numerator === 0n);
 }
@@ -26728,19 +29712,19 @@ function neg(node) {
 }
 function binary(fn, left, right) {
   if (fn === "ADD") {
-    if (isZero3(left))
+    if (isZero6(left))
       return right;
-    if (isZero3(right))
+    if (isZero6(right))
       return left;
   }
   if (fn === "SUB") {
-    if (isZero3(right))
+    if (isZero6(right))
       return left;
-    if (isZero3(left))
+    if (isZero6(left))
       return neg(right);
   }
   if (fn === "MUL") {
-    if (isZero3(left) || isZero3(right))
+    if (isZero6(left) || isZero6(right))
       return literal(0);
     if (isOne3(left))
       return right;
@@ -26748,13 +29732,13 @@ function binary(fn, left, right) {
       return left;
   }
   if (fn === "DIV") {
-    if (isZero3(left))
+    if (isZero6(left))
       return literal(0);
     if (isOne3(right))
       return left;
   }
   if (fn === "POW") {
-    if (isZero3(right))
+    if (isZero6(right))
       return literal(1);
     if (isOne3(right))
       return left;
@@ -26792,7 +29776,12 @@ function derivative(node, variable) {
     return binary("DIV", numerator, binary("POW", cloneIr(right), literal(2)));
   }
   if (node.fn === "POW") {
+    if (independentOf(node, variable))
+      return literal(0);
     const exponent = rationalFromIr(right);
+    if (!exponent && independentOf(right, variable)) {
+      return binary("MUL", binary("MUL", cloneIr(right), binary("POW", cloneIr(left), ir("SUB", cloneIr(right), literal(1)))), derivative(left, variable));
+    }
     if (!exponent || exponent.denominator !== 1n)
       throw new Error("Deriv supports only exact integer literal powers");
     return binary("MUL", binary("MUL", literal(exponent.numerator), binary("POW", cloneIr(left), literal(exponent.numerator - 1n))), derivative(left, variable));
@@ -27170,7 +30159,7 @@ function polynomialAdd2(left, right, subtract = false) {
   for (const [power, coefficient] of right) {
     const incoming = subtract ? neg(cloneIr(coefficient)) : cloneIr(coefficient);
     result.set(power, result.has(power) ? binary("ADD", result.get(power), incoming) : incoming);
-    if (isZero3(result.get(power)))
+    if (isZero6(result.get(power)))
       result.delete(power);
   }
   return result;
@@ -27182,7 +30171,7 @@ function polynomialMultiply2(left, right) {
       const power = leftPower + rightPower;
       const coefficient = binary("MUL", cloneIr(leftCoefficient), cloneIr(rightCoefficient));
       result.set(power, result.has(power) ? binary("ADD", result.get(power), coefficient) : coefficient);
-      if (isZero3(result.get(power)))
+      if (isZero6(result.get(power)))
         result.delete(power);
     }
   }
@@ -27299,7 +30288,7 @@ function polynomialDivide(dividend, divisor) {
       }
       const existing = remainder.get(targetPower) || literal(0);
       const next = binary("SUB", existing, binary("MUL", cloneIr(coefficient), cloneIr(divisorCoefficient)));
-      if (isZero3(next))
+      if (isZero6(next))
         remainder.delete(targetPower);
       else
         remainder.set(targetPower, next);
@@ -27368,7 +30357,7 @@ function gadicIr(node, variable, args) {
   let expression = null;
   for (let index = 0;index < remainders.length; index++) {
     const remainder = polynomialToIr(remainders[index], retrieve(variable));
-    if (isZero3(remainder))
+    if (isZero6(remainder))
       continue;
     const term = signedTerm(remainder, base.expression, BigInt(index));
     if (expression === null)
@@ -27635,8 +30624,9 @@ var symbolicFunctions = {
     impl: ([value, order = 1, variable = null]) => {
       let result = value;
       const count = order instanceof Integer ? Number(order.value) : Number(order || 1);
-      for (let index = 0;index < count; index++)
-        result = calculus(result, variable, "Deriv");
+      for (let index = 0;index < count; index++) {
+        result = typeof result?.__derive === "function" ? result.__derive(variable?.value ?? variable) : calculus(result, variable, "Deriv");
+      }
       return result;
     },
     pure: true,
@@ -27646,6 +30636,8 @@ var symbolicFunctions = {
     impl: ([value, order = 1, variable = null]) => {
       let result = value;
       const count = order instanceof Integer ? Number(order.value) : Number(order || 1);
+      if (typeof result?.__derive === "function")
+        throw new Error("Integrals of piecewise functions are not implemented yet");
       for (let index = 0;index < count; index++)
         result = calculus(result, variable, "Integrate");
       return result;
@@ -31599,6 +34591,9 @@ function formatValue(val, options = {}) {
         return `{= ${entries.join(", ")} }`;
       });
     }
+    if (val.__piecewise?.source) {
+      return `[Piecewise: ${val.__piecewise.source}]`;
+    }
     if (val.type === "function" || val.type === "lambda") {
       return formatCallablePreview(val, val.type === "lambda" ? "Lambda" : "Function");
     }
@@ -32292,7 +35287,7 @@ function evaluateRealSemantic(id, args, limits, check, unsupported) {
 
 // ../rix/src/runtime/math-provider-eval.js
 var asRational5 = (value) => value instanceof Integer ? new Rational(value.value, 1n) : value instanceof Rational && value.denominator !== 0n ? value : null;
-var interval3 = (value) => value instanceof RationalInterval ? value : asRational5(value) ? new RationalInterval(asRational5(value), asRational5(value)) : null;
+var interval4 = (value) => value instanceof RationalInterval ? value : asRational5(value) ? new RationalInterval(asRational5(value), asRational5(value)) : null;
 var size = (value) => value?.type === "exact_expression" ? value.terms.size : 1;
 function rationalBudget(value, limits) {
   const maxDigits = limits.maxdigits;
@@ -32334,7 +35329,7 @@ function budget(value, limits) {
   return value;
 }
 function compareProviderValues(left, right, op) {
-  const a = interval3(left), b = interval3(right);
+  const a = interval4(left), b = interval4(right);
   if (!a || !b) {
     if (["==", "!="].includes(op)) {
       const equal = constantEquality(left, right);
@@ -32396,7 +35391,7 @@ function createProviderEvaluation(reasons, limits) {
       const exponent = asRational5(b);
       if (!exponent || exponent.denominator !== 1n || exponent.numerator > BigInt(limits.maxexponent) || exponent.numerator < -BigInt(limits.maxexponent))
         return unsupported("unsupportedExponent");
-      const n = exponent.numerator, range = interval3(a);
+      const n = exponent.numerator, range = interval4(a);
       if (n <= 0n && (range ? range.containsZero() : true))
         return unsupported(range ? "undefinedPower" : "nonzeroNotEstablished");
       if (range) {
@@ -32416,9 +35411,9 @@ function createProviderEvaluation(reasons, limits) {
       return result;
     }
     if (args.some((v) => v instanceof RationalInterval)) {
-      if (args.some((v) => !interval3(v)))
+      if (args.some((v) => !interval4(v)))
         return unsupported("mixedProviderArithmetic");
-      const x = interval3(a), y = b === undefined ? null : interval3(b);
+      const x = interval4(a), y = b === undefined ? null : interval4(b);
       if (op === "divide" && y.containsZero())
         return unsupported("divisorMayContainZero");
       return check({ add: () => x.add(y), subtract: () => x.subtract(y), multiply: () => x.multiply(y), divide: () => x.divide(y), negate: () => x.negate() }[op]());
@@ -32651,7 +35646,7 @@ function calculusGraphStructuralKey(expression) {
   }
   throw new Error(`Unsupported Calculus expression kind ${String(kind)}`);
 }
-function exactRational2(value) {
+function exactRational4(value) {
   if (value instanceof Rational)
     return value;
   if (value instanceof Integer)
@@ -32661,7 +35656,7 @@ function exactRational2(value) {
   return null;
 }
 function graphConstant(value) {
-  const rational = exactRational2(value);
+  const rational = exactRational4(value);
   if (!rational)
     throw new Error("nonRationalGraphConstant");
   const exact = rational.denominator === 1n ? new Integer(rational.numerator) : rational;
@@ -32994,7 +35989,7 @@ function substituteCalculusGraphVariable(expression, variableValue, replacement,
 function exactGraphValue(expression, value) {
   if (!isExpression(expression) || expressionKind(expression) !== "constant")
     return false;
-  const actual = exactRational2(mapValue(expression, "value"));
+  const actual = exactRational4(mapValue(expression, "value"));
   return actual?.equals(new Rational(value)) === true;
 }
 function graphNegate(value) {
@@ -33766,7 +36761,7 @@ function rationalGraphMultiply(left, right) {
 function recognizeRationalGraphNode(expression, variable, budget) {
   const kind = expressionKind(expression);
   if (kind === "constant") {
-    const value = exactRational2(mapValue(expression, "value"));
+    const value = exactRational4(mapValue(expression, "value"));
     if (!value)
       throw new Error("nonRationalGraphConstant");
     return rationalGraphValue([value], undefined, [], budget);
@@ -34566,7 +37561,7 @@ var DEFAULT_LIMITS = Object.freeze({
   maxComponents: 1e4,
   maxPolynomialDegree: 256
 });
-function exactRational3(value) {
+function exactRational5(value) {
   if (value instanceof Rational)
     return value;
   if (value instanceof Integer)
@@ -34578,7 +37573,7 @@ function exactRational3(value) {
 function normalizePolynomial2(value) {
   if (!Array.isArray(value) || value.length === 0)
     throw new Error("invalidPolynomial");
-  const polynomial = value.map(exactRational3);
+  const polynomial = value.map(exactRational5);
   while (polynomial.length > 1 && polynomial.at(-1).equals(Rational.zero))
     polynomial.pop();
   return polynomial;
@@ -34637,7 +37632,7 @@ function samePolynomialSequence(left, right) {
   return Array.isArray(left) && left.length === right.length && left.every((polynomial, index) => samePolynomial(polynomial, right[index]));
 }
 function polynomialSignAt(polynomial, point) {
-  const x = exactRational3(point);
+  const x = exactRational5(point);
   let value = Rational.zero;
   for (let index = polynomial.length - 1;index >= 0; index -= 1) {
     value = value.multiply(x).add(polynomial[index]);
@@ -34842,7 +37837,7 @@ function monotonicityPartitionFact(value) {
     ...value,
     parent: asSet(value.parent),
     pieces: value.pieces.map(asSet),
-    roots: (value.roots || []).map(exactRational3)
+    roots: (value.roots || []).map(exactRational5)
   };
 }
 function rangeCoverFact(value) {
@@ -35633,7 +38628,7 @@ function integerValue3(value, fallback) {
     return BigInt(value);
   return fallback;
 }
-function exactRational4(value) {
+function exactRational6(value) {
   if (value instanceof Rational)
     return value;
   if (value instanceof Integer)
@@ -35674,7 +38669,7 @@ function normalizedConventions(value) {
 function bindingMap(axes) {
   return map4([...axes].map(([name, range]) => [name, range]));
 }
-function point(value) {
+function point2(value) {
   return RationalIntervalSet.point(value);
 }
 function resultRange(record) {
@@ -35798,7 +38793,7 @@ function partitionBoxes(box, options) {
 function centerAxes(box) {
   return new Map([...box.axes].map(([name, range]) => [
     name,
-    point(midpoint(range.components[0]))
+    point2(midpoint(range.components[0]))
   ]));
 }
 function deltaAxes(box) {
@@ -35997,7 +38992,7 @@ function combineCoefficients(left, right, leftScale, rightScale) {
 function affineEvaluate(expression, box, state, conventions) {
   const kind = expressionKind2(expression);
   if (kind === "constant") {
-    const value = exactRational4(mapValue2(expression, "value"));
+    const value = exactRational6(mapValue2(expression, "value"));
     if (!value)
       throw new Error("affineRequiresExactRationalConstants");
     return affineForm(value);
@@ -36026,7 +39021,7 @@ function affineEvaluate(expression, box, state, conventions) {
     throw new Error("affineOperatorArity");
   const left = affineEvaluate(operands[0], box, state, conventions);
   if (operation === "power") {
-    const exponent = expressionKind2(operands[1]) === "constant" ? exactRational4(mapValue2(operands[1], "value")) : null;
+    const exponent = expressionKind2(operands[1]) === "constant" ? exactRational6(mapValue2(operands[1], "value")) : null;
     if (!exponent || exponent.denominator !== 1n || exponent.numerator < 0n || exponent.numerator > 32n) {
       throw new Error("affinePowerRequiresSmallNonnegativeInteger");
     }
@@ -36117,7 +39112,7 @@ function evaluateTaylorModelBoxRange(expression, gradientCollection, hessianColl
     const gradient = checkedGradient(expression, gradientCollection, box);
     const hessian = checkedHessian(expression, hessianCollection, box);
     const partitions = partitionBoxes(box, options);
-    const half = point(new Rational(1, 2));
+    const half = point2(new Rational(1, 2));
     const records = partitions.map((partition) => {
       const centers = centerAxes(partition);
       const deltas = deltaAxes(partition);
@@ -36132,7 +39127,7 @@ function evaluateTaylorModelBoxRange(expression, gradientCollection, hessianColl
         gradientRanges.push(derivative);
         enclosure = add(enclosure, multiply(derivative, deltas.get(gradient.variables[index])));
       }
-      let remainder = point(Rational.zero);
+      let remainder = point2(Rational.zero);
       for (let row = 0;row < hessian.variables.length; row += 1) {
         const rangeRow = [];
         for (let column = 0;column < hessian.variables.length; column += 1) {
@@ -36388,11 +39383,11 @@ function evaluateKrawczykBox(expressions, jacobianCollection, source, options = 
         for (let column = 0;column < current.dimension; column += 1) {
           base = base.subtract(preconditioner[row][column].multiply(functionAtCenter[column]));
         }
-        let operator = point(base);
+        let operator = point2(base);
         for (let axis = 0;axis < current.dimension; axis += 1) {
-          let coefficient = point(row === axis ? Rational.one : Rational.zero);
+          let coefficient = point2(row === axis ? Rational.one : Rational.zero);
           for (let column = 0;column < current.dimension; column += 1) {
-            coefficient = subtract(coefficient, multiply(point(preconditioner[row][column]), jacobianRange[column][axis]));
+            coefficient = subtract(coefficient, multiply(point2(preconditioner[row][column]), jacobianRange[column][axis]));
           }
           operator = add(operator, multiply(coefficient, deltas.get(current.variables[axis])));
         }
@@ -36613,9 +39608,9 @@ var BOX_SUBDIVISION_SCHEMA = "rix.numerics.box-subdivision@1";
 var VALIDATED_BOX_CHECKER = "rix.runtime.validated-box-checker@1";
 var MAX_RATIONAL_DIGITS = 4096;
 var MAX_REPLAY_TEXT = 16 * 1024 * 1024;
-var ZERO2 = Rational.zero;
-var point2 = (value) => new RationalInterval(rational2(value, "intervalPoint"), value);
-var seq = (value) => Array.isArray(value) ? value : Array.isArray(value?.values) ? value.values : null;
+var ZERO5 = Rational.zero;
+var point3 = (value) => new RationalInterval(rational2(value, "intervalPoint"), value);
+var seq2 = (value) => Array.isArray(value) ? value : Array.isArray(value?.values) ? value.values : null;
 var text10 = (value) => typeof value === "string" ? value : value?.type === "string" ? value.value : null;
 function field2(value, name, fallback = null) {
   const entries = value instanceof Map ? value : value?.entries instanceof Map ? value.entries : null;
@@ -36638,7 +39633,7 @@ function rational2(value, label) {
     throw new Error("validatedRationalDigitBudgetExceeded");
   return result;
 }
-function interval4(value, label) {
+function interval5(value, label) {
   if (value instanceof RationalInterval) {
     rational2(value.low, label);
     rational2(value.high, label);
@@ -36647,11 +39642,11 @@ function interval4(value, label) {
   if (value instanceof RationalIntervalSet) {
     if (!value.isBounded || value.isEmpty || value.componentCount !== 1 || !value.components[0].lowClosed || !value.components[0].highClosed)
       throw new Error(`${label}RequiresClosedBoundedInterval`);
-    return interval4(value.toRationalInterval(), label);
+    return interval5(value.toRationalInterval(), label);
   }
   if (text10(field2(value, "schema")) === "rix.ball@1")
-    return interval4(field2(value, "interval"), label);
-  return point2(rational2(value, label));
+    return interval5(field2(value, "interval"), label);
+  return point3(rational2(value, label));
 }
 function count(value, fallback, maximum, name, minimum = 0) {
   const exact = value === null ? new Rational(fallback) : rational2(value, name);
@@ -36664,13 +39659,13 @@ function vector(value, label) {
     if (value.shape.length !== 1 || value.shape[0] < 1 || value.shape[0] > 16)
       throw new Error(`${label}DimensionOutOfRange`);
     const result = [];
-    forEachShapedCell2(value, (entry) => result.push(interval4(entry, label)));
+    forEachShapedCell2(value, (entry) => result.push(interval5(entry, label)));
     return result;
   }
-  const values = seq(value);
+  const values = seq2(value);
   if (!values || values.length < 1 || values.length > 16)
     throw new Error(`${label}DimensionOutOfRange`);
-  return values.map((entry) => interval4(entry, label));
+  return values.map((entry) => interval5(entry, label));
 }
 function matrix(value, label) {
   if (isShaped(value)) {
@@ -36678,26 +39673,26 @@ function matrix(value, label) {
       throw new Error(`${label}MustBeSquareAtMost16`);
     const result = Array.from({ length: value.shape[0] }, () => []);
     forEachShapedCell2(value, (entry, tuple) => {
-      result[tuple[0] - 1][tuple[1] - 1] = interval4(entry, label);
+      result[tuple[0] - 1][tuple[1] - 1] = interval5(entry, label);
     });
     return result;
   }
-  const rows = seq(value);
-  if (!rows || rows.length < 1 || rows.length > 16 || rows.some((row) => seq(row)?.length !== rows.length))
+  const rows = seq2(value);
+  if (!rows || rows.length < 1 || rows.length > 16 || rows.some((row) => seq2(row)?.length !== rows.length))
     throw new Error(`${label}MustBeSquareAtMost16`);
-  return rows.map((row) => seq(row).map((entry) => interval4(entry, label)));
+  return rows.map((row) => seq2(row).map((entry) => interval5(entry, label)));
 }
 var midpoint2 = (value) => value.low.add(value.high).divide(new Rational(2));
-var containsZero = (value) => !value.low.greaterThan(ZERO2) && !value.high.lessThan(ZERO2);
-var add2 = (a, b) => interval4(a.add(b), "sum");
-var sub = (a, b) => interval4(a.subtract(b), "difference");
-var mul = (a, b) => interval4(a.multiply(b), "product");
-var div = (a, b) => interval4(a.divide(b), "quotient");
-var sum = (values) => values.reduce(add2, point2(ZERO2));
+var containsZero = (value) => !value.low.greaterThan(ZERO5) && !value.high.lessThan(ZERO5);
+var add2 = (a, b) => interval5(a.add(b), "sum");
+var sub = (a, b) => interval5(a.subtract(b), "difference");
+var mul = (a, b) => interval5(a.multiply(b), "product");
+var div = (a, b) => interval5(a.divide(b), "quotient");
+var sum2 = (values) => values.reduce(add2, point3(ZERO5));
 var norm = (rows) => rows.reduce((largest, row) => {
-  const total = row.reduce((a, b) => a.add(b.abs()), ZERO2);
+  const total = row.reduce((a, b) => a.add(b.abs()), ZERO5);
   return total.greaterThan(largest) ? total : largest;
-}, ZERO2);
+}, ZERO5);
 var freeze = (value) => Object.freeze(value);
 function optionsObject(value) {
   const entries = value instanceof Map ? value : value?.entries instanceof Map ? value.entries : new Map(Object.entries(value || {}));
@@ -36748,11 +39743,11 @@ function evaluateIntervalLinearSolve(matrixSource, rhsSource, options = {}) {
   const inverseMidpoint = invertRationalMatrix(midpointMatrix);
   const condition = inverseMidpoint ? rational2(norm(midpointMatrix).multiply(norm(inverseMidpoint)), "conditionEstimate") : null;
   const threshold = rational2(field2(options, "illConditionThreshold", new Rational(1e8)), "illConditionThreshold");
-  if (!threshold.greaterThan(ZERO2))
+  if (!threshold.greaterThan(ZERO5))
     throw new Error("illConditionThresholdMustBePositive");
   const diagnostics = condition?.greaterThan(threshold) ? ["illConditionedMidpointMatrix"] : [];
-  const rows = preconditioner.map((row) => Array.from({ length: n }, (_, column) => sum(row.map((entry, k) => mul(point2(entry), A[k][column])))));
-  const right = preconditioner.map((row) => sum(row.map((entry, k) => mul(point2(entry), b[k]))));
+  const rows = preconditioner.map((row) => Array.from({ length: n }, (_, column) => sum2(row.map((entry, k) => mul(point3(entry), A[k][column])))));
+  const right = preconditioner.map((row) => sum2(row.map((entry, k) => mul(point3(entry), b[k]))));
   const pivots = [], stages = [];
   let eliminations = 0;
   for (let column = 0;column < n; column += 1) {
@@ -36782,17 +39777,17 @@ function evaluateIntervalLinearSolve(matrixSource, rhsSource, options = {}) {
       for (let j = column + 1;j < n; j += 1)
         rows[row][j] = sub(rows[row][j], mul(factor, rows[column][j]));
       right[row] = sub(right[row], mul(factor, right[column]));
-      rows[row][column] = point2(ZERO2);
+      rows[row][column] = point3(ZERO5);
       eliminations += 1;
       stages.push({ column: column + 1, row: row + 1, factor, before, beforeRhs, after: [...rows[row]], afterRhs: right[row] });
     }
   }
   const solution = Array(n);
   for (let row = n - 1;row >= 0; row -= 1) {
-    const remainder = sum(rows[row].slice(row + 1).map((entry, index) => mul(entry, solution[row + 1 + index])));
+    const remainder = sum2(rows[row].slice(row + 1).map((entry, index) => mul(entry, solution[row + 1 + index])));
     solution[row] = div(sub(right[row], remainder), rows[row][row]);
   }
-  const residual = A.map((row, index) => sub(sum(row.map((entry, j) => mul(entry, solution[j]))), b[index]));
+  const residual = A.map((row, index) => sub(sum2(row.map((entry, j) => mul(entry, solution[j]))), b[index]));
   return freeze({
     ...base,
     status: "enclosed",
@@ -36811,7 +39806,7 @@ function evaluateIntervalLinearSolve(matrixSource, rhsSource, options = {}) {
     work: { dimension: n, eliminations }
   });
 }
-var axes = (box) => box.variables.map((name) => interval4(box.axes.get(name), "boxAxis"));
+var axes = (box) => box.variables.map((name) => interval5(box.axes.get(name), "boxAxis"));
 var boxOf = (names, ranges) => createRationalBox(new Map(names.map((name, index) => [name, ranges[index]])));
 var width = (value) => value.high.subtract(value.low);
 function intersect(a, b) {
@@ -36862,7 +39857,7 @@ function evaluateIntervalNewtonBox(expressions, jacobian, source, options = {}, 
     }
     let image;
     try {
-      image = linear.solution.map((entry, index) => sub(point2(data.center[index]), entry));
+      image = linear.solution.map((entry, index) => sub(point3(data.center[index]), entry));
     } catch (error) {
       if (error.message !== "validatedRationalDigitBudgetExceeded")
         throw error;
@@ -36880,7 +39875,7 @@ function evaluateIntervalNewtonBox(expressions, jacobian, source, options = {}, 
       try {
         const check = checkedSystemBoxData(expressions, jacobian, candidate, graphOptions, conventions);
         graphEvaluations += check.graphEvaluations;
-        if (check.functionRange.every((entry) => entry.low.equals(ZERO2) && entry.high.equals(ZERO2)))
+        if (check.functionRange.every((entry) => entry.low.equals(ZERO5) && entry.high.equals(ZERO5)))
           boundaryRoot = image.map((entry) => entry.low);
       } catch {}
     }
@@ -36925,8 +39920,8 @@ function evaluateIntervalNewtonBox(expressions, jacobian, source, options = {}, 
 function subdivisionOptions(options) {
   const maxBoxes = count(field2(options, "maxBoxes", field2(options, "maxWork")), 64, 4096, "maxBoxes");
   const maxDepth = count(field2(options, "maxDepth"), 20, 128, "maxDepth");
-  const minWidth = rational2(field2(options, "minWidth", ZERO2), "minWidth");
-  if (minWidth.lessThan(ZERO2))
+  const minWidth = rational2(field2(options, "minWidth", ZERO5), "minWidth");
+  if (minWidth.lessThan(ZERO5))
     throw new Error("minWidthMustBeNonnegative");
   const method = text10(field2(options, "method", "intervalNewton"));
   if (!["intervalNewton", "krawczyk"].includes(method))
@@ -37022,7 +40017,7 @@ function canonical(value, state = { nodes: 0, seen: new Set }, depth = 0) {
   if (value instanceof Integer || value instanceof Rational || typeof value === "number" || typeof value === "bigint")
     return ["number", textBudget(state, rational2(value, "replayNumber").toString())];
   if (value instanceof RationalInterval)
-    return ["interval", textBudget(state, String(interval4(value, "replayInterval")))];
+    return ["interval", textBudget(state, String(interval5(value, "replayInterval")))];
   if (value instanceof RationalIntervalSet) {
     for (const component of value.components) {
       if (component.low)
@@ -37042,7 +40037,7 @@ function canonical(value, state = { nodes: 0, seen: new Set }, depth = 0) {
     throw new Error("cyclicValidatedReplayClaim");
   state.seen.add(value);
   try {
-    const values = seq(value);
+    const values = seq2(value);
     if (values)
       return ["sequence", values.map((entry) => canonical(entry, state, depth + 1))];
     const entries = value instanceof Map ? value : value?.entries instanceof Map ? value.entries : new Map(Object.entries(value));
@@ -37459,7 +40454,7 @@ function selectGraphicFrame(value, selected = 1, options = {}) {
 
 // ../rix/src/runtime/linked-views.js
 var str2 = (value) => ({ type: "string", value });
-var seq2 = (values) => ({ type: "sequence", values });
+var seq3 = (values) => ({ type: "sequence", values });
 var map5 = (entries) => ({ type: "map", entries: new Map(entries) });
 var text11 = (v) => typeof v === "string" ? v : v?.type === "string" ? v.value : null;
 var values2 = (v) => Array.isArray(v) ? v : v?.values;
@@ -37473,7 +40468,7 @@ function field4(value, key, fallback = null) {
   }
   return value?.[key] ?? fallback;
 }
-function exact4(v, label) {
+function exact5(v, label) {
   const result = v instanceof Integer ? new Rational(v.value) : v instanceof Rational ? v : typeof v === "number" && Number.isSafeInteger(v) ? new Rational(v) : null;
   if (!result || result.denominator === 0n)
     throw new Error(`${label}RequiresExactRational`);
@@ -37482,12 +40477,12 @@ function exact4(v, label) {
   return result;
 }
 function limit(v, fallback, max, label) {
-  const n = v === null ? new Rational(fallback) : exact4(v, label);
+  const n = v === null ? new Rational(fallback) : exact5(v, label);
   if (n.denominator !== 1n || n.numerator < 1n || n.numerator > BigInt(max))
     throw new Error(`${label}OutOfRange`);
   return Number(n.numerator);
 }
-function normalize2(view) {
+function normalize4(view) {
   if (outputValueKind(view) === "graphic")
     return { graphic: view, snapshot: null };
   if (text11(field4(view, "schema")) === "rix.scene3d.snapshot@1" && outputValueKind(field4(view, "value")) === "graphic")
@@ -37499,10 +40494,10 @@ function createLinkedViews(source, links, options = {}) {
   if (!views || views.length < 1 || views.length > 16 || !groups || groups.length > 4096)
     throw new Error("linkedViewsPanelOrGroupBudgetExceeded");
   const columns = limit(field4(options, "columns"), views.length, 16, "linkedColumns");
-  const gap = exact4(field4(options, "gap", new Integer(16n)), "linkedGap");
+  const gap = exact5(field4(options, "gap", new Integer(16n)), "linkedGap");
   if (gap.lessThan(Rational.zero))
     throw new Error("linkedGapMustBeNonnegative");
-  const input = views.map(normalize2);
+  const input = views.map(normalize4);
   const serialize = createFrameSerializer();
   const snapshotMetadata = (snapshot) => snapshot ? map5(["schema", "source", "uncertainty", "diagnostics"].map((key) => [key, field4(snapshot, key)])) : null;
   for (const { graphic, snapshot } of input) {
@@ -37570,18 +40565,18 @@ function createLinkedViews(source, links, options = {}) {
     group.push(id);
     connected.set(key, group);
   }
-  const sizes = input.map(({ graphic }) => graphic.size.map((v) => exact4(v, "linkedPanelSize")));
+  const sizes = input.map(({ graphic }) => graphic.size.map((v) => exact5(v, "linkedPanelSize")));
   if (sizes.some((size) => size.some((v) => !v.greaterThan(Rational.zero))))
     throw new Error("linkedPanelSizeMustBePositive");
   const maximum = (axis) => sizes.reduce((largest, size) => size[axis].greaterThan(largest) ? size[axis] : largest, Rational.zero);
   const width = maximum(0), height = maximum(1);
   const children = trees.map((tree, i) => {
     const offset = [width.add(gap).multiply(new Rational(i % columns)), height.add(gap).multiply(new Rational(Math.floor(i / columns)))];
-    return createTransform([seq2(tree), map5([["translate", seq2(offset)]]), map5([["stroke", str2("none")]])]);
+    return createTransform([seq3(tree), map5([["translate", seq3(offset)]]), map5([["stroke", str2("none")]])]);
   });
   const panels = input.map(({ graphic, snapshot }, i) => map5([["panel", new Integer(BigInt(i + 1))], ["ids", map5([...maps[i]].map(([original, id]) => [original, str2(id)]))], ["sourceMetadata", map5(graphic.metadata || [])], ["snapshot", snapshotMetadata(snapshot)]]));
-  const metadata = map5([["schema", str2("rix.graphics.linked-views@1")], ["linkedSelection", seq2([...connected.values()].map((ids) => seq2(ids.map(str2))))], ["panels", seq2(panels)], ["selectionMeaning", str2("explicitSharedRetainedObjects")], ["displayAddsCertification", null]]);
-  const result = createGraphic([seq2([width.add(gap).multiply(new Rational(Math.min(columns, views.length))).subtract(gap), height.add(gap).multiply(new Rational(Math.ceil(views.length / columns))).subtract(gap)]), seq2(children), metadata]);
+  const metadata = map5([["schema", str2("rix.graphics.linked-views@1")], ["linkedSelection", seq3([...connected.values()].map((ids) => seq3(ids.map(str2))))], ["panels", seq3(panels)], ["selectionMeaning", str2("explicitSharedRetainedObjects")], ["displayAddsCertification", null]]);
+  const result = createGraphic([seq3([width.add(gap).multiply(new Rational(Math.min(columns, views.length))).subtract(gap), height.add(gap).multiply(new Rational(Math.ceil(views.length / columns))).subtract(gap)]), seq3(children), metadata]);
   serialize(result);
   return result;
 }
@@ -37591,7 +40586,7 @@ var IMPLICIT_REGION_SCHEMA = "rix.geometry.implicit-region@1";
 var IMPLICIT_REGION_CHECKER = "rix.runtime.implicit-region-checker@1";
 var zero = Rational.zero;
 var text12 = (v) => typeof v === "string" ? v : v?.value;
-var seq3 = (v) => Array.isArray(v) ? v : v?.values;
+var seq4 = (v) => Array.isArray(v) ? v : v?.values;
 function field5(value, key, fallback = null) {
   const entries = value instanceof Map ? value : value?.entries instanceof Map ? value.entries : new Map(Object.entries(value || {}));
   for (const [name, v] of entries)
@@ -37602,7 +40597,7 @@ function field5(value, key, fallback = null) {
 function optionsObject2(v) {
   return Object.fromEntries([...v instanceof Map ? v : v?.entries instanceof Map ? v.entries : new Map(Object.entries(v || {}))].map(([k, v]) => [k.toLowerCase(), v]));
 }
-function exact5(v, label) {
+function exact6(v, label) {
   const n = v instanceof Rational ? v : v instanceof Integer ? new Rational(v.value) : typeof v === "number" && Number.isSafeInteger(v) ? new Rational(v) : null;
   if (!n || n.denominator === 0n)
     throw new Error(`${label}RequiresExactRational`);
@@ -37610,7 +40605,7 @@ function exact5(v, label) {
   return n;
 }
 function count2(v, fallback, maximum, label) {
-  const n = v === null ? new Rational(fallback) : exact5(v, label);
+  const n = v === null ? new Rational(fallback) : exact6(v, label);
   if (n.denominator !== 1n || n.numerator < 0n || n.numerator > BigInt(maximum))
     throw new Error(`${label}OutOfRange`);
   return Number(n.numerator);
@@ -37621,10 +40616,10 @@ var width2 = (v) => v.high.subtract(v.low);
 function affineExpression(expression, box, affine) {
   if (affine === null)
     return expression;
-  const names = seq3(field5(affine, "variables"))?.map(text12), matrix = seq3(field5(affine, "matrix"))?.map(seq3), offset = seq3(field5(affine, "offset"));
+  const names = seq4(field5(affine, "variables"))?.map(text12), matrix = seq4(field5(affine, "matrix"))?.map(seq4), offset = seq4(field5(affine, "offset"));
   if (!names || names.length < 1 || names.length > 8 || names.some((n) => typeof n !== "string" || !n) || new Set(names.map((n) => n.toLowerCase())).size !== names.length || !matrix || !offset || matrix.length !== names.length || offset.length !== names.length || matrix.some((r) => !r || r.length !== box.dimension))
     throw new Error("implicitAffineDimensionMismatch");
-  const replacements = new Map(names.map((name, i) => [name.toLowerCase(), matrix[i].reduce((sum, c, j) => expressionOperation("add", [sum, expressionOperation("multiply", [expressionConstant(exact5(c, "affineCoefficient")), expressionVariable(box.variables[j])])]), expressionConstant(exact5(offset[i], "affineOffset")))]));
+  const replacements = new Map(names.map((name, i) => [name.toLowerCase(), matrix[i].reduce((sum, c, j) => expressionOperation("add", [sum, expressionOperation("multiply", [expressionConstant(exact6(c, "affineCoefficient")), expressionVariable(box.variables[j])])]), expressionConstant(exact6(offset[i], "affineOffset")))]));
   let visits = 0;
   function walk(node, depth = 0) {
     if (++visits > 4096 || depth > 32)
@@ -37638,9 +40633,9 @@ function affineExpression(expression, box, affine) {
       return replacements.get(text12(field5(node, "name"))?.toLowerCase()) || node;
     }
     if (kind === "operator")
-      return expressionOperation(text12(field5(node, "operation")), seq3(field5(node, "operands")).map((v) => walk(v, depth + 1)));
+      return expressionOperation(text12(field5(node, "operation")), seq4(field5(node, "operands")).map((v) => walk(v, depth + 1)));
     if (kind === "apply")
-      return expressionApplication(text12(field5(node, "semanticid")), text12(field5(node, "name")), seq3(field5(node, "arguments")).map((v) => walk(v, depth + 1)));
+      return expressionApplication(text12(field5(node, "semanticid")), text12(field5(node, "name")), seq4(field5(node, "arguments")).map((v) => walk(v, depth + 1)));
     throw new Error("unsupportedImplicitAffineGraph");
   }
   return walk(expression);
@@ -37674,10 +40669,10 @@ function evaluateImplicitRegion(expression, source, options = {}, conventions = 
   const relation = text12(field5(options, "relation", "eq"));
   if (!["eq", "le", "ge"].includes(relation))
     throw new Error("implicitRegionRelationMustBeEqLeGe");
-  const level = exact5(field5(options, "level", zero), "implicitLevel");
+  const level = exact6(field5(options, "level", zero), "implicitLevel");
   const maxCells = count2(field5(options, "maxCells"), 127, 4096, "implicitMaxCells");
   const maxDepth = count2(field5(options, "maxDepth"), 8, 64, "implicitMaxDepth");
-  const maxWidth = exact5(field5(options, "maxWidth", new Rational(1, 16)), "implicitMaxWidth");
+  const maxWidth = exact6(field5(options, "maxWidth", new Rational(1, 16)), "implicitMaxWidth");
   if (maxWidth.lessThan(zero))
     throw new Error("implicitMaxWidthMustBeNonnegative");
   const maxEvidenceText = count2(field5(options, "maxEvidenceText"), 16 * 1024 * 1024, 16 * 1024 * 1024, "implicitMaxEvidenceText");
@@ -37819,7 +40814,7 @@ function optionsMap(value) {
   const entries = value instanceof Map ? value : value?.entries instanceof Map ? value.entries : new Map(Object.entries(value || {}));
   return Object.fromEntries([...entries].map(([key, entry]) => [String(key).toLowerCase(), entry]));
 }
-function exact6(value, label) {
+function exact7(value, label) {
   const result = value instanceof Rational ? value : value instanceof Integer ? new Rational(value.value) : typeof value === "number" && Number.isSafeInteger(value) ? new Rational(value) : null;
   if (!result || result.denominator === 0n)
     throw new Error(`${label}RequiresExactRational`);
@@ -37827,7 +40822,7 @@ function exact6(value, label) {
   return result;
 }
 function limit2(value, fallback, max, label) {
-  const number = value === null ? new Rational(fallback) : exact6(value, label);
+  const number = value === null ? new Rational(fallback) : exact7(value, label);
   if (number.denominator !== 1n || number.numerator < 0n || number.numerator > BigInt(max))
     throw new Error(`${label}OutOfRange`);
   return Number(number.numerator);
@@ -37835,7 +40830,7 @@ function limit2(value, fallback, max, label) {
 var ranges2 = (box) => box.variables.map((name) => box.axes.get(name).toRationalInterval());
 var width3 = (interval) => interval.high.subtract(interval.low);
 var mid = (interval) => interval.low.add(interval.high).divide(new Rational(2));
-var point3 = (value) => new RationalInterval(value, value);
+var point4 = (value) => new RationalInterval(value, value);
 var hasZero = (value) => !value.low.greaterThan(zero2) && !value.high.lessThan(zero2);
 var boxOf3 = (names, intervals) => createRationalBox(new Map(names.map((name, i) => [name, intervals[i]])));
 function replaceAxis(box, axis, value) {
@@ -37866,15 +40861,15 @@ function cellClassification(expression, gradient, box, options, conventions) {
       if (hasZero(derivative))
         continue;
       const independent = 1 - dependent;
-      const lower = evaluate(replaceAxis(box, dependent, point3(intervals[dependent].low)));
-      const upper = evaluate(replaceAxis(box, dependent, point3(intervals[dependent].high)));
+      const lower = evaluate(replaceAxis(box, dependent, point4(intervals[dependent].low)));
+      const upper = evaluate(replaceAxis(box, dependent, point4(intervals[dependent].high)));
       const increasing = derivative.low.greaterThan(zero2);
       const bracket = increasing ? !lower.range.high.greaterThan(zero2) && !upper.range.low.lessThan(zero2) : !lower.range.low.lessThan(zero2) && !upper.range.high.greaterThan(zero2);
       if (!bracket)
         continue;
       const center = mid(intervals[dependent]);
-      const middle = evaluate(replaceAxis(box, dependent, point3(center)));
-      const image = point3(center).subtract(middle.range.divide(derivative));
+      const middle = evaluate(replaceAxis(box, dependent, point4(center)));
+      const image = point4(center).subtract(middle.range.divide(derivative));
       const contracted = intersect2(intervals[dependent], image);
       if (!contracted)
         throw new Error("implicitChartContainmentMismatch");
@@ -37930,7 +40925,7 @@ function evaluateImplicitTrace(expression, gradient, source, options = {}, conve
     throw new Error("implicitTraceRequiresTwoDimensions");
   const maxBoxes = limit2(field6(options, "maxBoxes", field6(options, "maxWork")), 128, 4096, "implicitMaxBoxes");
   const maxDepth = limit2(field6(options, "maxDepth"), 12, 128, "implicitMaxDepth");
-  const maxWidth = exact6(field6(options, "maxWidth", zero2), "implicitMaxWidth");
+  const maxWidth = exact7(field6(options, "maxWidth", zero2), "implicitMaxWidth");
   if (maxWidth.lessThan(zero2))
     throw new Error("implicitMaxWidthMustBeNonnegative");
   const maxEvidenceText = limit2(field6(options, "maxEvidenceText"), 16 * 1024 * 1024, 16 * 1024 * 1024, "implicitMaxEvidenceText");
@@ -38803,6 +41798,211 @@ function captureIrValue(irNode, mode, context, evaluate) {
   }
   const value = evaluate(irNode);
   return captureResolvedValue(value, mode);
+}
+
+// ../rix/src/runtime/integer-types.js
+var INTEGER_SEARCH_BUDGET = 1e4;
+var mod = (a, m) => (a % m + m) % m;
+var gcd3 = (a, b) => {
+  a = a < 0n ? -a : a;
+  b = b < 0n ? -b : b;
+  while (b)
+    [a, b] = [b, a % b];
+  return a;
+};
+var lcm2 = (a, b) => a / gcd3(a, b) * b;
+var big = (value) => {
+  if (value === null || value === undefined)
+    return null;
+  if (typeof value === "bigint")
+    return value;
+  if (typeof value === "number")
+    return BigInt(value);
+  if (value instanceof Integer)
+    return value.value;
+  if (value instanceof Rational) {
+    if (value.denominator !== 1n)
+      throw new Error("Integer type shapes need integer bounds and residues");
+    return value.numerator;
+  }
+  if (typeof value === "string")
+    return BigInt(value);
+  throw new Error("Integer type shapes need integer bounds and residues");
+};
+function normalizeShape(spec = {}) {
+  const m = big(spec.mod) ?? 1n;
+  if (m <= 0n)
+    throw new Error("An integer type's modulus must be positive");
+  const raw = spec.residues === undefined || spec.residues === null ? [0n] : spec.residues;
+  const residues = [...new Set((m === 1n ? [0n] : raw.map((r) => mod(big(r), m))).map(String))].map((r) => BigInt(r)).sort((a, b) => a < b ? -1 : a > b ? 1 : 0);
+  if (residues.length === 0)
+    throw new Error("An integer type needs at least one residue");
+  const min = big(spec.min);
+  const max = big(spec.max);
+  let shape = { mod: m, residues, min, max };
+  for (let d = 1n;d < m; d++) {
+    if (m % d !== 0n)
+      continue;
+    const reduced = [...new Set(residues.map((r) => String(mod(r, d))))].map((r) => BigInt(r));
+    const expanded = [];
+    for (let k = 0n;k < m / d; k++)
+      for (const r of reduced)
+        expanded.push(r + k * d);
+    if (expanded.length === residues.length) {
+      shape = { mod: d, residues: reduced.sort((a, b) => a < b ? -1 : a > b ? 1 : 0), min, max };
+      break;
+    }
+  }
+  return Object.freeze(shape);
+}
+var INTEGER_SHAPES = Object.freeze({
+  integer: normalizeShape({}),
+  natural: normalizeShape({ min: 0n }),
+  positive: normalizeShape({ min: 1n }),
+  negative: normalizeShape({ max: -1n }),
+  even: normalizeShape({ mod: 2n, residues: [0n] }),
+  odd: normalizeShape({ mod: 2n, residues: [1n] })
+});
+var BUILTIN_INTEGER_TYPE_NAMES = Object.freeze(["Natural", "Positive", "Negative", "Even", "Odd"]);
+function shapeHas(shape, n) {
+  if (shape.min !== null && n < shape.min)
+    return false;
+  if (shape.max !== null && n > shape.max)
+    return false;
+  return shape.residues.includes(mod(n, shape.mod));
+}
+function intersectShapes(a, b) {
+  const m = lcm2(a.mod, b.mod);
+  const residues = [];
+  for (let r = 0n;r < m; r++) {
+    if (a.residues.includes(mod(r, a.mod)) && b.residues.includes(mod(r, b.mod)))
+      residues.push(r);
+  }
+  const min = a.min === null ? b.min : b.min === null ? a.min : a.min > b.min ? a.min : b.min;
+  const max = a.max === null ? b.max : b.max === null ? a.max : a.max < b.max ? a.max : b.max;
+  if (residues.length === 0 || min !== null && max !== null && min > max)
+    return { empty: true };
+  return normalizeShape({ mod: m, residues, min, max });
+}
+function complementShape(shape) {
+  const hasBounds = shape.min !== null || shape.max !== null;
+  const restricted = shape.residues.length < Number(shape.mod);
+  if (!hasBounds) {
+    if (!restricted)
+      return { empty: true };
+    const residues = [];
+    for (let r = 0n;r < shape.mod; r++)
+      if (!shape.residues.includes(r))
+        residues.push(r);
+    return normalizeShape({ mod: shape.mod, residues });
+  }
+  if (restricted)
+    return null;
+  if (shape.min !== null && shape.max === null)
+    return normalizeShape({ max: shape.min - 1n });
+  if (shape.max !== null && shape.min === null)
+    return normalizeShape({ min: shape.max + 1n });
+  return null;
+}
+function shapeNext(shape, n, strict = false) {
+  let start = strict ? n + 1n : n;
+  if (shape.min !== null && start < shape.min)
+    start = shape.min;
+  const base = start - mod(start, shape.mod);
+  for (const offset of [0n, shape.mod]) {
+    for (const r of shape.residues) {
+      const candidate = base + offset + r;
+      if (candidate >= start) {
+        return shape.max !== null && candidate > shape.max ? null : candidate;
+      }
+    }
+  }
+  return null;
+}
+function shapePrev(shape, n, strict = false) {
+  let start = strict ? n - 1n : n;
+  if (shape.max !== null && start > shape.max)
+    start = shape.max;
+  const base = start - mod(start, shape.mod);
+  for (const offset of [0n, -shape.mod]) {
+    for (let i = shape.residues.length - 1;i >= 0; i--) {
+      const candidate = base + offset + shape.residues[i];
+      if (candidate <= start) {
+        return shape.min !== null && candidate < shape.min ? null : candidate;
+      }
+    }
+  }
+  return null;
+}
+function buildIntegerConstraint(chain, resolve) {
+  let shape = INTEGER_SHAPES.integer;
+  let empty = false;
+  const tests = [];
+  const hooks = [];
+  for (const { name, exclude } of chain) {
+    const entry = resolve(name);
+    if (entry.shape) {
+      const part = exclude ? complementShape(entry.shape) : entry.shape;
+      if (part === null) {
+        tests.push((n) => !shapeHas(entry.shape, n));
+        continue;
+      }
+      if (part.empty) {
+        empty = true;
+        continue;
+      }
+      const joined = intersectShapes(shape, part);
+      if (joined.empty)
+        empty = true;
+      else
+        shape = joined;
+      continue;
+    }
+    tests.push(exclude ? (n) => !entry.test(n) : entry.test);
+    if (!exclude && (entry.next || entry.prev))
+      hooks.push(entry);
+  }
+  const text = chain.length ? chain.map((t) => `::${t.exclude ? "!" : ""}${t.name}`).join("") : "::Integer";
+  if (empty) {
+    return { empty: true, shape: null, test: () => false, next: () => null, prev: () => null, text };
+  }
+  if (tests.length === 0) {
+    return {
+      shape,
+      test: (n) => shapeHas(shape, n),
+      next: (n, strict = false) => shapeNext(shape, n, strict),
+      prev: (n, strict = false) => shapePrev(shape, n, strict),
+      text
+    };
+  }
+  const test = (n) => shapeHas(shape, n) && tests.every((t) => t(n));
+  const hook = hooks.length === 1 && tests.length === 1 ? hooks[0] : null;
+  const step = (n, strict, direction) => {
+    let candidate = direction > 0 ? shapeNext(shape, n, strict) : shapePrev(shape, n, strict);
+    for (let i = 0;candidate !== null && i < INTEGER_SEARCH_BUDGET; i++) {
+      if (test(candidate))
+        return candidate;
+      if (hook && (direction > 0 ? hook.next : hook.prev)) {
+        const jumped = direction > 0 ? hook.next(candidate) : hook.prev(candidate);
+        if (jumped === null)
+          return null;
+        candidate = jumped;
+        if (test(candidate))
+          return candidate;
+      }
+      candidate = direction > 0 ? shapeNext(shape, candidate, true) : shapePrev(shape, candidate, true);
+    }
+    if (candidate === null)
+      return null;
+    throw new Error(`No member of ${text} found within ${INTEGER_SEARCH_BUDGET} steps ${direction > 0 ? "above" : "below"} ${n}; a bound such as ::Natural keeps the search finite`);
+  };
+  return {
+    shape: null,
+    test,
+    next: (n, strict = false) => step(n, strict, 1),
+    prev: (n, strict = false) => step(n, strict, -1),
+    text
+  };
 }
 
 // ../rix/src/runtime/range-set-interchange.js
@@ -39996,6 +43196,15 @@ function registerBuiltinSemanticTypes() {
   registerType({ name: "Vector", nativeType: "vector", defaultTraits: [], convert: (value) => value?.type === "vector" ? value : null, validate: (value) => value?.type === "vector", proto: () => makeProto([["Describe", valueMethod("Describe", () => stringObj2("type:Vector"))]]) });
   registerType({ name: "Covector", nativeType: "covector", defaultTraits: [], convert: (value) => value?.type === "covector" ? value : null, validate: (value) => value?.type === "covector", proto: () => makeProto([["Describe", valueMethod("Describe", () => stringObj2("type:Covector"))]]) });
   registerType({ name: "Tensor", nativeType: "tensor", defaultTraits: [], convert: (value) => value?.type === "tensor" ? value : null, validate: (value) => value?.type === "tensor", proto: () => makeProto([["Describe", valueMethod("Describe", () => stringObj2("type:Tensor"))]]) });
+  for (const [name, description] of [
+    ["Natural", "integers n >= 0"],
+    ["Positive", "integers n >= 1"],
+    ["Negative", "integers n <= -1"],
+    ["Even", "even integers"],
+    ["Odd", "odd integers"]
+  ]) {
+    registerType(integerSubtypeSpec(name, INTEGER_SHAPES[name.toLowerCase()], description));
+  }
   for (const name of typeRegistry.list())
     builtinTypeNames.add(semanticNameKey(name));
   builtinsRegistered = true;
@@ -40173,8 +43382,14 @@ function registerTypeFromRixSpec(spec, context = null) {
   if (!spec || spec.type !== "map" || !(spec.entries instanceof Map)) {
     throw new Error("TypeRegister expects a map spec");
   }
+  const shapeValue = mapGet(spec, "shape");
+  if (shapeValue !== undefined && shapeValue !== null) {
+    return registerIntegerTypeFromRix(mapGet(spec, "name"), shapeValue, context, spec);
+  }
   const proto = protoFromRixMap(mapGet(spec, "proto"), context) || makeProto();
   const registration = {
+    next: captureHook(mapGet(spec, "next") || null, context),
+    prev: captureHook(mapGet(spec, "prev") || null, context),
     name: colonName(mapGet(spec, "name")),
     aliases: listNames(mapGet(spec, "aliases")),
     nativeType: colonName(mapGet(spec, "nativeType")),
@@ -40200,6 +43415,79 @@ function registerTypeFromRixSpec(spec, context = null) {
   return entry;
 }
 registerBuiltinSemanticTypes();
+function integerSubtypeSpec(name, shape, description = "") {
+  return {
+    name,
+    nativeType: "integer",
+    parent: "Integer",
+    defaultTraits: ["integer", "rational", "number", "ordered"],
+    shape,
+    convert: (value) => value instanceof Integer && shapeHas(shape, value.value) ? value : null,
+    validate: (value) => value instanceof Integer && shapeHas(shape, value.value),
+    proto: () => makeProto([["Describe", valueMethod("Describe", () => stringObj2(`type:${name}`))]]),
+    description
+  };
+}
+function shapeFromRixMap(value) {
+  if (!value || value.type !== "map" || !(value.entries instanceof Map)) {
+    throw new Error("An integer type shape is a map such as {= mod=4, residues=[3], min=0 }");
+  }
+  const residues = mapGet(value, "residues");
+  const list = residues === undefined || residues === null ? undefined : isRixList(residues) ? residues.values : [residues];
+  return normalizeShape({
+    mod: mapGet(value, "mod") ?? undefined,
+    residues: list,
+    min: mapGet(value, "min") ?? null,
+    max: mapGet(value, "max") ?? null
+  });
+}
+function registerIntegerTypeFromRix(nameValue, shapeValue, context = null, spec = null) {
+  const name = colonName(nameValue);
+  if (!name)
+    throw new Error("IntegerType needs a name such as :ThreeMod4");
+  const shape = shapeFromRixMap(shapeValue);
+  const registration = integerSubtypeSpec(name, shape);
+  if (spec) {
+    const proto = protoFromRixMap(mapGet(spec, "proto"), context);
+    if (proto)
+      registration.proto = () => proto;
+    const aliases = listNames(mapGet(spec, "aliases"));
+    if (aliases.length)
+      registration.aliases = aliases;
+  }
+  const entry = typeRegistry.has(name) ? replaceRegisteredType(registration) : registerType(registration);
+  if (context?.getEnv && context?.setEnv) {
+    const registered = context.getEnv("__rix_registered_types__", new Set);
+    registered.add(entry.name);
+    context.setEnv("__rix_registered_types__", registered);
+  }
+  return entry;
+}
+function resolveIntegerType(name, context = null, evaluate = null) {
+  if (semanticNameKey(name) === "integer")
+    return { shape: INTEGER_SHAPES.integer };
+  const entry = typeRegistry.get(name);
+  if (!entry || !typeKnownInContext(name, context))
+    throw new Error(`Unknown semantic type: ${name}`);
+  if (entry.shape)
+    return { shape: entry.shape };
+  if (!entry.validate)
+    throw new Error(`Type ${entry.name} has no shape or validate hook, so it cannot restrict an integer`);
+  const asBig = (value) => {
+    if (value === null || value === undefined)
+      return null;
+    if (value instanceof Integer)
+      return value.value;
+    if (value instanceof Rational && value.denominator === 1n)
+      return value.numerator;
+    throw new Error(`Type ${entry.name}'s next/prev hook must return an integer or _`);
+  };
+  return {
+    test: (n) => truthy(invokeMaybeCallable(entry.validate, [new Integer(n)], context, evaluate)),
+    ...entry.next ? { next: (n) => asBig(invokeMaybeCallable(entry.next, [new Integer(n)], context, evaluate)) } : {},
+    ...entry.prev ? { prev: (n) => asBig(invokeMaybeCallable(entry.prev, [new Integer(n)], context, evaluate)) } : {}
+  };
+}
 
 // ../rix/src/runtime/semantic.js
 function int5(value) {
@@ -40354,6 +43642,9 @@ function valueHasSemanticMembership(value, name) {
   if (requestedType && runtimeType && requestedType.name === runtimeType.name) {
     return true;
   }
+  if (requestedType?.shape && value instanceof Integer && shapeHas(requestedType.shape, value.value)) {
+    return true;
+  }
   const ext = value?._ext;
   if (!(ext instanceof Map) || !name) {
     return false;
@@ -40488,6 +43779,9 @@ function rebuildSemanticMetadata(value, context) {
     checkTraits(value, context);
   }
   return value;
+}
+function valueHasSemanticChain(value, chain) {
+  return chain.every(({ name, exclude }) => valueHasSemanticMembership(value, name) !== exclude);
 }
 
 // ../rix/src/eval/functions/comparison.js
@@ -41508,6 +44802,48 @@ var collectionFunctions = {
     pure: true,
     doc: "Create an interval [lo, hi] or test betweenness like a:b:c"
   },
+  BETWEEN: {
+    impl(args) {
+      const shape = typeof args[0] === "string" ? args[0] : args[0]?.value;
+      const values = args.slice(1);
+      const ends = [];
+      const strict = [false];
+      for (const ch of shape) {
+        if (ch === "_" || ch === "v")
+          ends.push(ch === "_");
+        else
+          strict.push(ch === "!");
+      }
+      const last = values.length - 1;
+      if (values.length < 3) {
+        throw new Error("_ and :! belong in a betweenness chain such as _:x:8 or 2:!x:8, which has a middle value");
+      }
+      ends.forEach((unbounded, k) => {
+        if (unbounded && k !== 0 && k !== last) {
+          throw new Error("_ stands only at either end of a betweenness chain, as in _:x:8 or 2:x:_");
+        }
+      });
+      const points = values.map((value, k) => ends[k] ? null : getValues(value));
+      const runs = (direction) => {
+        for (let k = 1;k < points.length; k++) {
+          if (points[k - 1] === null || points[k] === null)
+            continue;
+          for (const a of points[k - 1]) {
+            for (const b of points[k]) {
+              const order = compare2(a, b) * direction;
+              if (order > 0 || order === 0 && strict[k])
+                return false;
+            }
+          }
+        }
+        return true;
+      };
+      const unbounded = ends[0] || ends[last];
+      return runs(1) || !unbounded && runs(-1) ? new Integer(1) : null;
+    },
+    pure: true,
+    doc: "Betweenness chain with strict links (:!) or unbounded ends (_: and :_)"
+  },
   MEMBER: {
     impl(args, context, evaluate) {
       let [x, coll] = args;
@@ -41864,7 +45200,7 @@ function safeExactNumber(value, label) {
   }
   return number;
 }
-function exactRational5(value, label) {
+function exactRational7(value, label) {
   if (value instanceof Rational)
     return value;
   if (value instanceof Integer)
@@ -41967,7 +45303,7 @@ function valueKey2(value) {
   }
   return JSON.stringify(value);
 }
-function isInterval(value) {
+function isInterval2(value) {
   if (!value || typeof value !== "object")
     return false;
   if (value instanceof RationalInterval)
@@ -42576,7 +45912,7 @@ var arrayMethods = {
     ensureSequence(target, "Move!");
     const len = target.values.length;
     let s, e;
-    if (isInterval(rangeOrIdx)) {
+    if (isInterval2(rangeOrIdx)) {
       const range = getIntervalRange(rangeOrIdx, len);
       s = range.start;
       e = range.end;
@@ -43364,7 +46700,7 @@ var rationalExactMethods = {
       throw new Error("Convergent index must be at least 1");
     return target.getConvergent(oneBasedIndex - 1);
   }),
-  APPROXIMATIONERROR: method5("ApproximationError", ([target, other]) => target.approximationError(exactRational5(other, "Approximation target"))),
+  APPROXIMATIONERROR: method5("ApproximationError", ([target, other]) => target.approximationError(exactRational7(other, "Approximation target"))),
   BESTAPPROXIMATION: method5("BestApproximation", ([target, maxDenominator]) => target.bestApproximation(exactBigInt(maxDenominator, "Maximum denominator"))),
   BESTCONVERGENT: method5("BestConvergent", ([target, maxDenominator]) => target.bestConvergent(exactBigInt(maxDenominator, "Maximum denominator"))),
   BITLENGTH: method5("BitLength", ([target]) => int6(target.bitLength())),
@@ -43383,7 +46719,7 @@ var rationalIntervalMethods = {
   RECIPROCAL: method5("Reciprocal", ([target]) => target.reciprocate()),
   OVERLAPS: method5("Overlaps", ([target, other]) => bool3(target.overlaps(exactInterval(other, "Other interval")))),
   CONTAINS: method5("Contains", ([target, other]) => bool3(target.contains(exactInterval(other, "Contained interval")))),
-  CONTAINSVALUE: method5("ContainsValue", ([target, value]) => bool3(target.containsValue(exactRational5(value, "Contained value")))),
+  CONTAINSVALUE: method5("ContainsValue", ([target, value]) => bool3(target.containsValue(exactRational7(value, "Contained value")))),
   CONTAINSZERO: method5("ContainsZero", ([target]) => bool3(target.containsZero())),
   INTERSECTION: method5("Intersection", ([target, other]) => attachBuiltinProto(RationalIntervalSet.fromInterval(target).intersection(exactRangeSet(other, "Other range")))),
   UNION: method5("Union", ([target, other]) => attachBuiltinProto(RationalIntervalSet.fromInterval(target).union(exactRangeSet(other, "Other range")))),
@@ -43438,7 +46774,7 @@ var rationalIntervalSetMethods = {
   UNION: method5("Union", ([target, other]) => attachBuiltinProto(target.union(exactRangeSet(other, "Other range")))),
   INTERSECTION: method5("Intersection", ([target, other]) => attachBuiltinProto(target.intersection(exactRangeSet(other, "Other range")))),
   CONTAINS: method5("Contains", ([target, other]) => bool3(target.contains(exactRangeSet(other, "Contained range")))),
-  CONTAINSVALUE: method5("ContainsValue", ([target, value]) => bool3(target.containsValue(exactRational5(value, "Contained value")))),
+  CONTAINSVALUE: method5("ContainsValue", ([target, value]) => bool3(target.containsValue(exactRational7(value, "Contained value")))),
   HULL: method5("Hull", ([target]) => attachBuiltinProto(target.hull())),
   ADD: method5("Add", ([target, other], context) => attachBuiltinProto(executeRangeOperation("add", [target, other], context))),
   SUBTRACT: method5("Subtract", ([target, other], context) => attachBuiltinProto(executeRangeOperation("subtract", [target, other], context))),
@@ -44640,7 +47976,9 @@ class SystemContext {
 }
 
 // ../rix/src/runtime/system-manifest.js
-function memberDescriptor(name, value) {
+var MAX_MEMBER_DEPTH = 4;
+var OPEN_MEMBERS = "open";
+function memberDescriptor(name, value, depth = 0) {
   const callableKinds = new Set([
     "method_builtin",
     "lambda",
@@ -44652,10 +47990,10 @@ function memberDescriptor(name, value) {
   return {
     kind: callableKinds.has(value?.type) ? "function" : "value",
     displayName: value?.name || name,
-    members: null
+    members: value?.type !== "map" ? null : value.openSystemMembers === true ? OPEN_MEMBERS : depth < MAX_MEMBER_DEPTH ? valueMembers(value, depth + 1) : OPEN_MEMBERS
   };
 }
-function valueMembers(value) {
+function valueMembers(value, depth = 0) {
   const extension = value?._ext instanceof Map ? value._ext : new Map;
   const prototype = getBuiltinProto(value)?.entries instanceof Map ? getBuiltinProto(value).entries : new Map;
   if (extension.size === 0 && prototype.size === 0)
@@ -44664,7 +48002,7 @@ function valueMembers(value) {
   for (const [name, member] of [...prototype, ...extension]) {
     if (String(name).startsWith("_"))
       continue;
-    const descriptor = memberDescriptor(name, member);
+    const descriptor = memberDescriptor(name, member, depth);
     members.set(normalizeCapabilityName(descriptor.displayName), descriptor);
   }
   return members;
@@ -44689,6 +48027,8 @@ function createSystemManifest(systemContext) {
     resolveMember(parent, name) {
       if (!parent?.members)
         return { state: "not-object", parent };
+      if (parent.members === OPEN_MEMBERS)
+        return { state: "open", parent };
       const member = parent.members.get(normalizeCapabilityName(name));
       return member ? { state: "resolved", member } : { state: "unknown-member", parent };
     }
@@ -44839,7 +48179,7 @@ function filterAndSort(candidates, query) {
     return a.insertText.localeCompare(b.insertText);
   });
 }
-function complete(source, cursor, { context, systemContext, formatValue } = {}) {
+function complete3(source, cursor, { context, systemContext, formatValue } = {}) {
   const before = String(source).slice(0, cursor);
   const mapKeyMatch = before.match(/([A-Za-z_][A-Za-z0-9_]*)\[\s*:(?<key>[A-Za-z0-9_]*)$/);
   if (mapKeyMatch) {
@@ -45167,6 +48507,9 @@ var LOWERERS = {
     return ir2("UNDECIDED");
   },
   SemanticHas(node) {
+    if (node.chain && node.chain.length > 1) {
+      return ir2("SEMANTIC_HAS", lowerNode(node.expression), node.name, node.chain);
+    }
     return ir2("SEMANTIC_HAS", lowerNode(node.expression), node.name);
   },
   SemanticConvertSoft(node) {
@@ -45327,22 +48670,33 @@ var LOWERERS = {
     }
     if (op === ":") {
       const args = [];
+      const links = [];
+      const ends = [];
+      let marked = false;
       const extractArgs = (n) => {
         if (n && n.type === "BinaryOperation" && n.operator === ":") {
           extractArgs(n.left);
+          links[args.length] = n.strict === true;
+          if (n.strict)
+            marked = true;
           extractArgs(n.right);
         } else {
+          if (n?.type === "NULL" && n.unbounded)
+            marked = true;
           const lowered = lowerNode(n);
           if (lowered && typeof lowered === "object" && lowered.fn === "INTERVAL") {
             args.push(...lowered.args);
           } else {
+            ends[args.length] = n?.type === "NULL" && n.unbounded === true;
             args.push(lowered);
           }
         }
       };
-      extractArgs(node.left);
-      extractArgs(node.right);
-      return ir2("INTERVAL", ...args);
+      extractArgs(node);
+      if (!marked)
+        return ir2("INTERVAL", ...args);
+      const shape = args.map((_, k) => (k > 0 ? links[k] ? "!" : ":" : "") + (ends[k] ? "_" : "v")).join("");
+      return ir2("BETWEEN", ir2("STRING", shape), ...args);
     }
     if (op === "_>") {
       return ir2("TOBASE", lowerNode(node.left), lowerNode(node.right));
@@ -45608,6 +48962,64 @@ var LOWERERS = {
       return lowerNode(el);
     });
     return constructorMeta ? ir2("MAP_OBJ", constructorMeta, ...loweredElements) : ir2("MAP_OBJ", ...loweredElements);
+  },
+  PiecewiseContainer(node) {
+    const rotate = (element) => {
+      if (element?.type === "BinaryOperation" && (element.operator === "||" || element.operator === "&&")) {
+        const right = rotate(element.right);
+        if (right?.type === "BinaryOperation" && right.operator === "?" && right.__rotated) {
+          const merged = { ...element, right: right.left };
+          return { ...right, left: merged, __rotated: true };
+        }
+        return element;
+      }
+      if (element?.type === "BinaryOperation" && element.operator === "?")
+        return { ...element, __rotated: true };
+      return element;
+    };
+    const splitAsk = (element) => {
+      if (element?.type === "Ask") {
+        return { region: element.target, rule: { type: "Grouping", expression: element.arg, pos: element.pos, original: element.original } };
+      }
+      if (element?.type === "BinaryOperation" && (element.operator === "||" || element.operator === "&&")) {
+        const inner = splitAsk(element.right);
+        return inner ? { region: { ...element, right: inner.region }, rule: inner.rule } : null;
+      }
+      if (element && typeof element === "object" && element.left && element.type !== "BinaryOperation" || element?.type === "BinaryOperation" && element.operator !== "?") {
+        const inner = splitAsk(element.left);
+        if (inner)
+          return { region: inner.region, rule: { ...element, left: inner.rule } };
+      }
+      return null;
+    };
+    const arms = node.elements.map((raw) => {
+      let element = rotate(raw);
+      if (!(element?.type === "BinaryOperation" && element.operator === "?")) {
+        const split = splitAsk(element);
+        if (split)
+          element = rotate({ type: "BinaryOperation", operator: "?", left: split.region, right: split.rule, pos: raw.pos, original: raw.original });
+      }
+      if (element?.type === "BinaryOperation" && element.operator === "?") {
+        return ir2("DEFER", ir2("CONDITION", lowerNode(element.left), lowerNode(element.right)));
+      }
+      if (element?.type === "SemanticHas") {
+        throw new Error("A piecewise arm reads 'region ? rule'; ':name' after '?' is a type test, so wrap the rule in parentheses");
+      }
+      return ir2("DEFER", lowerNode(element));
+    });
+    const header = node.header;
+    const meta = {
+      variables: header.variables,
+      integers: header.integers.map((entry) => ({
+        name: entry.name,
+        types: entry.types.map((type) => ({ name: type.name, exclude: type.exclude === true })),
+        ...entry.neighbor ? { neighbor: { relation: entry.neighbor.relation, of: entry.neighbor.of } } : {}
+      })),
+      name: header.name ?? null,
+      traits: header.traits ?? [],
+      source: node.sourceText ?? null
+    };
+    return ir2("PIECEWISE", meta, ...arms);
   },
   CaseContainer(node) {
     const lowerCaseElement = (element) => {
@@ -46362,10 +49774,10 @@ class Registry {
 }
 // ../rix/src/runtime/math-context.js
 var str3 = (value) => ({ type: "string", value });
-var seq4 = (values) => ({ type: "sequence", values });
+var seq5 = (values) => ({ type: "sequence", values });
 var record3 = (fields) => ({ type: "map", entries: new Map(Object.entries(fields)), _ext: new Map([["immutable", new Integer(1n)]]) });
-var exact7 = (value) => value instanceof Integer ? new Rational(value.value, 1n) : value instanceof Rational ? value : null;
-var scalar3 = (value) => exact7(value) || (isMathExpression(value) ? exact7(expressionField(expandExpression(value), "value")) : null);
+var exact8 = (value) => value instanceof Integer ? new Rational(value.value, 1n) : value instanceof Rational ? value : null;
+var scalar3 = (value) => exact8(value) || (isMathExpression(value) ? exact8(expressionField(expandExpression(value), "value")) : null);
 var compare3 = (a, b) => a.lessThan(b) ? -1 : a.greaterThan(b) ? 1 : 0;
 var then2 = (value, finish) => value instanceof Promise ? value.then(finish) : finish(value);
 var binderNames = (item) => item.names || [item.name];
@@ -46486,7 +49898,7 @@ function domainRecord2(domain) {
     start: domain.start || null,
     end: domain.end || null,
     orientation: domain.orientation ? str3(domain.orientation) : null,
-    excluded: seq4(domain.excluded || [])
+    excluded: seq5(domain.excluded || [])
   });
 }
 function evaluateContext([header, body], context, evaluate) {
@@ -46572,9 +49984,9 @@ function evaluateContext([header, body], context, evaluate) {
     return attachMathContextMethods(record3({
       schema: str3("rix.math.context@1"),
       result,
-      binders: seq4(binders),
-      assumptions: seq4(assumptions),
-      domains: seq4([...bounds.values()].map((domain) => record3({ symbol: domain.symbol, domain: domainRecord2(domain) }))),
+      binders: seq5(binders),
+      assumptions: seq5(assumptions),
+      domains: seq5([...bounds.values()].map((domain) => record3({ symbol: domain.symbol, domain: domainRecord2(domain) }))),
       consistency: str3(unresolved ? "unresolved" : "checkedBounds")
     }));
   }
@@ -46674,7 +50086,7 @@ function mathematicalPolynomialCoefficients(expression, variable, options) {
 
 // ../rix/src/runtime/math-localize.js
 var str4 = (value) => ({ type: "string", value });
-var seq5 = (values) => ({ type: "sequence", values });
+var seq6 = (values) => ({ type: "sequence", values });
 var record4 = (fields) => attachMathContextMethods({ type: "map", entries: new Map(Object.entries(fields)), _ext: new Map([["immutable", new Integer(1n)]]) });
 var rational3 = (value) => value instanceof Integer ? new Rational(value.value, 1n) : value instanceof Rational && value.denominator !== 0n ? value : null;
 var isContext = (value) => expressionField(value, "schema")?.value === "rix.math.context@1";
@@ -46733,7 +50145,7 @@ function worker(bindings, allowedBinders = null, limits = mathBudgets()) {
     if (value?.type === "map") {
       const fields = Object.fromEntries([...value.entries].map(([key, v]) => [
         key,
-        isContext(value) && key === "binders" && allowedBinders ? seq5(v.values.filter((symbol) => !replacements.has(id(symbol)))) : walk(v, depth + 1)
+        isContext(value) && key === "binders" && allowedBinders ? seq6(v.values.filter((symbol) => !replacements.has(id(symbol)))) : walk(v, depth + 1)
       ]));
       if (isContext(value))
         fields.consistency = str4("unresolved");
@@ -46748,7 +50160,7 @@ function instantiateMathematics(value, bindings, options) {
     throw new Error("MathInstantiate requires a mathematical context");
   const allowed = new Set(expressionField(value, "binders").values.map(id));
   const localized = worker(bindings, allowed, mathBudgets(options)).walk(value);
-  localized.entries.set("instantiations", seq5([
+  localized.entries.set("instantiations", seq6([
     ...expressionField(localized, "instantiations")?.values || [],
     ...bindings.values.map((pair) => record4({ symbol: pair.values[0], value: promoteExpression(pair.values[1]) }))
   ]));
@@ -46759,7 +50171,7 @@ function substituteMathematics(value, bindings, options) {
     throw new Error("MathSubstitute requires an expression or mathematical context");
   return worker(bindings, null, mathBudgets(options)).walk(value);
 }
-function evaluateMathematics(value, bindings = seq5([]), options) {
+function evaluateMathematics(value, bindings = seq6([]), options) {
   const limits = mathBudgets(options);
   const assumptionContext = isContext(bindings) ? bindings : null;
   if (assumptionContext) {
@@ -46769,7 +50181,7 @@ function evaluateMathematics(value, bindings = seq5([]), options) {
     if (assumptions?.type !== "sequence" || expressionField(assumptionContext, "domains")?.type !== "sequence" || expressionField(assumptionContext, "binders")?.type !== "sequence")
       throw new Error("Invalid mathematical evaluation context");
     const inferred = new Map;
-    const inspector = worker(seq5([]), null, limits);
+    const inspector = worker(seq6([]), null, limits);
     const exactValue = (expr) => {
       const expanded = inspector.walk(expr);
       return rational3(expanded) || (expressionField(expanded, "kind")?.value === "constant" ? rational3(expressionField(expanded, "value")) : null);
@@ -46786,13 +50198,13 @@ function evaluateMathematics(value, bindings = seq5([]), options) {
           inferred.set(id(symbol), { type: "tuple", values: [symbol, exact] });
       }
     }
-    bindings = seq5([...inferred.values()]);
+    bindings = seq6([...inferred.values()]);
     value = record4({ ...Object.fromEntries(assumptionContext.entries), result: value });
   }
   const localized = worker(bindings, null, limits).walk(value);
   if (!isMathExpression(value) && !isContext(value))
     throw new Error("MathEvaluate requires an expression or mathematical context");
-  const { tick } = worker(seq5([]), null, limits);
+  const { tick } = worker(seq6([]), null, limits);
   const reasons = new Set;
   const provider = createProviderEvaluation(reasons, limits);
   function calculate(expr, depth = 0) {
@@ -46893,23 +50305,23 @@ function evaluateMathematics(value, bindings = seq5([]), options) {
     localized,
     context,
     assumptioncontext: assumptionContext,
-    reasons: seq5([...reasons].map(str4)),
+    reasons: seq6([...reasons].map(str4)),
     resultkind: str4(invalid ? "unresolved" : resultKind),
     enclosure: !invalid && candidate instanceof RationalInterval ? candidate : null,
-    providers: seq5(provider.providers),
-    semantics: seq5(provider.semantics.map(str4)),
+    providers: seq6(provider.providers),
+    semantics: seq6(provider.semantics.map(str4)),
     budgets: mathBudgetRecord(limits)
   });
 }
 var mathematicalLocalizationCapabilities = {
   MathPolynomialCoefficients: { impl: ([expression, variable, options]) => mathematicalPolynomialCoefficients(expression, variable, options), pure: false, doc: "Compile a selected symbolic identity into bounded ascending rational coefficients" },
-  MathEvaluateCalculus: { impl: ([value, bindings = seq5([]), options]) => {
+  MathEvaluateCalculus: { impl: ([value, bindings = seq6([]), options]) => {
     const transformation = expressionField(value, "schema")?.value === "rix.calculus.transformation@1" ? value : null;
     const expression = transformation ? expressionField(value, "expression") : value;
     if (bindings?.type === "map" && !isContext(bindings)) {
       if (bindings.entries.size)
         throw new Error("Core calculus evaluation requires identity binding pairs or a mathematical context");
-      bindings = seq5([]);
+      bindings = seq6([]);
     }
     const assumptions = [], unknown = [];
     const obligations = transformation ? expressionField(transformation, "obligations")?.values || [] : [];
@@ -46930,13 +50342,13 @@ var mathematicalLocalizationCapabilities = {
       } else
         unknown.push(obligation);
     }
-    const base = { schema: str4("rix.math.context@1"), result: expression, binders: seq5([]), domains: seq5([]), consistency: str4("unresolved") };
-    const report = isContext(bindings) ? evaluateMathematics(expression, record4({ ...Object.fromEntries(bindings.entries), assumptions: seq5([...expressionField(bindings, "assumptions").values, ...assumptions]) }), options) : evaluateMathematics(record4({ ...base, assumptions: seq5(assumptions) }), bindings, options);
+    const base = { schema: str4("rix.math.context@1"), result: expression, binders: seq6([]), domains: seq6([]), consistency: str4("unresolved") };
+    const report = isContext(bindings) ? evaluateMathematics(expression, record4({ ...Object.fromEntries(bindings.entries), assumptions: seq6([...expressionField(bindings, "assumptions").values, ...assumptions]) }), options) : evaluateMathematics(record4({ ...base, assumptions: seq6(assumptions) }), bindings, options);
     report.entries.set("transformation", transformation);
-    report.entries.set("obligations", seq5(obligations));
-    report.entries.set("unresolvedobligations", seq5(unknown));
+    report.entries.set("obligations", seq6(obligations));
+    report.entries.set("unresolvedobligations", seq6(unknown));
     if (unknown.length) {
-      report.entries.set("reasons", seq5([...expressionField(report, "reasons").values, str4("unsupportedCalculusObligation")]));
+      report.entries.set("reasons", seq6([...expressionField(report, "reasons").values, str4("unsupportedCalculusObligation")]));
       if (["complete", "enclosed"].includes(expressionField(report, "status").value)) {
         report.entries.set("status", str4("conditional"));
         report.entries.set("value", null);
@@ -47212,6 +50624,12 @@ function descriptorValue(metadata) {
   const extension = new Map;
   for (const name of metadata.exports) {
     const displayName = String(name);
+    if (/^[a-z]/.test(displayName)) {
+      const collection = { type: "map", entries: new Map, _ext: new Map, openSystemMembers: true };
+      entries.set(displayName, collection);
+      extension.set(displayName, collection);
+      continue;
+    }
     const method = {
       type: "method_builtin",
       name: displayName,
@@ -49853,7 +53271,7 @@ function fromBaseString(baseStr, baseSystem) {
   }
   if (shiftExp !== null && shiftExp.length) {
     const shift = parseBaseInteger(shiftExp, baseSystem, true);
-    const B = new Rational(BigInt(baseSystem.base), 1n);
+    const B = new Rational(BigInt(baseSystem.radix ?? baseSystem.base), 1n);
     const factor = shift >= 0n ? B.pow(shift) : new Rational(1, 1).divide(B.pow(-shift));
     value = value.multiply(factor);
   }
@@ -50207,7 +53625,7 @@ function parseLiteral(str) {
     }
     throw new Error(`Invalid continued fraction format: ${str}`);
   }
-  if (posStr.includes("_^")) {
+  if (posStr.includes("_^") && !/^(?:0z\[\d+\]|0[a-zA-Z])/.test(posStr)) {
     const shiftMatch = posStr.match(/^(.*?)_\^([+-]?\d(?:_?\d)*)$/);
     if (shiftMatch) {
       const baseVal = parseLiteral((isNegative ? "-" : "") + shiftMatch[1]);
@@ -50969,6 +54387,9 @@ var coreFunctions = {
     impl(args, context, evaluate) {
       const value = evaluate(args[0]);
       const name = args[1];
+      if (Array.isArray(args[2])) {
+        return valueHasSemanticChain(value, args[2]) ? new Integer(1n) : null;
+      }
       return valueHasSemanticMembership(value, name) ? new Integer(1n) : null;
     },
     doc: "Check semantic type/trait membership against __type, _type, and __traits"
@@ -51714,7 +55135,7 @@ var coreFunctions = {
         const systemLookup = runtime ? runtime.systemLookup : undefined;
         try {
           const tokens = tokenize(source);
-          const ast = parse(tokens, systemLookup);
+          const ast = parse4(tokens, systemLookup);
           evalNodes = lower(ast);
         } catch (e) {
           throw new Error(`Eval string parse error: ${e.message}`);
@@ -51791,23 +55212,23 @@ var coreFunctions = {
 var LOGIC_SEQUENT_SCHEMA = "rix.logic.sequent@1";
 var LOGIC_SEQUENT_CHECKER = "classical-lk-replay@1";
 var FORMULA = "rix.logic.formula@1";
-var fail7 = (message) => {
+var fail8 = (message) => {
   throw new Error(`Logic sequent: ${message}`);
 };
 var raw = (x) => x instanceof Integer ? Number(x.value) : x?.type === "string" ? x.value : x;
-var entries4 = (value) => value?.entries instanceof Map ? [...value.entries] : value && [Object.prototype, null].includes(Object.getPrototypeOf(value)) ? Object.entries(value) : fail7("expected a record");
+var entries4 = (value) => value?.entries instanceof Map ? [...value.entries] : value && [Object.prototype, null].includes(Object.getPrototypeOf(value)) ? Object.entries(value) : fail8("expected a record");
 var field7 = (value, key, fallback = null) => entries4(value).find(([name]) => String(name).toLowerCase() === key)?.[1] ?? fallback;
-var list3 = (value) => Array.isArray(value) ? value : value?.type === "sequence" ? value.values : fail7("expected an array");
+var list3 = (value) => Array.isArray(value) ? value : value?.type === "sequence" ? value.values : fail8("expected an array");
 function limit3(value, name, low, high, fallback) {
   const number = raw(field7(value, name, fallback));
   if (!Number.isSafeInteger(number) || number < low || number > high)
-    fail7(`${name} must be within ${low}…${high}`);
+    fail8(`${name} must be within ${low}…${high}`);
   return number;
 }
 function options2(value = {}) {
   for (const [key] of entries4(value))
     if (!["maxsteps", "maxnodes", "maxdepth", "maxtext"].includes(key.toLowerCase()))
-      fail7(`unknown option ${key}`);
+      fail8(`unknown option ${key}`);
   return { maxsteps: limit3(value, "maxsteps", 0, 4096, 512), maxnodes: limit3(value, "maxnodes", 1, 4096, 1024), maxdepth: limit3(value, "maxdepth", 0, 128, 64), maxtext: limit3(value, "maxtext", 4096, 4 * 1024 * 1024, 1024 * 1024) };
 }
 function formulaNormalizer() {
@@ -51815,27 +55236,27 @@ function formulaNormalizer() {
   const active = new Set;
   function normalize(value, depth = 0) {
     if (++count > 4096 || depth > 64)
-      fail7("formula size/depth limit");
+      fail8("formula size/depth limit");
     if (active.has(value))
-      fail7("cyclic formula");
+      fail8("cyclic formula");
     active.add(value);
     if (raw(field7(value, "schema")) !== FORMULA)
-      fail7("expected an existing Logic formula");
+      fail8("expected an existing Logic formula");
     const kind = raw(field7(value, "kind")), result = { schema: FORMULA, valuekind: "logicFormula", kind };
     if (kind === "atom") {
       result.name = raw(field7(value, "name"));
       if (typeof result.name !== "string" || !result.name.length || result.name.length > 256 || /[\x00-\x1f]/.test(result.name))
-        fail7("invalid atom name");
+        fail8("invalid atom name");
       text += result.name.length;
       if (text > 65536)
-        fail7("atom text limit");
+        fail8("atom text limit");
     } else if (kind === "not")
       result.operand = normalize(field7(value, "operand"), depth + 1);
     else if (["and", "or", "implies", "iff"].includes(kind)) {
       result.left = normalize(field7(value, "left"), depth + 1);
       result.right = normalize(field7(value, "right"), depth + 1);
     } else if (!["top", "bottom"].includes(kind))
-      fail7(`unsupported formula kind ${kind}`);
+      fail8(`unsupported formula kind ${kind}`);
     active.delete(value);
     return Object.freeze(result);
   }
@@ -51844,7 +55265,7 @@ function formulaNormalizer() {
 var key2 = (f) => JSON.stringify(f);
 var context = (values) => [...new Map(values.map((f) => [key2(f), f])).values()];
 var same = (a, b) => key2(a) === key2(b);
-function evaluate(f, valuation) {
+function evaluate3(f, valuation) {
   switch (f.kind) {
     case "atom":
       return valuation.get(f.name) ?? false;
@@ -51853,15 +55274,15 @@ function evaluate(f, valuation) {
     case "bottom":
       return false;
     case "not":
-      return !evaluate(f.operand, valuation);
+      return !evaluate3(f.operand, valuation);
     case "and":
-      return evaluate(f.left, valuation) && evaluate(f.right, valuation);
+      return evaluate3(f.left, valuation) && evaluate3(f.right, valuation);
     case "or":
-      return evaluate(f.left, valuation) || evaluate(f.right, valuation);
+      return evaluate3(f.left, valuation) || evaluate3(f.right, valuation);
     case "implies":
-      return !evaluate(f.left, valuation) || evaluate(f.right, valuation);
+      return !evaluate3(f.left, valuation) || evaluate3(f.right, valuation);
     case "iff":
-      return evaluate(f.left, valuation) === evaluate(f.right, valuation);
+      return evaluate3(f.left, valuation) === evaluate3(f.right, valuation);
   }
 }
 function atoms(f, names) {
@@ -51922,12 +55343,12 @@ function createSequent(leftInput, rightInput, optionsInput = {}) {
   const normalize = formulaNormalizer(), opts = options2(optionsInput);
   const sources = [list3(leftInput), list3(rightInput)];
   if (sources.some((x) => x.length > 256))
-    fail7("context size limit");
+    fail8("context size limit");
   const left = context(sources[0].map((f) => normalize(f))), right = context(sources[1].map((f) => normalize(f)));
   const names = new Set;
   [...left, ...right].forEach((f) => atoms(f, names));
   if (names.size > 64)
-    fail7("atom count limit");
+    fail8("atom count limit");
   const nodes = [];
   let text = 0, steps = 0;
   const add = (sequent, depth) => {
@@ -51938,7 +55359,7 @@ function createSequent(leftInput, rightInput, optionsInput = {}) {
   };
   add({ left, right }, 0);
   if (text > opts.maxtext)
-    fail7("initial sequent exceeds text budget");
+    fail8("initial sequent exceeds text budget");
   for (let index = 0;index < nodes.length; index++) {
     const n = nodes[index];
     if (steps >= opts.maxsteps) {
@@ -51984,8 +55405,8 @@ function createSequent(leftInput, rightInput, optionsInput = {}) {
   if (open) {
     const valuation = new Map([...names].sort().map((name) => [name, false]));
     open.left.forEach((f) => valuation.set(f.name, true));
-    if (!left.every((f) => evaluate(f, valuation)) || right.some((f) => evaluate(f, valuation)))
-      fail7("countermodel verification failed");
+    if (!left.every((f) => evaluate3(f, valuation)) || right.some((f) => evaluate3(f, valuation)))
+      fail8("countermodel verification failed");
     countermodel = [...valuation].map(([atom, truth]) => ({ atom, truth: truth ? 1 : 0 }));
   }
   return {
@@ -52007,10 +55428,10 @@ function plain2(value) {
   const active = new Set;
   function visit(v, depth) {
     if (++count > 500000 || depth > 256)
-      fail7("evidence node/depth limit");
+      fail8("evidence node/depth limit");
     if (v instanceof Integer) {
       if (v.value > BigInt(Number.MAX_SAFE_INTEGER) || v.value < BigInt(Number.MIN_SAFE_INTEGER))
-        fail7("evidence integer limit");
+        fail8("evidence integer limit");
       return Number(v.value);
     }
     if (v?.type === "string")
@@ -52018,13 +55439,13 @@ function plain2(value) {
     if (v === null || typeof v === "number" || typeof v === "string") {
       size += typeof v === "string" ? v.length + 2 : 32;
       if (size > 16 * 1024 * 1024)
-        fail7("evidence text limit");
+        fail8("evidence text limit");
       return v;
     }
     if (typeof v !== "object")
-      fail7("evidence contains unsupported value");
+      fail8("evidence contains unsupported value");
     if (active.has(v))
-      fail7("cyclic evidence");
+      fail8("cyclic evidence");
     active.add(v);
     let result;
     if (Array.isArray(v) || v.type === "sequence")
@@ -52033,10 +55454,10 @@ function plain2(value) {
       result = Object.create(null);
       for (const [k, x] of entries4(v)) {
         if (typeof k !== "string" || k.length > 256)
-          fail7("invalid field");
+          fail8("invalid field");
         size += k.length;
         if (Object.hasOwn(result, k))
-          fail7("duplicate field");
+          fail8("duplicate field");
         result[k] = visit(x, depth + 1);
       }
     }
@@ -52052,7 +55473,7 @@ function checkSequent(candidate) {
   try {
     const c = plain2(candidate);
     if (c.schema !== LOGIC_SEQUENT_SCHEMA || c.checker !== LOGIC_SEQUENT_CHECKER)
-      fail7("unsupported evidence schema/checker");
+      fail8("unsupported evidence schema/checker");
     const replay = createSequent(c.left, c.right, c.options);
     const accepted = canonical2(c) === canonical2(replay);
     return { accepted: accepted ? 1 : null, reason: accepted ? null : "sequent-evidence-mismatch", status: replay.status };
@@ -52087,10 +55508,10 @@ function sequentValue(value) {
 function renderSequentTree(candidate, renderOptions = {}) {
   const check = checkSequent(candidate);
   if (!check.accepted)
-    fail7(`cannot render unchecked evidence: ${check.reason}`);
+    fail8(`cannot render unchecked evidence: ${check.reason}`);
   const graphicOnly = raw(field7(renderOptions, "graphic", 0));
   if (![0, 1].includes(graphicOnly))
-    fail7("graphic must be 0 or 1");
+    fail8("graphic must be 0 or 1");
   const source = plain2(candidate), maximum = limit3(renderOptions, "maxnodes", 1, 512, 128), selected = source.nodes.slice(0, maximum);
   const text = (n) => `${n.left.map(formatFormula).join(", ")} entails ${n.right.map(formatFormula).join(", ")}`;
   const rows = selected.map((n) => [String(n.id), text(n), n.rule, n.status, n.premises.join(", ")]);
@@ -52120,17 +55541,17 @@ function renderSequentTree(candidate, renderOptions = {}) {
 function rational4(value) {
   const r = value instanceof Integer ? new Rational(value.value) : value;
   if (!(r instanceof Rational))
-    fail7("proposition operands require exact rationals or rational intervals");
+    fail8("proposition operands require exact rationals or rational intervals");
   if (r.numerator.toString().length > 4096 || r.denominator.toString().length > 4096)
-    fail7("proposition rational component limit");
+    fail8("proposition rational component limit");
   return r;
 }
-function interval5(value) {
+function interval6(value) {
   const a = rational4(value instanceof RationalInterval ? value.start : value), b = rational4(value instanceof RationalInterval ? value.end : value);
   return a.compareTo(b) <= 0 ? [a, b] : [b, a];
 }
 function exactProposition(operation, left, right) {
-  const op = raw(operation), [a, b] = interval5(left), [c, d] = interval5(right);
+  const op = raw(operation), [a, b] = interval6(left), [c, d] = interval6(right);
   let truth;
   switch (op) {
     case "eq":
@@ -52150,7 +55571,7 @@ function exactProposition(operation, left, right) {
     case "gte":
       return exactProposition("lte", right, left);
     default:
-      fail7("proposition comparison must be eq, neq, lt, lte, gt, or gte");
+      fail8("proposition comparison must be eq, neq, lt, lte, gt, or gte");
   }
   return {
     schema: "rix.logic.exact-proposition@1",
@@ -52233,8 +55654,1141 @@ var logicFunctions = {
   }
 };
 
+// ../rix/src/eval/piecewise-regions.js
+function chainInfo(node, variables) {
+  let points;
+  let strict;
+  let ends;
+  if (node?.fn === "INTERVAL" && node.args.length === 3) {
+    points = node.args;
+    strict = [false, false, false];
+    ends = [false, false, false];
+  } else if (node?.fn === "BETWEEN" && node.args.length === 4) {
+    const shape = String(node.args[0]?.args?.[0] ?? node.args[0]);
+    points = node.args.slice(1);
+    strict = [false];
+    ends = [];
+    for (const ch of shape) {
+      if (ch === "_" || ch === "v")
+        ends.push(ch === "_");
+      else
+        strict.push(ch === "!");
+    }
+  } else {
+    return null;
+  }
+  const middle = points[1];
+  if (middle?.fn !== "RETRIEVE" || !variables.includes(middle.args[0]))
+    return null;
+  return {
+    node,
+    variable: middle.args[0],
+    lo: ends[0] ? null : points[0],
+    hi: ends[2] ? null : points[2],
+    loStrict: strict[1] === true,
+    hiStrict: strict[2] === true,
+    oneSided: ends[0] || ends[2]
+  };
+}
+var unwrapDefer = (node) => node?.fn === "DEFER" ? node.args[0] : node;
+function literalValue2(text) {
+  const s = String(text).replace(/_/g, "");
+  if (/^\d+$/.test(s))
+    return new Rational(BigInt(s), 1n);
+  const m = s.match(/^(\d*)\.(\d+)$/);
+  if (m)
+    return new Rational(BigInt(`${m[1] || "0"}${m[2]}`), 10n ** BigInt(m[2].length));
+  return null;
+}
+function constant(node, bindings = new Map) {
+  if (!node?.fn)
+    return null;
+  if (node.fn === "LITERAL")
+    return literalValue2(node.args[0]);
+  if (node.fn === "RETRIEVE")
+    return bindings.get(node.args[0]) ?? null;
+  if (node.fn === "NEG") {
+    const v = constant(node.args[0], bindings);
+    return v && v.negate();
+  }
+  const ops = { ADD: "add", SUB: "subtract", MUL: "multiply", DIV: "divide" };
+  if (!ops[node.fn] || node.args.length !== 2)
+    return null;
+  const a = constant(node.args[0], bindings);
+  const b = constant(node.args[1], bindings);
+  if (!a || !b)
+    return null;
+  if (node.fn === "DIV" && b.numerator === 0n)
+    return null;
+  return a[ops[node.fn]](b);
+}
+var ALL = Object.freeze({ lo: null, loClosed: false, hi: null, hiClosed: false });
+var cmpLo = (a, b) => {
+  if (a.lo === null || b.lo === null)
+    return a.lo === null ? b.lo === null ? 0 : -1 : 1;
+  const c = a.lo.compareTo(b.lo);
+  if (c !== 0)
+    return c;
+  return a.loClosed === b.loClosed ? 0 : a.loClosed ? -1 : 1;
+};
+function nonEmpty(i) {
+  if (i.lo === null || i.hi === null)
+    return true;
+  const c = i.lo.compareTo(i.hi);
+  return c < 0 || c === 0 && i.loClosed && i.hiClosed;
+}
+function merge(intervals) {
+  const sorted = intervals.filter(nonEmpty).sort(cmpLo);
+  const out = [];
+  for (const next of sorted) {
+    const last = out.at(-1);
+    const joins = last && (last.hi === null || next.lo === null || (() => {
+      const c = next.lo.compareTo(last.hi);
+      return c < 0 || c === 0 && (last.hiClosed || next.loClosed);
+    })());
+    if (!joins) {
+      out.push({ ...next });
+      continue;
+    }
+    if (last.hi === null)
+      continue;
+    if (next.hi === null) {
+      last.hi = null;
+      last.hiClosed = false;
+      continue;
+    }
+    const c = next.hi.compareTo(last.hi);
+    if (c > 0 || c === 0 && next.hiClosed) {
+      last.hi = next.hi;
+      last.hiClosed = last.hiClosed && c === 0 ? true : next.hiClosed;
+    }
+  }
+  return out;
+}
+function intersect4(a, b) {
+  const lo = a.lo === null ? b : b.lo === null ? a : (() => {
+    const c = a.lo.compareTo(b.lo);
+    return c > 0 ? a : c < 0 ? b : { lo: a.lo, loClosed: a.loClosed && b.loClosed };
+  })();
+  const hi = a.hi === null ? b : b.hi === null ? a : (() => {
+    const c = a.hi.compareTo(b.hi);
+    return c < 0 ? a : c > 0 ? b : { hi: a.hi, hiClosed: a.hiClosed && b.hiClosed };
+  })();
+  return { lo: lo.lo, loClosed: lo.loClosed, hi: hi.hi, hiClosed: hi.hiClosed };
+}
+function covers(cover, set) {
+  const inside = (outer, inner) => {
+    const loOk = outer.lo === null || inner.lo !== null && (() => {
+      const c = outer.lo.compareTo(inner.lo);
+      return c < 0 || c === 0 && (outer.loClosed || !inner.loClosed);
+    })();
+    const hiOk = outer.hi === null || inner.hi !== null && (() => {
+      const c = outer.hi.compareTo(inner.hi);
+      return c > 0 || c === 0 && (outer.hiClosed || !inner.hiClosed);
+    })();
+    return loOk && hiOk;
+  };
+  return set.filter(nonEmpty).every((i) => cover.some((outer) => inside(outer, i)));
+}
+function chainSet(chain) {
+  const lo = chain.lo === null ? null : constant(chain.lo);
+  const hi = chain.hi === null ? null : constant(chain.hi);
+  if (chain.lo !== null && !lo || chain.hi !== null && !hi)
+    return null;
+  const up = { lo, loClosed: !chain.loStrict, hi, hiClosed: !chain.hiStrict };
+  if (chain.oneSided || lo === null || hi === null)
+    return [up];
+  const down = { lo: hi, loClosed: !chain.hiStrict, hi: lo, hiClosed: !chain.loStrict };
+  return merge([up, down]);
+}
+function tilesLine(chain, integer) {
+  if (chain.lo === null || chain.hi === null || chain.oneSided)
+    return false;
+  const at = (node, k) => constant(node, new Map([[integer, new Rational(k, 1n)]]));
+  const lo = [0n, 1n, 2n].map((k) => at(chain.lo, k));
+  const hi = [0n, 1n, 2n].map((k) => at(chain.hi, k));
+  if ([...lo, ...hi].some((v) => !v))
+    return false;
+  const slope = lo[1].subtract(lo[0]);
+  if (!lo[2].subtract(lo[1]).equals(slope))
+    return false;
+  if (!hi[1].subtract(hi[0]).equals(slope) || !hi[2].subtract(hi[1]).equals(slope))
+    return false;
+  if (slope.numerator <= 0n)
+    return false;
+  const c = hi[0].compareTo(lo[1]);
+  return c > 0 || c === 0 && (!chain.hiStrict || !chain.loStrict);
+}
+var flatten = (node, fn) => node?.fn === fn ? node.args.flatMap((arg) => flatten(arg, fn)) : [node];
+function namesIn(node, out = new Set) {
+  if (!node || typeof node !== "object")
+    return out;
+  if (node.fn === "RETRIEVE")
+    out.add(node.args[0]);
+  for (const arg of node.args || [])
+    if (arg && typeof arg === "object")
+      namesIn(arg, out);
+  return out;
+}
+function regionSet(condition, variable, integers) {
+  const parts = [];
+  for (const alt of flatten(condition, "OR")) {
+    let current = [ALL];
+    for (const conjunct of flatten(alt, "AND")) {
+      const chain = chainInfo(conjunct, [variable]);
+      if (!chain)
+        return null;
+      const used = [...namesIn(conjunct)].filter((name) => integers.has(name));
+      let set;
+      if (used.length === 0)
+        set = chainSet(chain);
+      else if (used.length === 1 && integers.get(used[0]).types.length === 0 && !integers.get(used[0]).neighbor && tilesLine(chain, used[0]))
+        set = [ALL];
+      else
+        return null;
+      if (!set)
+        return null;
+      current = merge(current.flatMap((a) => set.map((b) => intersect4(a, b))));
+    }
+    parts.push(...current);
+  }
+  return merge(parts);
+}
+function shadowedArms(node) {
+  if (node?.fn !== "PIECEWISE")
+    return [];
+  const meta = node.args[0];
+  if (meta.variables.length !== 1)
+    return [];
+  const variable = meta.variables[0];
+  const integers = new Map(meta.integers.map((entry) => [entry.name, entry]));
+  const found = [];
+  let cover = [];
+  const owners = [];
+  node.args.slice(1).forEach((raw, index) => {
+    const arm = unwrapDefer(raw);
+    if (arm?.fn !== "CONDITION") {
+      if (covers(cover, [ALL]))
+        found.push({ index, coveredBy: [...owners] });
+      return;
+    }
+    const set = regionSet(arm.args[0], variable, integers);
+    if (!set)
+      return;
+    if (cover.length && covers(cover, set)) {
+      found.push({ index, coveredBy: [...owners] });
+      return;
+    }
+    if (set.length) {
+      cover = merge([...cover, ...set]);
+      owners.push(index);
+    }
+  });
+  return found;
+}
+
+// ../rix/src/eval/functions/piecewise.js
+var PIECE_BUDGET = 1e4;
+var ZERO6 = new Rational(0n, 1n);
+var TWO = new Rational(2n, 1n);
+function toQ(value) {
+  if (value instanceof Rational)
+    return value;
+  if (value instanceof Integer)
+    return new Rational(value.value, 1n);
+  if (typeof value === "bigint")
+    return new Rational(value, 1n);
+  return null;
+}
+function fromQ(q) {
+  return q.denominator === 1n ? new Integer(q.numerator) : q;
+}
+function floorDiv2(n, d) {
+  const q = n / d;
+  return n % d !== 0n && n < 0n !== d < 0n ? q - 1n : q;
+}
+var floorQ2 = (q) => floorDiv2(q.numerator, q.denominator);
+var ceilQ2 = (q) => -floorDiv2(-q.numerator, q.denominator);
+var cmp = (a, b) => a.compareTo(b);
+var minB = (a, b) => a < b ? a : b;
+var maxB = (a, b) => a > b ? a : b;
+function seq7(values) {
+  return attachBuiltinProto({ type: "sequence", values });
+}
+function rixMap2(entries) {
+  return attachBuiltinProto({ type: "map", entries: new Map(entries) });
+}
+var unwrapDefer2 = (node) => node?.fn === "DEFER" ? node.args[0] : node;
+function namesIn2(node, out = new Set) {
+  if (!node || typeof node !== "object")
+    return out;
+  if (Array.isArray(node)) {
+    for (const item of node)
+      namesIn2(item, out);
+    return out;
+  }
+  if (node.fn === "RETRIEVE" && typeof node.args?.[0] === "string")
+    out.add(node.args[0]);
+  if (Array.isArray(node.args))
+    for (const arg of node.args)
+      namesIn2(arg, out);
+  return out;
+}
+function flatten2(node, fn) {
+  if (node?.fn === fn)
+    return node.args.flatMap((arg) => flatten2(arg, fn));
+  return [node];
+}
+var PRINT_OPS = { ADD: "+", SUB: "-", MUL: "*", DIV: "/", POW: "^", LT: "<", GT: ">", LTE: "<=", GTE: ">=", EQ: "==", NEQ: "!=" };
+var PRECEDENCE2 = { ADD: 1, SUB: 1, MUL: 2, DIV: 2, NEG: 3, POW: 4 };
+function regionText(node) {
+  const print = (n, parent = 0) => {
+    if (!n)
+      return "_";
+    switch (n.fn) {
+      case "LITERAL":
+        return String(n.args[0]);
+      case "RETRIEVE":
+        return String(n.args[0]);
+      case "NULL":
+        return "_";
+      case "NEG": {
+        const inner = print(n.args[0], PRECEDENCE2.NEG);
+        return parent > PRECEDENCE2.NEG ? `(-${inner})` : `-${inner}`;
+      }
+      case "ADD":
+      case "SUB":
+      case "MUL":
+      case "DIV":
+      case "POW": {
+        const p = PRECEDENCE2[n.fn];
+        const left = print(n.args[0], n.fn === "POW" ? p + 1 : p);
+        const right = print(n.args[1], n.fn === "POW" ? p : p + 1);
+        const text = n.fn === "MUL" && /^[0-9]/.test(left) && /^[a-z]/.test(right) ? `${left}${right}` : `${left}${PRINT_OPS[n.fn]}${right}`;
+        return parent > p ? `(${text})` : text;
+      }
+      case "LT":
+      case "GT":
+      case "LTE":
+      case "GTE":
+      case "EQ":
+      case "NEQ":
+        return `${print(n.args[0])} ${PRINT_OPS[n.fn]} ${print(n.args[1])}`;
+      case "AND":
+        return n.args.map((a) => print(a, 10)).join(" && ");
+      case "OR":
+        return n.args.map((a) => print(a, 10)).join(" || ");
+      case "INTERVAL":
+        return n.args.map((a) => print(a, 0)).join(":");
+      case "BETWEEN": {
+        const shape = n.args[0]?.args?.[0] ?? n.args[0];
+        const links = [...String(shape)].filter((c) => c === ":" || c === "!");
+        const points = n.args.slice(1);
+        let text = "";
+        points.forEach((point, k) => {
+          if (k > 0)
+            text += links[k - 1] === "!" ? ":!" : ":";
+          text += point?.fn === "NULL" ? "_" : print(point, 0);
+        });
+        return text;
+      }
+      default:
+        return irToText(n);
+    }
+  };
+  return print(node);
+}
+function buildSpec(meta, armNodes, context, evaluate) {
+  const variables = meta.variables;
+  const integerList = meta.integers;
+  const declared = new Map;
+  for (const name of variables) {
+    if (declared.has(name))
+      throw new Error(`Piecewise header declares ${name} twice`);
+    declared.set(name, "variable");
+  }
+  for (const entry of integerList) {
+    if (declared.has(entry.name))
+      throw new Error(`Piecewise header declares ${entry.name} twice`);
+    declared.set(entry.name, "integer");
+  }
+  const integers = new Map;
+  const resolve = (name) => resolveIntegerType(name, context, evaluate);
+  for (const entry of integerList) {
+    integers.set(entry.name, {
+      name: entry.name,
+      constraint: buildIntegerConstraint(entry.types, resolve),
+      typeText: entry.types.length ? entry.types.map((t) => `::${t.exclude ? "!" : ""}${t.name}`).join("") : "",
+      neighbor: entry.neighbor ?? null
+    });
+  }
+  for (const info of integers.values()) {
+    if (!info.neighbor)
+      continue;
+    const anchor = integers.get(info.neighbor.of);
+    if (!anchor)
+      throw new Error(`${info.name} ${info.neighbor.relation} ${info.neighbor.of}: ${info.neighbor.of} is not an integer declared in this header`);
+  }
+  const rootOf = (name, seen = new Set) => {
+    const info = integers.get(name);
+    if (!info.neighbor)
+      return name;
+    if (seen.has(name))
+      throw new Error(`Neighbor integers ${[...seen].join(", ")} refer to each other in a cycle`);
+    seen.add(name);
+    return rootOf(info.neighbor.of, seen);
+  };
+  for (const name of integers.keys())
+    integers.get(name).root = rootOf(name);
+  const neighborOrder = [];
+  const placed = new Set;
+  const place = (name) => {
+    if (placed.has(name))
+      return;
+    const info = integers.get(name);
+    if (info.neighbor)
+      place(info.neighbor.of);
+    placed.add(name);
+    if (info.neighbor)
+      neighborOrder.push(name);
+  };
+  for (const name of integers.keys())
+    place(name);
+  const intsIn = (node) => [...namesIn2(node)].filter((name) => integers.has(name));
+  const rootsOf = (names) => new Set(names.map((name) => integers.get(name).root));
+  const arms = [];
+  armNodes.forEach((raw, index) => {
+    const inner = unwrapDefer2(raw);
+    const isDefault = inner?.fn !== "CONDITION";
+    if (isDefault) {
+      if (index !== armNodes.length - 1)
+        throw new Error("A piecewise default (an arm without '?') must be the last arm");
+      const used = intsIn(inner);
+      if (used.length)
+        throw new Error(`The default arm uses ${used.join(", ")}, but only a region can fix an integer; give the default its own region`);
+      arms.push({ index, isDefault: true, rule: inner, ruleText: regionText(inner) });
+      return;
+    }
+    const [condition, rule] = inner.args;
+    const ruleInts = intsIn(rule);
+    const alternatives = flatten2(condition, "OR").map((alt) => {
+      const conjuncts = flatten2(alt, "AND").map((node) => ({ node, chain: chainInfo(node, variables) }));
+      const used = new Set([...intsIn(alt), ...ruleInts]);
+      const roots = rootsOf([...used]);
+      const pins = new Map;
+      for (const root of roots) {
+        const pin = conjuncts.find(({ chain }) => {
+          if (!chain)
+            return false;
+          const chainRoots = rootsOf([...intsIn(chain.lo), ...intsIn(chain.hi)]);
+          return chainRoots.size === 1 && chainRoots.has(root);
+        });
+        if (!pin) {
+          const where = ruleInts.some((name) => integers.get(name).root === root) && !intsIn(alt).some((name) => integers.get(name).root === root) ? `the rule uses ${root} but the region ${regionText(alt)} does not mention it` : `no chain in ${regionText(alt)} has bounds using ${root} alone, so nothing fixes it`;
+          throw new Error(`Piecewise arm ${index + 1}: ${where}`);
+        }
+        pins.set(root, pin.chain);
+      }
+      const needed = new Set;
+      for (const name of used) {
+        let current = name;
+        while (integers.get(current).neighbor) {
+          needed.add(current);
+          current = integers.get(current).neighbor.of;
+        }
+      }
+      const neighbors = neighborOrder.filter((name) => needed.has(name));
+      return { node: alt, conjuncts, roots: [...roots], pins, neighbors };
+    });
+    arms.push({ index, isDefault: false, condition, rule, alternatives, regionText: regionText(condition), ruleText: regionText(rule) });
+  });
+  return {
+    variables,
+    integers,
+    neighborOrder,
+    arms,
+    name: meta.name ?? null,
+    traits: meta.traits ?? [],
+    source: meta.source ?? null
+  };
+}
+function withBindings(context, bindings, run) {
+  if (!bindings || bindings.size === 0)
+    return run();
+  context.push(new Map(bindings));
+  try {
+    return run();
+  } finally {
+    context.pop();
+  }
+}
+function completeBindings(spec, rootValues, neededNeighbors) {
+  const values = new Map(rootValues);
+  for (const name of spec.neighborOrder) {
+    if (!neededNeighbors.includes(name))
+      continue;
+    const info = spec.integers.get(name);
+    const anchor = values.get(info.neighbor.of);
+    if (anchor === undefined)
+      continue;
+    const c = info.constraint;
+    const relation = info.neighbor.relation;
+    const found = relation === ">" ? c.next(anchor, true) : relation === ">=" ? c.next(anchor, false) : relation === "<" ? c.prev(anchor, true) : c.prev(anchor, false);
+    if (found === null)
+      return null;
+    values.set(name, found);
+  }
+  return values;
+}
+var asIntegerBindings = (values) => new Map([...values].map(([name, n]) => [name, new Integer(n)]));
+function evaluateBound(node, bindings, context, evaluate) {
+  if (node === null)
+    return null;
+  const value = withBindings(context, bindings, () => evaluate(node));
+  const box = enclosure(value);
+  if (box)
+    return box;
+  if (value?.type === "map" && value.entries?.get?.("valuekind")?.value === "numericsAlgorithmReal") {
+    throw new Error(`Piecewise bound ${regionText(node)} is a real without an enclosure; use .numerics.Refine(real, {= absoluteWidth=1/10^9 })[:approximation]`);
+  }
+  throw new Error(`Piecewise bounds must be rational or enclosures; ${regionText(node)} gave ${value?.toString?.() ?? String(value)}`);
+}
+function solveRoot(spec, alt, root, xlo, xhi, context, evaluate) {
+  const chain = alt.pins.get(root);
+  const info = spec.integers.get(root);
+  const constraint = info.constraint;
+  if (constraint.empty)
+    return [];
+  const needed = alt.neighbors;
+  const boundsAt = (k) => {
+    const values = completeBindings(spec, new Map([[root, k]]), needed);
+    if (values === null)
+      return null;
+    const bindings = asIntegerBindings(values);
+    return [evaluateBound(chain.lo, bindings, context, evaluate), evaluateBound(chain.hi, bindings, context, evaluate)];
+  };
+  const shape = constraint.shape;
+  const neighborShapes = needed.map((name) => spec.integers.get(name).constraint.shape);
+  if (shape && neighborShapes.every(Boolean)) {
+    let period = shape.mod;
+    const g = (a, b) => b ? g(b, a % b) : a;
+    for (const s of neighborShapes)
+      period = period / g(period, s.mod) * s.mod;
+    const residues = [];
+    for (let r = 0n;r < period; r++)
+      if (shape.residues.includes((r % shape.mod + shape.mod) % shape.mod))
+        residues.push(r);
+    const ranges = [];
+    let affine = true;
+    for (const r of residues) {
+      const k = (j) => period * j + r;
+      let jmin = shape.min === null ? null : -floorDiv2(-(shape.min - r), period);
+      let jmax = shape.max === null ? null : floorDiv2(shape.max - r, period);
+      const j0 = jmin ?? (jmax !== null ? jmax - 2n : 0n);
+      const samples = [j0, j0 + 1n, j0 + 2n].map((j) => boundsAt(k(j)));
+      if (samples.some((s) => s === null)) {
+        affine = false;
+        break;
+      }
+      const line = (which, edge) => {
+        const [f0, f1, f2] = samples.map((s) => s[which]?.[edge] ?? null);
+        if (f0 === null)
+          return null;
+        const d1 = f1.subtract(f0);
+        if (!f2.subtract(f1).equals(d1))
+          return;
+        return { slope: d1, at: (j) => f0.add(d1.multiply(new Rational(j - j0, 1n))), base: f0.subtract(d1.multiply(new Rational(j0, 1n))) };
+      };
+      const loLow = line(0, 0);
+      const loHigh = line(0, 1);
+      const hiLow = line(1, 0);
+      const hiHigh = line(1, 1);
+      if ([loLow, loHigh, hiLow, hiHigh].includes(undefined)) {
+        affine = false;
+        break;
+      }
+      const half = (lineInfo, x, side) => {
+        if (!lineInfo)
+          return [null, null];
+        const { slope, base } = lineInfo;
+        if (slope.equals(ZERO6)) {
+          const ok = side === "below" ? cmp(base, x) <= 0 : cmp(base, x) >= 0;
+          return ok ? [null, null] : "empty";
+        }
+        const t = x.subtract(base).divide(slope);
+        const positive = cmp(slope, ZERO6) > 0;
+        if (side === "below" === positive)
+          return [null, floorQ2(t)];
+        return [ceilQ2(t), null];
+      };
+      const clip = (parts) => {
+        let a = jmin;
+        let b = jmax;
+        for (const part of parts) {
+          if (part === "empty")
+            return null;
+          const [pa, pb] = part;
+          if (pa !== null)
+            a = a === null ? pa : maxB(a, pa);
+          if (pb !== null)
+            b = b === null ? pb : minB(b, pb);
+        }
+        if (a !== null && b !== null && a > b)
+          return null;
+        return [a, b];
+      };
+      const asc = clip([half(loLow, xhi, "below"), half(hiHigh, xlo, "above")]);
+      if (asc)
+        ranges.push({ r, k, range: asc });
+      if (!chain.oneSided && loLow && hiLow) {
+        const desc = clip([half(hiLow, xhi, "below"), half(loHigh, xlo, "above")]);
+        if (desc)
+          ranges.push({ r, k, range: desc });
+      }
+    }
+    if (affine) {
+      const values = new Set;
+      for (const { k, range: [a, b] } of ranges) {
+        if (a === null) {
+          throw new Error(`Infinitely many values of ${root} fit the region ${regionText(chain.node)}; bound it on both sides or give ${root} a type with a lower bound, such as ${root}::Natural`);
+        }
+        const last = b === null ? a + BigInt(PIECE_BUDGET) : b;
+        if (last - a > BigInt(PIECE_BUDGET)) {
+          throw new Error(`More than ${PIECE_BUDGET} values of ${root} fit ${regionText(chain.node)} here; narrow the input`);
+        }
+        for (let j = a;j <= last; j++)
+          values.add(k(j));
+      }
+      return [...values].sort((x, y) => x < y ? -1 : x > y ? 1 : 0);
+    }
+  }
+  if (chain.lo === null) {
+    throw new Error(`Cannot solve ${regionText(chain.node)} for ${root}: its bounds are not affine in ${root}, and the search needs a lower bound`);
+  }
+  const loAt = (k) => {
+    const bounds = boundsAt(k);
+    return bounds === null ? null : bounds[0][0];
+  };
+  const start = constraint.prev(floorQ2(xhi)) ?? constraint.next(floorQ2(xhi));
+  if (start === null)
+    return [];
+  let steps = 0;
+  const tick = () => {
+    if (++steps > INTEGER_SEARCH_BUDGET)
+      throw new Error(`Could not solve ${regionText(chain.node)} for ${root} within ${INTEGER_SEARCH_BUDGET} steps`);
+  };
+  let low;
+  let high;
+  const startLo = loAt(start);
+  if (startLo !== null && cmp(startLo, xhi) <= 0) {
+    low = start;
+    let step = 1n;
+    while (true) {
+      tick();
+      const next = constraint.next(low + step);
+      if (next === null) {
+        high = null;
+        break;
+      }
+      const v = loAt(next);
+      if (v === null || cmp(v, xhi) > 0) {
+        high = next;
+        break;
+      }
+      low = next;
+      step *= 2n;
+    }
+  } else {
+    high = start;
+    let step = 1n;
+    while (true) {
+      tick();
+      const prev = constraint.prev(high - step);
+      if (prev === null)
+        return [];
+      const v = loAt(prev);
+      if (v !== null && cmp(v, xhi) <= 0) {
+        low = prev;
+        break;
+      }
+      high = prev;
+      step *= 2n;
+    }
+  }
+  while (high !== null) {
+    tick();
+    const between = constraint.next(low, true);
+    if (between === null || between >= high)
+      break;
+    let mid = constraint.prev(low + (high - low) / 2n);
+    if (mid === null || mid <= low)
+      mid = between;
+    const v = loAt(mid);
+    if (v !== null && cmp(v, xhi) <= 0)
+      low = mid;
+    else
+      high = mid;
+  }
+  const found = [];
+  let k = low;
+  while (k !== null) {
+    tick();
+    const bounds = boundsAt(k);
+    if (bounds !== null) {
+      if (bounds[1] !== null && cmp(bounds[1][1], xlo) < 0)
+        break;
+      found.push(k);
+    }
+    if (found.length > PIECE_BUDGET)
+      throw new Error(`More than ${PIECE_BUDGET} values of ${root} fit ${regionText(chain.node)} here; narrow the input`);
+    k = constraint.prev(k, true);
+  }
+  return found.reverse();
+}
+function enclosure(value) {
+  if (value instanceof RationalInterval)
+    return cmp(value.low, value.high) <= 0 ? [value.low, value.high] : [value.high, value.low];
+  if (value instanceof CertifiedApproximation)
+    return [value.enclosure.low, value.enclosure.high];
+  if (value?.type === "map" && value.entries instanceof Map) {
+    const inner = value.entries.get("approximation") ?? value.entries.get("interval");
+    return inner ? enclosure(inner) : null;
+  }
+  const q = toQ(value);
+  return q ? [q, q] : null;
+}
+function chainState(chain, context, evaluate) {
+  const x = withBindings(context, null, () => evaluate({ fn: "RETRIEVE", args: [chain.variable] }));
+  const box = enclosure(x);
+  if (!box)
+    return decisionState(evaluate(chain.node));
+  const [a, b] = box;
+  const lo = evaluateBound(chain.lo, null, context, evaluate);
+  const hi = evaluateBound(chain.hi, null, context, evaluate);
+  const le = (p, q, strict) => p === null || q === null ? true : strict ? cmp(p, q) < 0 : cmp(p, q) <= 0;
+  const holds = (first, firstStrict, second, secondStrict) => {
+    const all = le(first?.[1] ?? null, a, firstStrict) && le(b, second?.[0] ?? null, secondStrict);
+    const none = first !== null && !le(first[0], b, firstStrict) || second !== null && !le(a, second[1], secondStrict);
+    return all ? "truth" : none ? "false" : "undecided";
+  };
+  const up = holds(lo, chain.loStrict, hi, chain.hiStrict);
+  if (chain.oneSided || lo === null || hi === null)
+    return up;
+  const down = holds(hi, chain.hiStrict, lo, chain.loStrict);
+  if (up === "truth" || down === "truth")
+    return "truth";
+  if (up === "false" && down === "false")
+    return "false";
+  return "undecided";
+}
+function alternativeState(alt, context, evaluate) {
+  let state = "truth";
+  for (const { node, chain } of alt.conjuncts) {
+    const s = chain ? chainState(chain, context, evaluate) : decisionState(evaluate(node));
+    if (s === "false" || s === "null")
+      return "false";
+    if (s === "undecided")
+      state = "undecided";
+  }
+  return state;
+}
+function* combinations(lists, index = 0, prefix = []) {
+  if (index === lists.length) {
+    yield prefix;
+    return;
+  }
+  for (const item of lists[index])
+    yield* combinations(lists, index + 1, [...prefix, item]);
+}
+function locate(spec, context, evaluate) {
+  for (const arm of spec.arms) {
+    if (arm.isDefault)
+      return { arm, bindings: new Map };
+    for (const alt of arm.alternatives) {
+      if (alt.roots.length === 0) {
+        const state = alternativeState(alt, context, evaluate);
+        if (state === "truth")
+          return { arm, bindings: new Map };
+        if (state === "undecided")
+          return { undecided: true };
+        continue;
+      }
+      const lists = alt.roots.map((root) => {
+        const chain = alt.pins.get(root);
+        const x = evaluate({ fn: "RETRIEVE", args: [chain.variable] });
+        const box = enclosure(x);
+        if (!box)
+          throw new Error(`Piecewise needs a rational, interval, or certified value for ${chain.variable}`);
+        return solveRoot(spec, alt, root, box[0], box[1], context, evaluate);
+      });
+      let undecided = false;
+      let count = 0;
+      for (const combo of combinations(lists)) {
+        if (++count > PIECE_BUDGET)
+          throw new Error(`More than ${PIECE_BUDGET} integer combinations to try in ${arm.regionText}`);
+        const values = completeBindings(spec, new Map(alt.roots.map((root, i) => [root, combo[i]])), alt.neighbors);
+        if (values === null)
+          continue;
+        const bindings = asIntegerBindings(values);
+        const state = withBindings(context, bindings, () => alternativeState(alt, context, evaluate));
+        if (state === "truth")
+          return { arm, bindings };
+        if (state === "undecided")
+          undecided = true;
+      }
+      if (undecided)
+        return { undecided: true };
+    }
+  }
+  return null;
+}
+function evaluatePoint(spec, context, evaluate) {
+  if (spec.derivativeOf)
+    return derivativePoint(spec, context, evaluate);
+  const found = locate(spec, context, evaluate);
+  if (found === null)
+    return null;
+  if (found.undecided)
+    return UNDECIDED;
+  return withBindings(context, found.bindings, () => evaluate(found.arm.rule));
+}
+function derivativeSpec(spec, variable) {
+  if (spec.variables.length !== 1)
+    throw new Error("F' supports one-variable piecewise functions for now");
+  for (const arm of spec.arms) {
+    if (arm.isDefault)
+      continue;
+    for (const alt of arm.alternatives) {
+      for (const { node, chain } of alt.conjuncts) {
+        if (!chain && namesIn2(node).has(variable)) {
+          throw new Error(`F' needs region arms; ${regionText(node)} tests ${variable} directly, so its breakpoints are unknown`);
+        }
+      }
+    }
+  }
+  const arms = spec.arms.map((arm) => {
+    let rule;
+    try {
+      rule = derivative(arm.rule, variable);
+    } catch (error) {
+      throw new Error(`F': cannot differentiate the rule ${arm.ruleText}: ${error.message}`);
+    }
+    return { ...arm, rule, ruleText: regionText(rule) };
+  });
+  const header = [...spec.integers.values()].map((info) => {
+    const neighbor = info.neighbor ? ` ${info.neighbor.relation} ${info.neighbor.of}` : "";
+    return `${info.name}${info.typeText}${neighbor}`;
+  });
+  const body = arms.map((arm) => arm.isDefault ? arm.ruleText : `${arm.regionText} ? ${arm.ruleText}`).join("; ");
+  const source = `{?: /${spec.variables.join(", ")}${header.length ? `; ${header.join(", ")}` : ""}/ ${body} }`;
+  return { ...spec, arms, derivativeOf: spec, name: null, source };
+}
+var ruleAt = (arm, bindings, context, evaluate) => {
+  try {
+    return withBindings(context, bindings, () => evaluate(arm.rule));
+  } catch {
+    return null;
+  }
+};
+function derivativePoint(spec, context, evaluate) {
+  const variable = spec.variables[0];
+  const box = enclosure(evaluate({ fn: "RETRIEVE", args: [variable] }));
+  if (!box)
+    throw new Error(`Piecewise needs a rational, interval, or certified value for ${variable}`);
+  const [lo, hi] = box;
+  const cuts = breakpoints(spec, variable, lo, hi, context, evaluate);
+  if (cuts.length === 0) {
+    const found = locate(spec, context, evaluate);
+    if (found === null)
+      return null;
+    if (found.undecided)
+      return UNDECIDED;
+    return withBindings(context, found.bindings, () => evaluate(found.arm.rule));
+  }
+  if (!lo.equals(hi))
+    return UNDECIDED;
+  const b = lo;
+  const ONE = new Rational(1n, 1n);
+  const near = breakpoints(spec, variable, b.subtract(ONE), b.add(ONE), context, evaluate);
+  const below = near.filter((q) => cmp(q, b) < 0).at(-1) ?? b.subtract(ONE);
+  const above = near.find((q) => cmp(q, b) > 0) ?? b.add(ONE);
+  const side = (q) => withBindings(context, new Map([[variable, q.add(b).divide(TWO)]]), () => locate(spec, context, evaluate));
+  const left = side(below);
+  const right = side(above);
+  if (left === null || right === null)
+    return null;
+  if (left.undecided || right.undecided)
+    return UNDECIDED;
+  const source = spec.derivativeOf;
+  const value = toQ(evaluatePoint(source, context, evaluate));
+  if (value === null)
+    return null;
+  const same = (a, c) => a !== null && c !== null && cmp(a, c) === 0;
+  const sourceLeft = toQ(ruleAt(source.arms[left.arm.index], left.bindings, context, evaluate));
+  const sourceRight = toQ(ruleAt(source.arms[right.arm.index], right.bindings, context, evaluate));
+  if (!same(sourceLeft, value) || !same(sourceRight, value))
+    return null;
+  const slopeLeft = toQ(ruleAt(spec.arms[left.arm.index], left.bindings, context, evaluate));
+  const slopeRight = toQ(ruleAt(spec.arms[right.arm.index], right.bindings, context, evaluate));
+  return same(slopeLeft, slopeRight) ? fromQ(slopeLeft) : null;
+}
+function breakpoints(spec, variable, a, b, context, evaluate) {
+  const points = new Map;
+  const uncertain = new Map;
+  const put = (q) => {
+    if (cmp(q, a) < 0 || cmp(q, b) > 0)
+      return;
+    points.set(q.toString(), q);
+    if (points.size > PIECE_BUDGET)
+      throw new Error(`More than ${PIECE_BUDGET} breakpoints in ${a}:${b}; narrow the interval`);
+  };
+  const add = (box) => {
+    if (box === null)
+      return;
+    const [p, q] = box;
+    if (p.equals(q))
+      return put(p);
+    if (cmp(q, a) < 0 || cmp(p, b) > 0)
+      return;
+    uncertain.set(`${p}:${q}`, [p, q]);
+    put(p);
+    put(q);
+  };
+  for (const arm of spec.arms) {
+    if (arm.isDefault)
+      continue;
+    for (const alt of arm.alternatives) {
+      for (const { node, chain } of alt.conjuncts) {
+        if (!chain) {
+          if (namesIn2(node).has(variable)) {
+            throw new Error(`Interval input needs region arms; ${regionText(node)} tests ${variable} directly`);
+          }
+          continue;
+        }
+        if (chain.variable !== variable)
+          continue;
+        const chainRoots = alt.roots.filter((root) => alt.pins.get(root) === chain);
+        const others = alt.roots.filter((root) => alt.pins.get(root) !== chain);
+        if (others.length) {
+          throw new Error(`Interval input on ${variable} is not supported when ${regionText(chain.node)} shares integers with other chains`);
+        }
+        if (chainRoots.length === 0) {
+          add(evaluateBound(chain.lo, null, context, evaluate));
+          add(evaluateBound(chain.hi, null, context, evaluate));
+          continue;
+        }
+        const root = chainRoots[0];
+        for (const k of solveRoot(spec, alt, root, a, b, context, evaluate)) {
+          const values = completeBindings(spec, new Map([[root, k]]), alt.neighbors);
+          if (values === null)
+            continue;
+          const bindings = asIntegerBindings(values);
+          add(evaluateBound(chain.lo, bindings, context, evaluate));
+          add(evaluateBound(chain.hi, bindings, context, evaluate));
+        }
+      }
+    }
+  }
+  const sorted = [...points.values()].sort(cmp);
+  sorted.uncertain = [...uncertain.values()];
+  return sorted;
+}
+function hullOf(values) {
+  let low = null;
+  let high = null;
+  for (const value of values) {
+    const box = value instanceof RationalInterval ? [value.low, value.high] : toQ(value) ? [toQ(value), toQ(value)] : null;
+    if (!box)
+      throw new Error(`Interval input needs numeric rules; a piece gave ${value?.toString?.() ?? String(value)}`);
+    if (low === null || cmp(box[0], low) < 0)
+      low = box[0];
+    if (high === null || cmp(box[1], high) > 0)
+      high = box[1];
+  }
+  if (low.equals(high))
+    return fromQ(low);
+  return new RationalInterval(low, high);
+}
+function evaluateInterval(spec, variable, interval, context, evaluate) {
+  const a = interval.low;
+  const b = interval.high;
+  if (a.equals(b))
+    return withBindings(context, new Map([[variable, fromQ(a)]]), () => evaluatePoint(spec, context, evaluate));
+  const cuts = breakpoints(spec, variable, a, b, context, evaluate).filter((q) => cmp(q, a) > 0 && cmp(q, b) < 0);
+  const nodes = [a, ...cuts, b];
+  const results = [];
+  for (const point of nodes) {
+    const value = withBindings(context, new Map([[variable, fromQ(point)]]), () => evaluatePoint(spec, context, evaluate));
+    if (value === null || isUndecided(value))
+      return value;
+    results.push(value);
+  }
+  for (let i = 0;i + 1 < nodes.length; i++) {
+    const left = nodes[i];
+    const right = nodes[i + 1];
+    const mid = left.add(right).divide(TWO);
+    const found = withBindings(context, new Map([[variable, mid]]), () => locate(spec, context, evaluate));
+    if (found === null)
+      return null;
+    if (found.undecided)
+      return UNDECIDED;
+    const piece = new RationalInterval(left, right);
+    const bindings = new Map([...found.bindings, [variable, piece]]);
+    const value = withBindings(context, bindings, () => evaluate(found.arm.rule));
+    if (value === null || isUndecided(value))
+      return value;
+    results.push(value);
+  }
+  return hullOf(results);
+}
+function evaluateCall(spec, context, evaluate) {
+  const intervalVars = [];
+  for (const name of spec.variables) {
+    const value = evaluate({ fn: "RETRIEVE", args: [name] });
+    if (value instanceof RationalInterval && !value.low.equals(value.high))
+      intervalVars.push([name, value]);
+  }
+  if (intervalVars.length > 1) {
+    throw new Error("Interval input on more than one piecewise variable is not supported yet");
+  }
+  if (intervalVars.length === 1) {
+    return evaluateInterval(spec, intervalVars[0][0], intervalVars[0][1], context, evaluate);
+  }
+  return evaluatePoint(spec, context, evaluate);
+}
+function isPiecewise(value) {
+  return Boolean(value?.__piecewise);
+}
+function piecewiseOf(value, who) {
+  if (!isPiecewise(value))
+    throw new Error(`${who} expects a piecewise function made with {?: ... }`);
+  return value.__piecewise;
+}
+function asInterval2(value, who) {
+  if (value instanceof RationalInterval)
+    return value;
+  const q = toQ(value);
+  if (q)
+    return new RationalInterval(q, q);
+  throw new Error(`${who} expects an interval such as 0:10`);
+}
+function piecewiseValue(spec, closureScopes) {
+  const value = {
+    type: "lambda",
+    params: {
+      positional: spec.variables.map((name) => ({ name, holeDefault: null })),
+      keyword: [],
+      conditionals: [],
+      prep: [],
+      prepStrict: false,
+      prepUndecided: "stop",
+      metadata: {}
+    },
+    body: { fn: "PIECEWISE_EVAL", args: [spec] },
+    __closureScopes: closureScopes,
+    ...spec.name ? { __name: spec.name } : {}
+  };
+  Object.defineProperty(value, "__piecewise", { value: spec, enumerable: false, configurable: true });
+  Object.defineProperty(value, "__derive", {
+    value: (variable) => {
+      const name = variable ?? spec.variables[0];
+      if (!spec.variables.includes(name))
+        throw new Error(`F': ${name} is not a variable of this piecewise function`);
+      return piecewiseValue(derivativeSpec(spec, name), closureScopes);
+    },
+    enumerable: false,
+    configurable: true
+  });
+  return value;
+}
+var piecewiseFunctions = {
+  PIECEWISE: {
+    lazy: true,
+    impl(args, context, evaluate) {
+      const meta = args[0];
+      const spec = buildSpec(meta, args.slice(1), context, evaluate);
+      return piecewiseValue(spec, context.captureClosureScopes());
+    },
+    doc: "Build a piecewise function from {?: /variables; integers/ region ? rule; ...; default }"
+  },
+  PIECEWISE_EVAL: {
+    lazy: true,
+    impl(args, context, evaluate) {
+      return evaluateCall(args[0], context, evaluate);
+    },
+    doc: "Evaluate a piecewise function body at the bound variables"
+  },
+  PIECES: {
+    impl(args) {
+      const spec = piecewiseOf(args[0], ".Pieces");
+      return seq7(spec.arms.map((arm) => {
+        const usedInts = arm.isDefault ? [] : [...new Set(arm.alternatives.flatMap((alt) => [...alt.roots, ...alt.neighbors]))];
+        return rixMap2([
+          ["region", arm.isDefault ? null : stringObj2(arm.regionText)],
+          ["integers", seq7(usedInts.map((name) => {
+            const info = spec.integers.get(name);
+            const neighbor = info.neighbor ? ` ${info.neighbor.relation} ${info.neighbor.of}` : "";
+            return stringObj2(`${name}${info.typeText}${neighbor}`);
+          }))],
+          ["rule", stringObj2(arm.ruleText)],
+          ["default", arm.isDefault ? new Integer(1n) : null]
+        ]);
+      }));
+    },
+    doc: "List a piecewise function's arms as maps with region, integers, rule, and default"
+  },
+  BREAKS: {
+    lazy: true,
+    impl(args, context, evaluate) {
+      const fnValue = evaluate(args[0]);
+      const spec = piecewiseOf(fnValue, ".Breaks");
+      const range = asInterval2(evaluate(args[1]), ".Breaks");
+      const variable = args.length > 2 ? String(evaluate(args[2])?.value ?? spec.variables[0]) : spec.variables[0];
+      if (!spec.variables.includes(variable))
+        throw new Error(`.Breaks: ${variable} is not a variable of this piecewise function`);
+      if (spec.variables.length > 1)
+        throw new Error(".Breaks supports one-variable piecewise functions for now");
+      const closures = Array.isArray(fnValue.__closureScopes) ? fnValue.__closureScopes : [];
+      let pushed = 0;
+      try {
+        for (const closure of closures) {
+          context.push(closure instanceof Map ? closure : closure.bindings, {
+            scopedEnv: closure.scopedEnv,
+            isolated: closure.isolated === true,
+            readThrough: closure.readThrough === true,
+            callableBoundary: closure.callableBoundary === true
+          });
+          pushed++;
+        }
+        context.push(new Map([[variable, fromQ(range.low)]]));
+        pushed++;
+        const points = breakpoints(spec, variable, range.low, range.high, context, evaluate);
+        const inside = (q) => points.uncertain.some(([p, r]) => cmp(p, q) <= 0 && cmp(q, r) <= 0);
+        const items = [
+          ...points.filter((q) => !inside(q)).map((q) => [q, fromQ(q)]),
+          ...points.uncertain.map(([p, r]) => [p, new RationalInterval(p, r)])
+        ].sort((x, y) => cmp(x[0], y[0]));
+        return seq7(items.map(([, value]) => value));
+      } finally {
+        for (let i = 0;i < pushed; i++)
+          context.pop();
+      }
+    },
+    doc: "Sorted region endpoints of a one-variable piecewise function inside an interval"
+  },
+  INTEGER_TYPE: {
+    impl(args, context) {
+      if (args.length < 2)
+        throw new Error(".IntegerType(:Name, {= mod=..., residues=[...], min=..., max=... })");
+      registerIntegerTypeFromRix(args[0], args[1], context);
+      return args[0];
+    },
+    doc: "Register an integer subtype from a shape {= mod, residues, min, max }"
+  }
+};
+
 // ../rix/src/eval/functions/control.js
-function unwrapDefer(node) {
+function unwrapDefer3(node) {
   if (node && node.fn === "DEFER" && node.args && node.args.length > 0) {
     return node.args[0];
   }
@@ -52330,12 +56884,12 @@ var controlFunctions = {
     lazy: true,
     impl(args, context, evaluate) {
       const target = requireReturnTarget(context);
-      const value = evaluate(unwrapDefer(args[1]));
+      const value = evaluate(unwrapDefer3(args[1]));
       if (decisionState(value) !== args[0].decision)
         return value;
       let result;
       try {
-        result = evaluate(unwrapDefer(args[2]));
+        result = evaluate(unwrapDefer3(args[2]));
       } catch (error) {
         throw markReturnPayloadError(error);
       }
@@ -52390,7 +56944,7 @@ var controlFunctions = {
       const { containerName, bodyArgs } = splitScopedBlockArgs(args);
       try {
         for (let i = 0;i < bodyArgs.length; i++) {
-          const inner = unwrapDefer(bodyArgs[i]);
+          const inner = unwrapDefer3(bodyArgs[i]);
           if (inner && inner.fn === "CONDITION") {
             const condResult = evaluate(inner.args[0]);
             const state = decisionState(condResult);
@@ -52427,7 +56981,7 @@ var controlFunctions = {
       if (bodyArgs.length > 5) {
         throw new Error(`LOOP expected at most 5 arguments, got ${bodyArgs.length}`);
       }
-      const [rawInitNode, rawCondNode, rawBodyNode, rawUpdateNode, rawAfterNode] = bodyArgs.map(unwrapDefer);
+      const [rawInitNode, rawCondNode, rawBodyNode, rawUpdateNode, rawAfterNode] = bodyArgs.map(unwrapDefer3);
       const initNode = isHoleNode(rawInitNode) ? null : rawInitNode;
       const condNode = isHoleNode(rawCondNode) ? null : rawCondNode;
       const bodyNode = isHoleNode(rawBodyNode) ? null : rawBodyNode;
@@ -52502,7 +57056,7 @@ var controlFunctions = {
       const branch = state === "truth" ? args[1] : state === "null" ? args[2] : args[3];
       const marker = state === "truth" ? "?:" : state === "null" ? "?_" : "??";
       try {
-        return evaluate(unwrapDefer(branch));
+        return evaluate(unwrapDefer3(branch));
       } catch (error) {
         throw addEvaluationContext(error, `while evaluating '${marker}' branch`);
       }
@@ -52702,7 +57256,7 @@ function finiteLazySequence(length, valueAt, label, maxIterations = 1e4) {
     }
   }));
 }
-function floorDiv2(a, b) {
+function floorDiv3(a, b) {
   let q = a / b;
   const r = a % b;
   if (r !== 0n && r > 0n !== b > 0n)
@@ -52710,14 +57264,14 @@ function floorDiv2(a, b) {
   return q;
 }
 function ceilDiv2(a, b) {
-  return -floorDiv2(-a, b);
+  return -floorDiv3(-a, b);
 }
 function randomGridRational(lo, hi, denominator, context) {
   const d = BigInt(denominator);
   if (d <= 0n)
     throw new Error("Random denominator must be positive");
   const min = ceilDiv2(lo.numerator * d, lo.denominator);
-  const max = floorDiv2(hi.numerator * d, hi.denominator);
+  const max = floorDiv3(hi.numerator * d, hi.denominator);
   if (min > max)
     throw new Error("The requested denominator has no points inside the interval");
   const width = max - min + 1n;
@@ -53430,7 +57984,7 @@ function integerArgument(value, name) {
   throw new Error(`${name} requires Integer arguments`);
 }
 var abs2 = (n) => n < 0n ? -n : n;
-function gcd3(a, b) {
+function gcd4(a, b) {
   a = abs2(a);
   b = abs2(b);
   while (b !== 0n)
@@ -53505,7 +58059,7 @@ var numberTheoryFunctions = {
     impl(args) {
       if (args.length === 0)
         throw new Error("Gcd requires at least one Integer");
-      return new Integer(args.reduce((acc, value) => gcd3(acc, integerArgument(value, "Gcd")), 0n));
+      return new Integer(args.reduce((acc, value) => gcd4(acc, integerArgument(value, "Gcd")), 0n));
     },
     pure: true,
     doc: "Greatest common divisor of one or more Integers (nonnegative)"
@@ -53516,7 +58070,7 @@ var numberTheoryFunctions = {
         throw new Error("Lcm requires at least one Integer");
       return new Integer(args.reduce((acc, value) => {
         const n = abs2(integerArgument(value, "Lcm"));
-        return acc === 0n || n === 0n ? 0n : acc / gcd3(acc, n) * n;
+        return acc === 0n || n === 0n ? 0n : acc / gcd4(acc, n) * n;
       }, 1n));
     },
     pure: true,
@@ -54734,7 +59288,7 @@ function createLiveView(source, derive, options = {}) {
 // ../rix/src/eval/functions/output.js
 var capability = (impl, doc) => ({ impl: (args) => impl(args), pure: true, doc });
 function evaluateTemplateSource(source, context, evaluate) {
-  const nodes = lower(parse(source));
+  const nodes = lower(parse4(source));
   let result = null;
   for (const node of nodes)
     result = evaluate(node);
@@ -54802,7 +59356,7 @@ function textValue4(text) {
 function outputMap(fields) {
   return { type: "map", entries: new Map(Object.entries(fields).filter(([, value]) => value !== undefined && value !== null)) };
 }
-function literalValue2(value) {
+function literalValue3(value) {
   return { type: "string", value };
 }
 function inlineText(value, context, evaluate, { literal = false } = {}) {
@@ -54894,7 +59448,7 @@ function inlineText(value, context, evaluate, { literal = false } = {}) {
         throw new Error(`Unclosed ${character} delimiter in document template`);
       const literalSource = interpolatedLiteral(value.slice(index + 1, end), context, evaluate, { output: "reject" });
       flush();
-      children.push(character === "`" ? createCode([literalValue2(literalSource)]) : createMath([literalValue2(literalSource)]));
+      children.push(character === "`" ? createCode([literalValue3(literalSource)]) : createMath([literalValue3(literalSource)]));
       index = end + 1;
       continue;
     }
@@ -54934,7 +59488,7 @@ function inlineText(value, context, evaluate, { literal = false } = {}) {
           if (name !== "title")
             throw new Error(`Unknown link attribute: ${name}`);
         }
-        children.push(createLink([outputMap({ href: literalValue2(descriptor.primary), children: inlineText(label, context, evaluate), title: descriptor.attributes.title ? literalValue2(descriptor.attributes.title) : null })]));
+        children.push(createLink([outputMap({ href: literalValue3(descriptor.primary), children: inlineText(label, context, evaluate), title: descriptor.attributes.title ? literalValue3(descriptor.attributes.title) : null })]));
       } else if (descriptor.type === "image") {
         children.push(mediaOutput("image", descriptor, inlinePlainText(label, context, evaluate), context, evaluate));
       } else {
@@ -55010,22 +59564,22 @@ function mediaOutput(type, descriptor, label, context, evaluate) {
   if (!mime)
     throw new Error(`${type} asset requires a mime attribute`);
   const asset = createAsset([outputMap({
-    ref: literalValue2(descriptor.primary),
-    mime: literalValue2(mime),
+    ref: literalValue3(descriptor.primary),
+    mime: literalValue3(mime),
     width: attributes.width,
     height: attributes.height,
-    filename: attributes.filename ? literalValue2(attributes.filename) : null
+    filename: attributes.filename ? literalValue3(attributes.filename) : null
   })]);
   const common = {
     asset,
     width: attributes.width,
     height: attributes.height,
-    title: attributes.title ? literalValue2(attributes.title) : null,
+    title: attributes.title ? literalValue3(attributes.title) : null,
     caption: attributes.caption ? inlineText(attributes.caption, context, evaluate) : null,
-    id: attributes.id ? literalValue2(attributes.id) : null
+    id: attributes.id ? literalValue3(attributes.id) : null
   };
   if (type === "image")
-    return createImage([outputMap({ ...common, alt: literalValue2(label || attributes.alt || "") })]);
+    return createImage([outputMap({ ...common, alt: literalValue3(label || attributes.alt || "") })]);
   if (type === "audio")
     return createAudio([outputMap({ ...common, transcript: attributes.transcript ? inlineText(attributes.transcript, context, evaluate) : null })]);
   if (type === "video")
@@ -55057,7 +59611,7 @@ function sectionize(entries, parentLevel = 0) {
       body.push(following);
       index += 1;
     }
-    children.push(createSection([outputMap({ level: new Integer(BigInt(level)), title, children: sectionize(body, level), id: id ? literalValue2(id) : null })]));
+    children.push(createSection([outputMap({ level: new Integer(BigInt(level)), title, children: sectionize(body, level), id: id ? literalValue3(id) : null })]));
   }
   return children;
 }
@@ -55158,16 +59712,16 @@ class DocumentTemplateParser {
       return createParagraph([inlineText([header, bodySource].filter(Boolean).join(bodySource ? `
 ` : ""), this.context, this.evaluate)]);
     if (name === "code")
-      return createCodeBlock([outputMap({ code: literalValue2(interpolatedLiteral(bodySource, this.context, this.evaluate, { output: "reject" })), language: literalValue2(header || "text") })]);
+      return createCodeBlock([outputMap({ code: literalValue3(interpolatedLiteral(bodySource, this.context, this.evaluate, { output: "reject" })), language: literalValue3(header || "text") })]);
     if (name === "math")
-      return createMathBlock([outputMap({ source: literalValue2(interpolatedLiteral(bodySource || header, this.context, this.evaluate, { output: "reject" })) })]);
+      return createMathBlock([outputMap({ source: literalValue3(interpolatedLiteral(bodySource || header, this.context, this.evaluate, { output: "reject" })) })]);
     if (name === "quote")
       return createQuote([outputMap({ children: nested(), attribution: header ? inlineText(header, this.context, this.evaluate) : null })]);
     if (name === "callout") {
       const match = header.match(/^(note|tip|warning|caution|important)(?:\s+—\s*(.*))?$/i);
       if (!match)
         throw new Error("Callout header must be VARIANT or VARIANT — TITLE");
-      return createCallout([outputMap({ variant: literalValue2(match[1]), title: match[2] ? inlineText(match[2], this.context, this.evaluate) : null, children: nested() })]);
+      return createCallout([outputMap({ variant: literalValue3(match[1]), title: match[2] ? inlineText(match[2], this.context, this.evaluate) : null, children: nested() })]);
     }
     if (name === "ul" || name === "ol")
       return this.list(body, name === "ol");
@@ -55176,7 +59730,7 @@ class DocumentTemplateParser {
       if (!match)
         throw new Error("Section header must be LEVEL TITLE");
       const sectionHeader = headerLabel(match[2]);
-      return createSection([outputMap({ level: new Integer(BigInt(match[1])), title: inlineText(sectionHeader.text, this.context, this.evaluate), children: nested(), id: sectionHeader.id ? literalValue2(sectionHeader.id) : null })]);
+      return createSection([outputMap({ level: new Integer(BigInt(match[1])), title: inlineText(sectionHeader.text, this.context, this.evaluate), children: nested(), id: sectionHeader.id ? literalValue3(sectionHeader.id) : null })]);
     }
     if (["asset", "image", "audio", "video"].includes(name)) {
       const descriptor = parseAssetDescriptor(`${name}: ${header}`, this.context, this.evaluate);
@@ -55184,11 +59738,11 @@ class DocumentTemplateParser {
         if (!descriptor.attributes.mime)
           throw new Error("asset: requires a mime attribute");
         return createAsset([outputMap({
-          ref: literalValue2(descriptor.primary),
-          mime: literalValue2(descriptor.attributes.mime),
+          ref: literalValue3(descriptor.primary),
+          mime: literalValue3(descriptor.attributes.mime),
           width: descriptor.attributes.width,
           height: descriptor.attributes.height,
-          filename: descriptor.attributes.filename ? literalValue2(descriptor.attributes.filename) : null
+          filename: descriptor.attributes.filename ? literalValue3(descriptor.attributes.filename) : null
         })]);
       }
       return mediaOutput(name, descriptor, descriptor.attributes.alt || "", this.context, this.evaluate);
@@ -55197,7 +59751,7 @@ class DocumentTemplateParser {
       const label = headerLabel(header);
       const standalone = standaloneInterpolation(bodySource, this.context, this.evaluate);
       const content = standalone.matched ? standalone.value : createParagraph([inlineText(bodySource, this.context, this.evaluate)]);
-      return createFigure([content, label.text ? literalValue2(inlinePlainText(label.text, this.context, this.evaluate)) : null, label.id ? literalValue2(label.id) : null]);
+      return createFigure([content, label.text ? literalValue3(inlinePlainText(label.text, this.context, this.evaluate)) : null, label.id ? literalValue3(label.id) : null]);
     }
     throw new Error(`Unsupported document-template directive: ${name}`);
   }
@@ -55414,7 +59968,7 @@ function createFormulaSheetRuntimeOptions(context, evaluate, systemContext) {
     compileFormula(source) {
       const wrapped = `@{ ${source}
 }`;
-      const nodes = lower(parse(wrapped, createSystemLookup(systemContext))).filter((node) => node.fn !== "NOP");
+      const nodes = lower(parse4(wrapped, createSystemLookup(systemContext))).filter((node) => node.fn !== "NOP");
       if (nodes.length !== 1 || nodes[0]?.fn !== "DEFER") {
         throw new Error("FormulaSheet source must compile to one deferred formula");
       }
@@ -56457,7 +61011,7 @@ function infoEntry(info, name) {
 }
 function evaluateRiXExpression(source, context, evaluate) {
   const runtime = context.getEnv("__script_runtime__", null);
-  const ast = parse(source, runtime?.systemLookup);
+  const ast = parse4(source, runtime?.systemLookup);
   const irNodes = lower(ast);
   if (irNodes.length === 0) {
     throw new Error("'@(expression)' must contain a RiX expression");
@@ -95175,7 +99729,7 @@ function number(value, label) {
     return value;
   throw new Error(`${label} must be a finite number`);
 }
-function exact8(value) {
+function exact9(value) {
   if (value instanceof Integer || value instanceof Rational)
     return value;
   if (!Number.isFinite(value))
@@ -95184,17 +99738,17 @@ function exact8(value) {
     return int7(value);
   return new Rational(Number(value.toPrecision(14)).toString());
 }
-function point4(value, label) {
+function point5(value, label) {
   const coordinates = sequence8(value, label);
   if (coordinates.length !== 2)
     throw new Error(`${label} must contain x and y coordinates`);
   return coordinates;
 }
 function pointNumbers(value, label) {
-  return point4(value, label).map((coordinate, index) => number(coordinate, `${label} ${index ? "y" : "x"}`));
+  return point5(value, label).map((coordinate, index) => number(coordinate, `${label} ${index ? "y" : "x"}`));
 }
 function pointsValue(points) {
-  return points.map(([x, y]) => [exact8(x), exact8(y)]);
+  return points.map(([x, y]) => [exact9(x), exact9(y)]);
 }
 function entriesFor(args, positional, name) {
   if (args.length === 1 && args[0]?.type === "map" && args[0].entries instanceof Map)
@@ -95245,7 +99799,7 @@ function arrow(args) {
     throw new Error("draw.Arrow requires distinct endpoints");
   const options = get2(entries, "options")?.type === "map" ? get2(entries, "options").entries : new Map;
   const headLength = number(get2(options, "headLength", int7(10)), "draw.Arrow headLength");
-  const headWidth = number(get2(options, "headWidth", exact8(headLength * 0.7)), "draw.Arrow headWidth");
+  const headWidth = number(get2(options, "headWidth", exact9(headLength * 0.7)), "draw.Arrow headWidth");
   if (headLength <= 0 || headWidth <= 0)
     throw new Error("draw.Arrow head dimensions must be positive");
   const ux = dx / length;
@@ -95288,7 +99842,7 @@ function arc(args) {
 }
 function ellipse(args) {
   const entries = entriesFor(args, ["center", "radii", "style", "samples"], "draw.Ellipse");
-  const radii = point4(get2(entries, "radii"), "draw.Ellipse radii");
+  const radii = point5(get2(entries, "radii"), "draw.Ellipse radii");
   return sampledCurve(get2(entries, "center"), radii[0], radii[1], int7(0), int7(360), get2(entries, "samples", int7(72)), mergedStyle(get2(entries, "style"), [["closed", true]]), "draw.Ellipse");
 }
 function dimension(args) {
@@ -95431,12 +99985,12 @@ function bounds(args) {
   const entries = entriesFor(args, ["value"], "draw.Bounds");
   const [xmin, ymin, xmax, ymax] = boundsFor(get2(entries, "value"));
   return mapValue4([
-    ["xmin", exact8(xmin)],
-    ["ymin", exact8(ymin)],
-    ["xmax", exact8(xmax)],
-    ["ymax", exact8(ymax)],
-    ["width", exact8(xmax - xmin)],
-    ["height", exact8(ymax - ymin)]
+    ["xmin", exact9(xmin)],
+    ["ymin", exact9(ymin)],
+    ["xmax", exact9(xmax)],
+    ["ymax", exact9(ymax)],
+    ["width", exact9(xmax - xmin)],
+    ["height", exact9(ymax - ymin)]
   ]);
 }
 function anchor(args) {
@@ -95557,7 +100111,7 @@ function useSymbol(args) {
 function marker(args) {
   const entries = entriesFor(args, ["path", "at", "marker", "style"], "draw.Marker");
   const path = get2(entries, "path");
-  const at = number(get2(entries, "at", exact8(0.5)), "draw.Marker at");
+  const at = number(get2(entries, "at", exact9(0.5)), "draw.Marker at");
   const position = pathPointAt(path, at, "draw.Marker");
   const value = get2(entries, "marker");
   if (value?.type === "map" && get2(value.entries, "schema")?.value === "rix.draw.symbol@1") {
@@ -95569,7 +100123,7 @@ function marker(args) {
   const radius = value === null ? 4 : number(value, "draw.Marker radius");
   if (radius <= 0)
     throw new Error("draw.Marker radius must be positive");
-  return createCircle([pointsValue([position])[0], exact8(radius), get2(entries, "style")]);
+  return createCircle([pointsValue([position])[0], exact9(radius), get2(entries, "style")]);
 }
 function intersects(first, second, padding = 0) {
   return !(first[2] + padding <= second[0] || second[2] + padding <= first[0] || first[3] + padding <= second[1] || second[3] + padding <= first[1]);
@@ -95637,7 +100191,7 @@ function placeLabels(args) {
   ])]);
 }
 function projectProtocolPoint(value, viewportValue, label) {
-  const raw = point4(value, label);
+  const raw = point5(value, label);
   if (viewportValue === null)
     return raw;
   return viewportPoint(raw, viewportValue);
@@ -95718,7 +100272,7 @@ function fromDrawable(args) {
     const projectedCenterNumbers = pointNumbers(projectedCenter, "draw.From projected circle center");
     const projectedEdgeNumbers = pointNumbers(projectedEdge, "draw.From projected circle edge");
     const projectedRadius = Math.hypot(projectedEdgeNumbers[0] - projectedCenterNumbers[0], projectedEdgeNumbers[1] - projectedCenterNumbers[1]);
-    return createCircle([projectedCenter, exact8(projectedRadius), mergedStyle(styleValue, [["hitId", get2(options, "hitId", string5("geometry-circle"))]])]);
+    return createCircle([projectedCenter, exact9(projectedRadius), mergedStyle(styleValue, [["hitId", get2(options, "hitId", string5("geometry-circle"))]])]);
   }
   return unresolvedDrawable(source, `draw.From has no finite adapter for geometry kind '${kind}'`);
 }
@@ -95760,7 +100314,7 @@ function createDrawPluginCollection() {
   }
   return { type: "map", entries, _ext: extension };
 }
-function install({ systemContext }) {
+function install2({ systemContext }) {
   const draw = createDrawPluginCollection();
   systemContext.registerHostValue("draw", draw, { doc: "Convenient authoring helpers that produce intrinsic Graphics nodes" });
   return draw;
@@ -96098,7 +100652,7 @@ function diagnosticsOf(value) {
 var FLOAT_TENSOR_LIMITS = Object.freeze({ cells: 262144, rank: 16, work: 4194304 });
 var buffers = new WeakMap;
 var str5 = (value) => ({ type: "string", value });
-var seq6 = (values) => ({ type: "sequence", values });
+var seq8 = (values) => ({ type: "sequence", values });
 var int8 = (value) => new Integer(BigInt(value));
 var values3 = (value) => Array.isArray(value) ? value : value?.values ?? value?.elements;
 function shapeOf(value) {
@@ -96121,8 +100675,8 @@ function wrap(data, shape, format, diagnostics = [], nativeType = "float_ieee754
     ["status", str5("approximate")],
     ["certified", null],
     ["format", str5(format)],
-    ["shape", seq6(shape.map(int8))],
-    ["diagnostics", seq6([...new Set(diagnostics)].map(str5))]
+    ["shape", seq8(shape.map(int8))],
+    ["diagnostics", seq8([...new Set(diagnostics)].map(str5))]
   ]), _ext: new Map([["immutable", int8(1)]]) };
   for (const [key, value] of tensor.entries)
     tensor._ext.set(key, value);
@@ -96595,14 +101149,14 @@ function decimalPlaces(value) {
   }
   return Number(value.value);
 }
-function floorDiv3(numerator, denominator) {
+function floorDiv4(numerator, denominator) {
   return numerator >= 0n ? numerator / denominator : -((-numerator + denominator - 1n) / denominator);
 }
 function decimalRounded(value, places, mode) {
   const exact = exactFloatRational(value);
   const scale = 10n ** BigInt(places);
   const scaled = exact.numerator * scale;
-  const lower = floorDiv3(scaled, exact.denominator);
+  const lower = floorDiv4(scaled, exact.denominator);
   let coefficient = lower;
   if (mode === "ceiling" && scaled !== lower * exact.denominator)
     coefficient += 1n;
@@ -96795,11 +101349,11 @@ function installBrowserApproxMathPlugin({ systemContext, registry, metadata = {}
   systemContext.registerMethod("Rational", "Float", floatExtension, owner);
   return systemContext;
 }
-var install2 = installBrowserApproxMathPlugin;
+var install3 = installBrowserApproxMathPlugin;
 
 // ../rix/plugins/float/float.plugin.rix.js
-function install20(options) {
-  return install2(options);
+function install(options) {
+  return install3(options);
 }
 
 // ../rix/plugins/poly/polynomial.js
@@ -96959,7 +101513,7 @@ function polynomialCoefficients(polynomial, context, evaluate, { trim = true } =
 // ../rix/plugins/ratfun/rational-function.js
 var RATIONAL_FUNCTION_SCHEMA = "rix.rational-function@1";
 var str6 = (value) => ({ type: "string", value: String(value) });
-var seq7 = (values) => ({ type: "sequence", values });
+var seq9 = (values) => ({ type: "sequence", values });
 var zero3 = () => new Rational(0n, 1n);
 var one2 = () => new Rational(1n, 1n);
 function isExactScalar2(value) {
@@ -96974,26 +101528,26 @@ function rational5(value, label) {
     return new Rational(BigInt(value), 1n);
   throw new Error(`${label} must have exact integer or rational coefficients`);
 }
-var isZero4 = (value) => value.numerator === 0n;
-function normalize3(valuesList, label = "Polynomial coefficients") {
+var isZero7 = (value) => value.numerator === 0n;
+function normalize5(valuesList, label = "Polynomial coefficients") {
   if (valuesList.length === 0)
     throw new Error(`${label} cannot be empty`);
   const exact = valuesList.map((value, index) => rational5(value, `${label} ${index + 1}`));
-  const first = exact.findIndex((value) => !isZero4(value));
+  const first = exact.findIndex((value) => !isZero7(value));
   return first < 0 ? [zero3()] : exact.slice(first);
 }
 function coefficientsEqual(left, right) {
   return left.length === right.length && left.every((value, index) => value.equals(right[index]));
 }
 function scale(valuesList, divisor) {
-  return normalize3(valuesList.map((value) => value.divide(divisor)));
+  return normalize5(valuesList.map((value) => value.divide(divisor)));
 }
 function divideWithRemainder(dividend, divisor) {
-  const a = normalize3(dividend);
-  const b = normalize3(divisor);
-  if (b.length === 1 && isZero4(b[0]))
+  const a = normalize5(dividend);
+  const b = normalize5(divisor);
+  if (b.length === 1 && isZero7(b[0]))
     throw new Error("Rational-function denominator cannot be the zero polynomial");
-  if (a.length < b.length || a.length === 1 && isZero4(a[0]))
+  if (a.length < b.length || a.length === 1 && isZero7(a[0]))
     return { quotient: [zero3()], remainder: a };
   const difference = a.length - b.length;
   const quotient = Array.from({ length: difference + 1 }, zero3);
@@ -97006,12 +101560,12 @@ function divideWithRemainder(dividend, divisor) {
     }
   }
   const tail = working.slice(difference + 1);
-  return { quotient: normalize3(quotient), remainder: normalize3(tail.length ? tail : [zero3()]) };
+  return { quotient: normalize5(quotient), remainder: normalize5(tail.length ? tail : [zero3()]) };
 }
-function gcd4(left, right) {
-  let a = normalize3(left);
-  let b = normalize3(right);
-  while (!(b.length === 1 && isZero4(b[0]))) {
+function gcd5(left, right) {
+  let a = normalize5(left);
+  let b = normalize5(right);
+  while (!(b.length === 1 && isZero7(b[0]))) {
     const remainder = divideWithRemainder(a, b).remainder;
     a = b;
     b = remainder;
@@ -97020,19 +101574,19 @@ function gcd4(left, right) {
 }
 function exactQuotient(dividend, divisor) {
   const result = divideWithRemainder(dividend, divisor);
-  if (!(result.remainder.length === 1 && isZero4(result.remainder[0]))) {
+  if (!(result.remainder.length === 1 && isZero7(result.remainder[0]))) {
     throw new Error("Internal rational-function normalization produced a nonzero gcd remainder");
   }
   return result.quotient;
 }
 function canonicalPair(numerator, denominator) {
-  let n = normalize3(numerator, "Rational-function numerator coefficients");
-  let d = normalize3(denominator, "Rational-function denominator coefficients");
-  if (d.length === 1 && isZero4(d[0]))
+  let n = normalize5(numerator, "Rational-function numerator coefficients");
+  let d = normalize5(denominator, "Rational-function denominator coefficients");
+  if (d.length === 1 && isZero7(d[0]))
     throw new Error("Rational-function denominator cannot be the zero polynomial");
-  if (n.length === 1 && isZero4(n[0]))
+  if (n.length === 1 && isZero7(n[0]))
     return { numerator: [zero3()], denominator: [one2()], cancelledDegree: d.length - 1 };
-  const common = gcd4(n, d);
+  const common = gcd5(n, d);
   n = exactQuotient(n, common);
   d = exactQuotient(d, common);
   const leading = d[0];
@@ -97043,7 +101597,7 @@ function canonicalPair(numerator, denominator) {
   };
 }
 function polynomialValue(coefficients, variable, context, evaluate) {
-  return createPolynomial([seq7(normalize3(coefficients)), str6(variable)], context, evaluate);
+  return createPolynomial([seq9(normalize5(coefficients)), str6(variable)], context, evaluate);
 }
 function extensionValue2(value, name) {
   const requested = String(name).toLowerCase();
@@ -97117,7 +101671,7 @@ function requireRationalFunction(value, label = "value") {
   return value;
 }
 function exactPolynomialCoefficients(polynomial, context, evaluate, label) {
-  return normalize3(polynomialCoefficients(requirePolynomial(polynomial, label), context, evaluate), `${label} coefficients`);
+  return normalize5(polynomialCoefficients(requirePolynomial(polynomial, label), context, evaluate), `${label} coefficients`);
 }
 function polynomialFromValue(value, variable, context, evaluate) {
   if (isPolynomial(value)) {
@@ -97192,8 +101746,8 @@ var FRACTION_FUNCTION_DIVISOR_EVIDENCE_SCHEMA = "rix.fraction-function.divisor-e
 var FRACTION_FUNCTION_HOLE_EVIDENCE_SCHEMA = "rix.fraction-function.removable-hole-evidence@1";
 var int13 = (value) => new Integer(BigInt(value));
 var str7 = (value) => ({ type: "string", value: String(value) });
-var seq8 = (values) => ({ type: "sequence", values });
-var rixMap2 = (entries) => ({ type: "map", entries: new Map(entries) });
+var seq10 = (values) => ({ type: "sequence", values });
+var rixMap3 = (entries) => ({ type: "map", entries: new Map(entries) });
 function immutableMap(entries, methods = []) {
   return {
     type: "map",
@@ -97614,10 +102168,10 @@ function restrictionCalculusExpressions(value) {
   return restrictionSpecs(value).map((spec) => symbolicSpecToCalculusExpression(spec));
 }
 function domainRecord3(value) {
-  return rixMap2([
+  return rixMap3([
     ["policy", str7("original denominators != 0")],
-    ["restrictions", seq8(restrictionSpecs(value))],
-    ["calculusRestrictions", seq8(restrictionCalculusExpressions(value))],
+    ["restrictions", seq10(restrictionSpecs(value))],
+    ["calculusRestrictions", seq10(restrictionCalculusExpressions(value))],
     ["cancelledRestrictionsPreserved", int13(1)]
   ]);
 }
@@ -97666,7 +102220,7 @@ function canonicalPresentation(value, kind, context, evaluate) {
       ["valueKind", str7("polynomialSquareFreeDecomposition")],
       ["status", str7("identicallyZero")],
       ["polynomial", polynomial],
-      ["factors", seq8([])],
+      ["factors", seq10([])],
       ["verified", int13(1)]
     ]) : invokeReceiver(polynomial, "SquareFreeDecomposition", [], context, evaluate);
     const numeratorPresentation = squareFreePart(numerator);
@@ -97692,15 +102246,15 @@ function presentationLabel(kind) {
 function presentationGrid(source, kind, payload, context, evaluate) {
   const exact = requireFractionFunction(source);
   return createGrid([
-    seq8([str7("Transformation"), str7("Source form"), str7("Canonical projection"), str7("Verified presentation"), str7("Authoritative domain")]),
-    seq8([seq8([
+    seq10([str7("Transformation"), str7("Source form"), str7("Canonical projection"), str7("Verified presentation"), str7("Authoritative domain")]),
+    seq10([seq10([
       str7(presentationLabel(kind)),
       metadata(exact).displaySpec,
       canonical3(exact, context, evaluate),
       payload,
       domainRecord3(exact)
     ])]),
-    seq8([])
+    seq10([])
   ]);
 }
 function presentationValue(value, kind, context, evaluate) {
@@ -97720,8 +102274,8 @@ function presentationValue(value, kind, context, evaluate) {
     ["canonical", exact],
     ["presentation", payload],
     ["domain", domainRecord3(source)],
-    ["restrictions", seq8(restrictionSpecs(source))],
-    ["calculusRestrictions", seq8(restrictionCalculusExpressions(source))]
+    ["restrictions", seq10(restrictionSpecs(source))],
+    ["calculusRestrictions", seq10(restrictionCalculusExpressions(source))]
   ], [
     ["SOURCE", method7("Source", () => source)],
     ["FUNCTION", method7("Function", () => source)],
@@ -97777,11 +102331,11 @@ function removableHoleEvidence(value, context, evaluate) {
     ["cancelledFactor", cancelled],
     ["cancelledFactorEvidence", cancelledEvidence],
     ["canonicalPoleEvidence", polePart],
-    ["holes", seq8(holes)],
-    ["restrictionEvidence", seq8(restrictions)],
+    ["holes", seq10(holes)],
+    ["restrictionEvidence", seq10(restrictions)],
     ["domain", domainRecord3(source)]
   ], [
-    ["HOLES", method7("Holes", () => seq8(holes))],
+    ["HOLES", method7("Holes", () => seq10(holes))],
     ["SOURCE", method7("Source", () => source)],
     ["DOMAIN", method7("Domain", () => domainRecord3(source))],
     ["RECORD", method7("Record", () => result)]
@@ -97819,7 +102373,7 @@ function transformationGrid(value, context, evaluate) {
   const source = requireFractionFunction(value);
   const exact = canonical3(source, context, evaluate);
   const kinds = ["factored", "squareFree", "partialFractions"];
-  const rows = kinds.map((kind) => seq8([
+  const rows = kinds.map((kind) => seq10([
     str7(presentationLabel(kind)),
     metadata(source).displaySpec,
     exact,
@@ -97827,9 +102381,9 @@ function transformationGrid(value, context, evaluate) {
     domainRecord3(source)
   ]));
   return createGrid([
-    seq8([str7("Transformation"), str7("Source form"), str7("Canonical projection"), str7("Verified presentation"), str7("Authoritative domain")]),
-    seq8(rows),
-    seq8([])
+    seq10([str7("Transformation"), str7("Source form"), str7("Canonical projection"), str7("Verified presentation"), str7("Authoritative domain")]),
+    seq10(rows),
+    seq10([])
   ]);
 }
 function method7(name, impl) {
@@ -97876,7 +102430,7 @@ function registerFractionFunctionMethods(systemContext, owner = {}) {
   register("FractionFunction", "EvaluationSpec", ([value]) => metadata(requireFractionFunction(value)).evaluationSpec);
   register("FractionFunction", "CalculusExpression", ([value]) => symbolicSpecToCalculusExpression(metadata(requireFractionFunction(value)).displaySpec));
   register("FractionFunction", "EvaluationCalculusExpression", ([value]) => symbolicSpecToCalculusExpression(metadata(requireFractionFunction(value)).evaluationSpec));
-  register("FractionFunction", "RestrictionExpressions", ([value]) => seq8(restrictionCalculusExpressions(value)));
+  register("FractionFunction", "RestrictionExpressions", ([value]) => seq10(restrictionCalculusExpressions(value)));
   register("FractionFunction", "Variable", ([value]) => str7(requireFractionFunction(value).variable));
   register("FractionFunction", "Evaluate", ([value, argument], context, evaluate) => callWithConcreteArgs(value, [argument], context, evaluate));
   register("FractionFunction", "Compose", ([value, argument], context, evaluate) => callWithConcreteArgs(value, [argument], context, evaluate));
@@ -97925,13 +102479,13 @@ function registerFractionFunctionMethods(systemContext, owner = {}) {
   register("FractionFunction", "Record", ([value]) => {
     const source = requireFractionFunction(value);
     const info = metadata(source);
-    return rixMap2([
+    return rixMap3([
       ["schema", str7(FRACTION_FUNCTION_SCHEMA)],
       ["variable", str7(source.variable)],
       ["form", info.displaySpec],
       ["evaluation", info.evaluationSpec],
-      ["restrictions", seq8(restrictionSpecs(source))],
-      ["calculusRestrictions", seq8(restrictionCalculusExpressions(source))],
+      ["restrictions", seq10(restrictionSpecs(source))],
+      ["calculusRestrictions", seq10(restrictionCalculusExpressions(source))],
       ["canonicalAvailable", info.canonicalRationalFunction ? int13(1) : null],
       ["polynomialAvailable", info.canonicalPolynomial ? int13(1) : null],
       ["canonicalError", info.canonicalError ? str7(info.canonicalError) : null]
@@ -97960,7 +102514,7 @@ function parseFractionFunction(args, context, evaluate) {
   const structural = parseStructuralArithmetic(body, context, {
     evaluateRiX: (source) => {
       const runtime = context.getEnv("__script_runtime__", null);
-      const nodes = lower(parse(source, runtime?.systemLookup));
+      const nodes = lower(parse4(source, runtime?.systemLookup));
       if (nodes.length === 0)
         throw new Error("'@(expression)' must contain a RiX expression");
       let result = null;
@@ -98001,7 +102555,7 @@ function createFracfunPluginValue() {
 }
 
 // ../rix/plugins/fracfun/fracfun.plugin.rix.js
-function install3({ systemContext, registry, metadata = {}, options = {} }) {
+function install4({ systemContext, registry, metadata = {}, options = {} }) {
   const value = createFracfunPluginValue();
   const mount = options.as || metadata.mount || "fracfun";
   systemContext.registerHostCallableValue(mount, value, {
@@ -99005,7 +103559,7 @@ function requireGroups(value) {
   }
   return value;
 }
-function exactRational6(value, label) {
+function exactRational8(value, label) {
   if (value instanceof Rational)
     return value;
   if (value instanceof Integer)
@@ -99072,7 +103626,7 @@ function aggregateValue(group, spec, relation) {
     }, values[0]);
   }
   const intervalSource = relation.columns[spec.sourceIndex].type === "Interval";
-  const total = values.reduce((sum, value) => sum.add(intervalSource ? value : exactRational6(value, `data.Aggregate ${spec.op}`)), new Rational(0n, 1n));
+  const total = values.reduce((sum, value) => sum.add(intervalSource ? value : exactRational8(value, `data.Aggregate ${spec.op}`)), new Rational(0n, 1n));
   return collapseRational(spec.op === "mean" ? total.divide(new Rational(BigInt(values.length), 1n)) : total);
 }
 function aggregateGroups(args) {
@@ -99292,7 +103846,7 @@ function taggedExact(value, label) {
     const endpoints = value.$intervalDirected.map((item) => taggedExact(item, label));
     if (endpoints.some((item) => !(item instanceof Integer || item instanceof Rational)))
       throw new Error(`${label} invalid directed endpoint`);
-    return new RationalInterval(...endpoints.map((item) => exactRational6(item, label)));
+    return new RationalInterval(...endpoints.map((item) => exactRational8(item, label)));
   }
   if (keys[0] === "$interval") {
     if (!Array.isArray(value.$interval) || value.$interval.length !== 2) {
@@ -99303,8 +103857,8 @@ function taggedExact(value, label) {
     if (!(low instanceof Integer || low instanceof Rational) || !(high instanceof Integer || high instanceof Rational)) {
       throw new Error(`${label} interval endpoints must be tagged Integers or Rationals`);
     }
-    const lowRational = exactRational6(low, `${label} lower endpoint`);
-    const highRational = exactRational6(high, `${label} upper endpoint`);
+    const lowRational = exactRational8(low, `${label} lower endpoint`);
+    const highRational = exactRational8(high, `${label} upper endpoint`);
     if (rationalCompare(lowRational, highRational) > 0)
       throw new Error(`${label} interval endpoints must be ordered`);
     return new RationalInterval(lowRational, highRational);
@@ -99741,7 +104295,7 @@ function createDataPluginCollection() {
   }
   return { type: "map", entries, _ext: extension };
 }
-function install4({ systemContext }) {
+function install5({ systemContext }) {
   const collection = createDataPluginCollection();
   systemContext.registerHostValue("data", collection, {
     doc: "Immutable typed relations and portable Table views",
@@ -99752,57 +104306,57 @@ function install4({ systemContext }) {
 
 // ../rix/src/runtime/publication-project.js
 var text19 = (value) => value?.type === "string" ? value.value : value;
-var seq9 = (value) => Array.isArray(value) ? value : value?.values;
-var fail8 = (message) => {
+var seq11 = (value) => Array.isArray(value) ? value : value?.values;
+var fail9 = (message) => {
   throw new Error(`Publication project: ${message}`);
 };
 function createPublicationProject(documents, options = {}) {
-  const entries = seq9(documents);
+  const entries = seq11(documents);
   if (!entries?.length || entries.length > 256)
-    fail8("requires 1…256 documents");
+    fail9("requires 1…256 documents");
   const type = text19(publicationField(options, "type", "website"));
   const title = text19(publicationField(options, "title", "RiX publication"));
   if (!["website", "book", "default"].includes(type) || typeof title !== "string" || title.length > 4096)
-    fail8("invalid project type/title");
+    fail9("invalid project type/title");
   const paths = new Map;
   const docs = entries.map((entry) => {
     const path = safePublicationPath(publicationField(entry, "path"));
     const value = publicationField(entry, "value"), name = text19(publicationField(entry, "title", path));
     if (!path.endsWith(".qmd") || paths.has(path) || value?.type !== "output" || typeof name !== "string" || name.length > 4096)
-      fail8("documents require unique .qmd paths, titles and retained outputs");
+      fail9("documents require unique .qmd paths, titles and retained outputs");
     const labels = validatePublicationTree(value, resolvePublicationPlan(value)).labels;
     paths.set(path, labels);
     return { path, title: name, value };
   });
   if (type === "book" && docs[0].path !== "index.qmd")
-    fail8("book projects require index.qmd as their first document");
+    fail9("book projects require index.qmd as their first document");
   for (const doc of docs)
     visitPublicationTree(doc.value, (node, path) => {
       if (node.kind !== "link" || typeof node.href !== "string" || /^[a-z][a-z0-9+.-]*:/i.test(node.href) || !node.href.split("#")[0].endsWith(".qmd"))
         return;
       const [ref, fragment, ...extra] = node.href.split("#");
       if (extra.length)
-        fail8(`invalid cross-document link at ${path}`);
+        fail9(`invalid cross-document link at ${path}`);
       const parts = doc.path.split("/").slice(0, -1);
       for (const part of ref.split("/")) {
         if (part === "..") {
           if (!parts.length)
-            fail8(`link leaves project at ${path}`);
+            fail9(`link leaves project at ${path}`);
           parts.pop();
         } else if (part !== ".")
           parts.push(part);
       }
       const target = parts.join("/");
       if (!paths.has(target) || fragment && !paths.get(target).has(fragment))
-        fail8(`unresolved cross-document link ${node.href} at ${path}`);
+        fail9(`unresolved cross-document link ${node.href} at ${path}`);
     });
   return publicationRecord({ schema: PUBLICATION_PROJECT_SCHEMA, projectType: type, title, documents: docs });
 }
 function readPublicationProject(value) {
   if (text19(publicationField(value, "schema")) !== PUBLICATION_PROJECT_SCHEMA)
-    fail8("unsupported project schema");
+    fail9("unsupported project schema");
   const checked = createPublicationProject(publicationField(value, "documents"), { type: publicationField(value, "projectType"), title: publicationField(value, "title") });
-  return { type: text19(publicationField(checked, "projectType")), title: text19(publicationField(checked, "title")), documents: seq9(publicationField(checked, "documents")).map((entry) => ({
+  return { type: text19(publicationField(checked, "projectType")), title: text19(publicationField(checked, "title")), documents: seq11(publicationField(checked, "documents")).map((entry) => ({
     path: text19(publicationField(entry, "path")),
     title: text19(publicationField(entry, "title")),
     value: publicationField(entry, "value")
@@ -100479,7 +105033,7 @@ function createDocumentPluginCollection() {
   }
   return { type: "map", entries, _ext: extension };
 }
-function install5({ systemContext }) {
+function install6({ systemContext }) {
   const collection = createDocumentPluginCollection();
   systemContext.registerHostValue("document", collection, {
     doc: "Numbered portable reports with deterministic cross-references",
@@ -100980,7 +105534,7 @@ var definition = {
     return renderTerminalAscii(value, { options, format });
   }
 };
-function install6(api) {
+function install7(api) {
   return installRendererPlugin({ ...api, definition, mount: "terminalAscii" });
 }
 
@@ -101153,7 +105707,7 @@ var definition2 = {
     return { content, diagnostics: lowered.diagnostics, metadata: { sourceMetadata, coordinateLowering: lowered.metadata, viewport, selection, ...optimized ? { optimization: optimized.metadata } : {} } };
   }
 };
-function install7(api) {
+function install8(api) {
   return installRendererPlugin({ ...api, definition: definition2 });
 }
 
@@ -101165,7 +105719,7 @@ function numberValue3(value, label) {
     value = value.candidate;
   return numberValue(value, label);
 }
-function point5(value, label) {
+function point6(value, label) {
   const values = sequence7(value, label);
   if (values.length !== 2)
     throw new Error(`${label} must contain two coordinates`);
@@ -101188,13 +105742,13 @@ function boundsOfPoints(points) {
 }
 function pathBounds(node) {
   if (node.points)
-    return boundsOfPoints(node.points.map((entry, index) => point5(entry, `Path point ${index + 1}`)));
+    return boundsOfPoints(node.points.map((entry, index) => point6(entry, `Path point ${index + 1}`)));
   const points = [];
   for (const command of node.commands || []) {
     for (const name of ["to", "control", "control1", "control2"]) {
       const value = field3(command, name);
       if (value !== null)
-        points.push(point5(value, `Path ${name}`));
+        points.push(point6(value, `Path ${name}`));
     }
   }
   return boundsOfPoints(points);
@@ -101209,30 +105763,30 @@ function recordHit(interaction, node, path, bounds, role, label = null) {
 }
 function pathData(node) {
   if (!node.commands) {
-    const points = node.points.map((entry, index) => point5(entry, `Path point ${index + 1}`));
+    const points = node.points.map((entry, index) => point6(entry, `Path point ${index + 1}`));
     const closed = boolValue(styleValue2(node.style, "closed", false));
     return points.map(([x, y], index) => `${index ? "L" : "M"}${stableNumber(x)} ${stableNumber(y)}`).join(" ") + (closed ? " Z" : "");
   }
   return node.commands.map((command, index) => {
     const op = (rixString2(field3(command, "op")) || field3(command, "op", "")).toLowerCase();
-    const destination = () => point5(field3(command, "to"), `Path command ${index + 1} destination`);
+    const destination = () => point6(field3(command, "to"), `Path command ${index + 1} destination`);
     if (["move", "m", "line", "l"].includes(op)) {
       const [x, y] = destination();
       return `${op === "move" || op === "m" ? "M" : "L"}${stableNumber(x)} ${stableNumber(y)}`;
     }
     if (["quadratic", "quad", "q"].includes(op)) {
-      const [cx, cy] = point5(field3(command, "control"), `Path command ${index + 1} control`);
+      const [cx, cy] = point6(field3(command, "control"), `Path command ${index + 1} control`);
       const [x, y] = destination();
       return `Q${stableNumber(cx)} ${stableNumber(cy)} ${stableNumber(x)} ${stableNumber(y)}`;
     }
     if (["cubic", "curve", "c"].includes(op)) {
-      const [c1x, c1y] = point5(field3(command, "control1"), `Path command ${index + 1} control1`);
-      const [c2x, c2y] = point5(field3(command, "control2"), `Path command ${index + 1} control2`);
+      const [c1x, c1y] = point6(field3(command, "control1"), `Path command ${index + 1} control1`);
+      const [c2x, c2y] = point6(field3(command, "control2"), `Path command ${index + 1} control2`);
       const [x, y] = destination();
       return `C${stableNumber(c1x)} ${stableNumber(c1y)} ${stableNumber(c2x)} ${stableNumber(c2y)} ${stableNumber(x)} ${stableNumber(y)}`;
     }
     if (["arc", "a"].includes(op)) {
-      const [rx, ry] = point5(field3(command, "radius"), `Path command ${index + 1} radius`);
+      const [rx, ry] = point6(field3(command, "radius"), `Path command ${index + 1} radius`);
       const rotation = numberValue3(field3(command, "rotation", 0), `Path command ${index + 1} rotation`);
       const large = boolValue(field3(command, "large", false)) ? 1 : 0;
       const sweep = boolValue(field3(command, "sweep", false)) ? 1 : 0;
@@ -101270,17 +105824,17 @@ function mergedStyle2(parent, own, defaultFill = null) {
 function transformCommands(node) {
   const commands = [];
   if (node.translate !== null && node.translate !== undefined)
-    commands.push(["translate", ...point5(node.translate, "Transform translate")]);
+    commands.push(["translate", ...point6(node.translate, "Transform translate")]);
   if (node.rotate !== null && node.rotate !== undefined) {
     const angle = numberValue3(node.rotate, "Transform rotate") * Math.PI / 180;
     if (node.origin !== null && node.origin !== undefined) {
-      const [x, y] = point5(node.origin, "Transform origin");
+      const [x, y] = point6(node.origin, "Transform origin");
       commands.push(["translate", x, y], ["rotate", angle], ["translate", -x, -y]);
     } else
       commands.push(["rotate", angle]);
   }
   if (node.scale !== null && node.scale !== undefined) {
-    const scale = Array.isArray(node.scale) || node.scale?.values ? point5(node.scale, "Transform scale") : [numberValue3(node.scale, "Transform scale"), numberValue3(node.scale, "Transform scale")];
+    const scale = Array.isArray(node.scale) || node.scale?.values ? point6(node.scale, "Transform scale") : [numberValue3(node.scale, "Transform scale"), numberValue3(node.scale, "Transform scale")];
     commands.push(["scale", ...scale]);
   }
   return commands;
@@ -101294,19 +105848,19 @@ function visit(node, commands, diagnostics, format, interaction, path = "graphic
     commands.push(["path2d", pathData(node), style]);
     recordHit(interaction, node, path, pathBounds(node), "graphics-symbol");
   } else if (node.kind === "rectangle") {
-    const origin = point5(node.origin, `${path} origin`);
-    const size = point5(node.size, `${path} size`);
+    const origin = point6(node.origin, `${path} origin`);
+    const size = point6(node.size, `${path} size`);
     commands.push(["rectangle", ...origin, ...size, { ...mergedStyle2(inheritedStyle, node.style), hitId: semanticId2(node, path) }]);
     recordHit(interaction, node, path, { x: origin[0], y: origin[1], width: size[0], height: size[1] }, "graphics-symbol");
   } else if (node.kind === "circle" || node.kind === "drag_point") {
-    const center = point5(node.center, `${path} center`);
+    const center = point6(node.center, `${path} center`);
     const radius = numberValue3(node.radius, `${path} radius`);
     commands.push(["circle", ...center, radius, { ...mergedStyle2(inheritedStyle, node.style, node.kind === "drag_point" ? "#7c3aed" : null), hitId: semanticId2(node, path) }]);
     recordHit(interaction, node, path, { x: center[0] - radius, y: center[1] - radius, width: radius * 2, height: radius * 2 }, node.kind === "drag_point" ? "slider" : "graphics-symbol", node.label);
     if (node.kind === "drag_point")
       diagnostics.push(diagnostic("canvas-static-drag-point", "Canvas plans render DragPoint as a static marker; host interaction must bind the target separately", "info", path));
   } else if (node.kind === "text_mark") {
-    const [x, y] = point5(node.position, `${path} position`);
+    const [x, y] = point6(node.position, `${path} position`);
     const size = styleValue2(node.style, "size", styleValue2(node.style, "fontSize", 16));
     const content = textValue3(node.text, format);
     commands.push(["text", x, y, content, {
@@ -101452,7 +106006,7 @@ var definition3 = {
     };
   }
 };
-function install8(api) {
+function install9(api) {
   return installRendererPlugin({ ...api, definition: definition3 });
 }
 
@@ -101661,7 +106215,7 @@ function dot(left, right) {
 function cross(left, right) {
   return [left[1] * right[2] - left[2] * right[1], left[2] * right[0] - left[0] * right[2], left[0] * right[1] - left[1] * right[0]];
 }
-function normalize4(value) {
+function normalize6(value) {
   const length = Math.hypot(...value);
   if (!length)
     throw new Error("WebGL camera vectors must not be degenerate");
@@ -101678,8 +106232,8 @@ function multiply4(left, right) {
   return result;
 }
 function lookAt(eye, target, up) {
-  const z = normalize4(subtract3(eye, target));
-  const x = normalize4(cross(up, z));
+  const z = normalize6(subtract3(eye, target));
+  const x = normalize6(cross(up, z));
   const y = cross(z, x);
   return [
     x[0],
@@ -101858,7 +106412,7 @@ var definition4 = {
     };
   }
 };
-function install9(api) {
+function install10(api) {
   return installRendererPlugin({ ...api, definition: definition4 });
 }
 
@@ -101893,20 +106447,20 @@ function stableNumber2(value, label = "coordinate") {
   }
   return stableNumber(value, label);
 }
-function point6(value, label) {
+function point7(value, label) {
   const entries = sequence7(value, label);
   if (entries.length !== 2)
     throw new Error(`${label} must contain two coordinates`);
   entries.forEach((entry) => numberValue(entry, label));
   return entries;
 }
-var exact9 = (value) => value instanceof Rational ? value : value instanceof Integer ? new Rational(value.value, 1n) : null;
+var exact10 = (value) => value instanceof Rational ? value : value instanceof Integer ? new Rational(value.value, 1n) : null;
 function add4(left, right) {
-  const a = exact9(left), b = exact9(right);
+  const a = exact10(left), b = exact10(right);
   return a && b ? a.add(b) : numberValue(left, "coordinate") + numberValue(right, "coordinate");
 }
 function interpolate(from, to) {
-  const a = exact9(from), b = exact9(to);
+  const a = exact10(from), b = exact10(to);
   return a && b ? a.add(b.subtract(a).multiply(new Rational(2n, 3n))) : numberValue(from, "coordinate") + (numberValue(to, "coordinate") - numberValue(from, "coordinate")) * 2 / 3;
 }
 function texText(value) {
@@ -102027,11 +106581,11 @@ function styleDeclarations(state) {
   return [...state.styles].map(([source, name]) => `\\tikzset{${name}/.style={${source}}}`);
 }
 function destination(command, index) {
-  return point6(field3(command, "to"), `Path command ${index + 1} destination`);
+  return point7(field3(command, "to"), `Path command ${index + 1} destination`);
 }
 function coordinateSource(points, label) {
   return sequence7(points, label).map((entry, index) => {
-    const [x, y] = point6(entry, `${label} ${index + 1}`);
+    const [x, y] = point7(entry, `${label} ${index + 1}`);
     return `(${stableNumber2(x)},${stableNumber2(y)})`;
   }).join(" ");
 }
@@ -102062,7 +106616,7 @@ function pathSource(node, path, marked = false) {
     if (["quadratic", "quad", "q"].includes(op)) {
       if (!current)
         throw new UnsupportedRenderError(`${path}: quadratic command has no current point`, { target: "tikz" });
-      const [cx, cy] = point6(field3(command, "control"), `Path command ${index + 1} control`);
+      const [cx, cy] = point7(field3(command, "control"), `Path command ${index + 1} control`);
       const [x, y] = destination(command, index);
       const control1 = [interpolate(current[0], cx), interpolate(current[1], cy)];
       const control2 = [interpolate(x, cx), interpolate(y, cy)];
@@ -102071,8 +106625,8 @@ function pathSource(node, path, marked = false) {
       return;
     }
     if (["cubic", "curve", "c"].includes(op)) {
-      const [c1x, c1y] = point6(field3(command, "control1"), `Path command ${index + 1} control1`);
-      const [c2x, c2y] = point6(field3(command, "control2"), `Path command ${index + 1} control2`);
+      const [c1x, c1y] = point7(field3(command, "control1"), `Path command ${index + 1} control1`);
+      const [c2x, c2y] = point7(field3(command, "control2"), `Path command ${index + 1} control2`);
       const [x, y] = destination(command, index);
       parts.push(` .. controls (${stableNumber2(c1x)},${stableNumber2(c1y)}) and (${stableNumber2(c2x)},${stableNumber2(c2y)}) .. (${stableNumber2(x)},${stableNumber2(y)})`);
       current = [x, y];
@@ -102096,19 +106650,19 @@ function pathSource(node, path, marked = false) {
 function scopeOptions(node) {
   const values = [];
   if (node.translate !== null && node.translate !== undefined) {
-    const [x, y] = point6(node.translate, "Transform translate");
+    const [x, y] = point7(node.translate, "Transform translate");
     values.push(`shift={(${stableNumber2(x)}pt,${stableNumber2(y)}pt)}`);
   }
   if (node.rotate !== null && node.rotate !== undefined) {
     const angle = stableNumber2(node.rotate, "Transform rotate");
     if (node.origin !== null && node.origin !== undefined) {
-      const [x, y] = point6(node.origin, "Transform origin");
+      const [x, y] = point7(node.origin, "Transform origin");
       values.push(`rotate around={${angle}:(${stableNumber2(x)},${stableNumber2(y)})}`);
     } else
       values.push(`rotate=${angle}`);
   }
   if (node.scale !== null && node.scale !== undefined) {
-    const scale = Array.isArray(node.scale) || node.scale?.values ? point6(node.scale, "Transform scale") : [node.scale, node.scale];
+    const scale = Array.isArray(node.scale) || node.scale?.values ? point7(node.scale, "Transform scale") : [node.scale, node.scale];
     values.push(`xscale=${stableNumber2(scale[0])}`, `yscale=${stableNumber2(scale[1])}`);
   }
   return values.join(",");
@@ -102123,18 +106677,18 @@ function renderNode2(node, state, format, path, inheritedStyle = {}) {
     return `\\path[${reusableStyle(resolvedStyle, state)}] ${pathSource(node, path, marked)};`;
   }
   if (node.kind === "rectangle") {
-    const [x, y] = point6(node.origin, `${path} origin`);
-    const [width, height] = point6(node.size, `${path} size`);
+    const [x, y] = point7(node.origin, `${path} origin`);
+    const [width, height] = point7(node.size, `${path} size`);
     return `\\path[${reusableStyle(resolvedStyle, state)}] (${stableNumber2(x)},${stableNumber2(y)}) rectangle (${stableNumber2(add4(x, width))},${stableNumber2(add4(y, height))});`;
   }
   if (node.kind === "circle" || node.kind === "drag_point") {
-    const [x, y] = point6(node.center, `${path} center`);
+    const [x, y] = point7(node.center, `${path} center`);
     if (node.kind === "drag_point")
       state.diagnostics.push(diagnostic("tikz-static-drag-point", "TikZ renders DragPoint as a static circle", "info", path));
     return `\\path[${reusableStyle(resolvedStyle, state, node.kind === "drag_point" ? tikzColor("#7c3aed") : null)}] (${stableNumber2(x)},${stableNumber2(y)}) circle[radius=${stableNumber2(node.radius, `${path} radius`)}pt];`;
   }
   if (node.kind === "text_mark") {
-    const [x, y] = point6(node.position, `${path} position`);
+    const [x, y] = point7(node.position, `${path} position`);
     const anchor = rixString2(styleValue2(resolvedStyle, "anchor"));
     const fill = tikzColor(styleValue2(resolvedStyle, "fill"));
     const size = styleValue2(resolvedStyle, "size", styleValue2(resolvedStyle, "fontSize"));
@@ -102188,7 +106742,7 @@ function renderPlot(graphic, plot, state, format) {
     throw new Error("TikZ plot metadata requires view bounds");
   const xmin = field3(view, "xmin"), xmax = field3(view, "xmax");
   const ymin = field3(view, "ymin"), ymax = field3(view, "ymax");
-  const [width, height] = point6(graphic.size, "Graphic size");
+  const [width, height] = point7(graphic.size, "Graphic size");
   const options = [
     `width=${stableNumber2(width)}pt`,
     `height=${stableNumber2(height)}pt`,
@@ -102219,7 +106773,7 @@ function renderPlot(graphic, plot, state, format) {
     const tickCountValue = field3(plot, "tickCount");
     if (tickCountValue !== null && tickCountValue !== undefined) {
       const tickCount = numberValue(tickCountValue, "plot tick count");
-      const distance = exact9(xmin) && exact9(xmax) && Number.isInteger(tickCount) && tickCount > 1 ? exact9(xmax).subtract(exact9(xmin)).divide(new Rational(BigInt(tickCount - 1), 1n)) : (numberValue(xmax, "plot xmax") - numberValue(xmin, "plot xmin")) / (tickCount - 1);
+      const distance = exact10(xmin) && exact10(xmax) && Number.isInteger(tickCount) && tickCount > 1 ? exact10(xmax).subtract(exact10(xmin)).divide(new Rational(BigInt(tickCount - 1), 1n)) : (numberValue(xmax, "plot xmax") - numberValue(xmin, "plot xmin")) / (tickCount - 1);
       options.push(`xtick distance=${stableNumber2(distance)}`);
     }
   }
@@ -102241,7 +106795,7 @@ function renderPlot(graphic, plot, state, format) {
       lines.push(`\\addplot[${reusableStyle(style, state)},only marks] coordinates {${coordinate}};`);
       const label = optionalText(field3(mark, "label"), format);
       if (label) {
-        const [x, y] = point6(field3(mark, "point"), `plot mark ${index + 1}`);
+        const [x, y] = point7(field3(mark, "point"), `plot mark ${index + 1}`);
         lines.push(`\\node[anchor=south west] at (axis cs:${stableNumber2(x)},${stableNumber2(y)}) {${label}};`);
       }
     }
@@ -102350,7 +106904,7 @@ var definition5 = {
 function boolOption(value) {
   return value?.value === 1n || value === true || value === 1;
 }
-function install10(api) {
+function install11(api) {
   return installRendererPlugin({ ...api, definition: definition5 });
 }
 
@@ -103165,7 +107719,7 @@ var definition6 = {
     return { ...result, assets, metadata: { ...result.metadata, schema: "rix.markdown.render@2", assetPolicy: policy, assetDirectory: directory, theme } };
   }
 };
-function install11(api) {
+function install12(api) {
   return installRendererPlugin({ ...api, definition: definition6 });
 }
 
@@ -103298,7 +107852,7 @@ var definition7 = {
     };
   }
 };
-function install12(api) {
+function install13(api) {
   return installRendererPlugin({ ...api, definition: definition7 });
 }
 
@@ -103421,7 +107975,7 @@ height: 720
     };
   }
 };
-function install13(api) {
+function install14(api) {
   return installRendererPlugin({ ...api, definition: definition8 });
 }
 
@@ -103452,7 +108006,7 @@ var definition9 = {
     });
   }
 };
-function install14(api) {
+function install15(api) {
   return installRendererPlugin({ ...api, definition: definition9 });
 }
 
@@ -103674,7 +108228,7 @@ function createDefinition(rasterizeSvg = null) {
     }
   };
 }
-function install15(api) {
+function install16(api) {
   return installRendererPlugin({ ...api, definition: createDefinition(api.rasterizeSvg) });
 }
 
@@ -103743,7 +108297,7 @@ function createDefinition2(compileLatex = null) {
     }
   };
 }
-function install16(api) {
+function install17(api) {
   return installRendererPlugin({ ...api, definition: createDefinition2(api.compileLatex) });
 }
 
@@ -103939,7 +108493,7 @@ var definition10 = {
     return exportSceneGltf(value, { pretty: options?.pretty !== false });
   }
 };
-function install17(api) {
+function install18(api) {
   return installRendererPlugin({ ...api, definition: definition10 });
 }
 
@@ -104320,7 +108874,7 @@ var HELPERS3 = new Map([
   ["Collect", collectCsv],
   ["Sidecar", csvSidecar]
 ]);
-function install18(api) {
+function install19(api) {
   const collection = installRendererPlugin({ ...api, definition: definition11 });
   const render = collection.entries.get("Render");
   collection._ext.set("RENDER", {
@@ -104539,7 +109093,7 @@ function createFramesDefinition() {
     }
   };
 }
-function install19(api) {
+function install20(api) {
   api.rendererRegistry.register(createFramesDefinition());
   try {
     return installRendererPlugin({ ...api, definition: createDefinition3(api.encodeGif) });
@@ -104646,7 +109200,7 @@ var BUNDLED_PLUGINS = [
       schemas: ["rix.float.tensor@1", "rix.float.classification@1", "rix.float.algorithm-result@1", "rix.float.error-estimate@1", "rix.float.complex@1"],
       defaultEnabled: false
     },
-    install: install20
+    install
   },
   { metadata: readPluginHeader(cayleySource, "cayley.plugin.rix"), source: cayleySource, sourcePath: "bundled:cayley.plugin.rix" },
   { metadata: readPluginHeader(quaternionSource, "quaternion.plugin.rix"), source: quaternionSource, sourcePath: "bundled:quaternion.plugin.rix" },
@@ -104677,7 +109231,7 @@ var BUNDLED_PLUGINS = [
       deterministic: true,
       defaultEnabled: false
     },
-    install: install3
+    install: install4
   },
   { metadata: readPluginHeader(symbolicSource, "symbolic.plugin.rix"), source: symbolicSource, sourcePath: "bundled:symbolic.plugin.rix" },
   { metadata: readPluginHeader(casSource, "cas.plugin.rix"), source: casSource, sourcePath: "bundled:cas.plugin.rix" },
@@ -104734,7 +109288,7 @@ var BUNDLED_PLUGINS = [
       deterministic: true,
       defaultEnabled: false
     },
-    install: ({ systemContext }) => install({ systemContext })
+    install: ({ systemContext }) => install2({ systemContext })
   },
   { metadata: readPluginHeader(plotSource, "plot.plugin.rix"), source: plotSource, sourcePath: "bundled:plot.plugin.rix" },
   { metadata: readPluginHeader(scene3dSource, "scene3d.plugin.rix"), source: scene3dSource, sourcePath: "bundled:scene3d.plugin.rix" },
@@ -104755,7 +109309,7 @@ var BUNDLED_PLUGINS = [
       deterministic: true,
       defaultEnabled: false
     },
-    install: ({ systemContext }) => install4({ systemContext })
+    install: ({ systemContext }) => install5({ systemContext })
   },
   { metadata: readPluginHeader(linalgSource, "linalg.plugin.rix"), source: linalgSource, sourcePath: "bundled:linalg.plugin.rix" },
   { metadata: readPluginHeader(optimizeSource, "optimize.plugin.rix"), source: optimizeSource, sourcePath: "bundled:optimize.plugin.rix" },
@@ -104775,7 +109329,7 @@ var BUNDLED_PLUGINS = [
       deterministic: true,
       defaultEnabled: false
     },
-    install: ({ systemContext }) => install5({ systemContext })
+    install: ({ systemContext }) => install6({ systemContext })
   },
   {
     metadata: {
@@ -104792,7 +109346,7 @@ var BUNDLED_PLUGINS = [
       deterministic: true,
       defaultEnabled: false
     },
-    install: install6
+    install: install7
   },
   {
     metadata: {
@@ -104810,7 +109364,7 @@ var BUNDLED_PLUGINS = [
       deterministic: true,
       defaultEnabled: false
     },
-    install: install7
+    install: install8
   },
   {
     metadata: {
@@ -104829,7 +109383,7 @@ var BUNDLED_PLUGINS = [
       deterministic: true,
       defaultEnabled: false
     },
-    install: install9
+    install: install10
   },
   {
     metadata: {
@@ -104848,19 +109402,19 @@ var BUNDLED_PLUGINS = [
       deterministic: true,
       defaultEnabled: false
     },
-    install: install18
+    install: install19
   },
   ...[
-    ["canvas", "Serializable Canvas 2D drawing plans for core Graphics scenes.", "canvas", ["Render"], [], install8, "application/vnd.rix.canvas+json", true],
-    ["tikz", "Editable TikZ/PGF source renderer for core Graphics scenes.", "tikz", ["Render"], [], install10, "text/x-tikz", true],
-    ["markdown", "CommonMark-oriented renderer for portable RiX documents.", "markdown", ["Render"], [], install11, "text/markdown", true],
-    ["html", "Standalone semantic HTML renderer for portable RiX output trees.", "html", ["Render"], [], install12, "text/html", true],
-    ["quarto", "Quarto Markdown renderer with front matter and portable figure lowering.", "quarto", ["Render"], [], install13, "text/x-quarto", true],
-    ["latex", "Standalone LaTeX renderer for portable RiX documents and figures.", "latex", ["Render"], [], install14, "text/x-tex", true],
-    ["png", "PNG snapshot renderer for core Graphics through a host rasterizer.", "png", ["Render"], ["process"], install15, "image/png", true],
-    ["pdf", "PDF document and figure renderer orchestrated through LaTeX.", "pdf", ["Render"], ["process", "files"], install16, "application/pdf", false],
-    ["gltf", "Browser-safe glTF 2.0 JSON exporter for retained Scene3D values.", "gltf", ["Render"], [], install17, "model/gltf+json", true],
-    ["gif", "Deterministic animated GIF rendering from Slides, Timelines, or Snapshots through PNG frames.", "gif", ["Render"], ["process", "files"], install19, "image/gif", true, [], ["Renderers"], ["rix.renderer.png@1"]]
+    ["canvas", "Serializable Canvas 2D drawing plans for core Graphics scenes.", "canvas", ["Render"], [], install9, "application/vnd.rix.canvas+json", true],
+    ["tikz", "Editable TikZ/PGF source renderer for core Graphics scenes.", "tikz", ["Render"], [], install11, "text/x-tikz", true],
+    ["markdown", "CommonMark-oriented renderer for portable RiX documents.", "markdown", ["Render"], [], install12, "text/markdown", true],
+    ["html", "Standalone semantic HTML renderer for portable RiX output trees.", "html", ["Render"], [], install13, "text/html", true],
+    ["quarto", "Quarto Markdown renderer with front matter and portable figure lowering.", "quarto", ["Render"], [], install14, "text/x-quarto", true],
+    ["latex", "Standalone LaTeX renderer for portable RiX documents and figures.", "latex", ["Render"], [], install15, "text/x-tex", true],
+    ["png", "PNG snapshot renderer for core Graphics through a host rasterizer.", "png", ["Render"], ["process"], install16, "image/png", true],
+    ["pdf", "PDF document and figure renderer orchestrated through LaTeX.", "pdf", ["Render"], ["process", "files"], install17, "application/pdf", false],
+    ["gltf", "Browser-safe glTF 2.0 JSON exporter for retained Scene3D values.", "gltf", ["Render"], [], install18, "model/gltf+json", true],
+    ["gif", "Deterministic animated GIF rendering from Slides, Timelines, or Snapshots through PNG frames.", "gif", ["Render"], ["process", "files"], install20, "image/gif", true, [], ["Renderers"], ["rix.renderer.png@1"]]
   ].map(([id, description, mount, exports, permissions, install, mime, deterministic, aliases = [], groups = ["Renderers"], requires = []]) => ({
     metadata: {
       id,
@@ -105021,13 +109575,13 @@ function resolveTargetUnit(target, context, systemContext) {
     return target;
   const text = stringValue10(target, "ConvertUnit target");
   const collection = activeCollection(context, systemContext, "Units", ["UNITS", "Units"]);
-  return parseUnitExpression(text, collection);
+  return parseUnitExpression2(text, collection);
 }
 var unitExactFunctions = {
   UNIT: {
     impl(args, context, _evaluate, systemContext) {
       const collection = activeCollection(context, systemContext, "Units", ["UNITS", "Units"]);
-      const unit = parseUnitExpression(args[1], collection);
+      const unit = parseUnitExpression2(args[1], collection);
       return multiplyWithUnits(args[0], unit);
     },
     pure: true,
@@ -105205,6 +109759,7 @@ var TASK_IR = new Set([
   "TUPLE",
   "SET",
   "INTERVAL",
+  "BETWEEN",
   "INDEX",
   "RANDOM",
   "SYS_CALL"
@@ -105517,6 +110072,7 @@ function createDefaultRegistry(options = {}) {
   registry.registerAll(comparisonFunctions);
   registry.registerAll(logicFunctions);
   registry.registerAll(controlFunctions);
+  registry.registerAll(piecewiseFunctions);
   registry.registerAll(collectionFunctions);
   registry.registerAll(functionFunctions);
   registry.registerAll(methodFunctions);
@@ -105839,6 +110395,9 @@ function createDefaultSystemContext(options = {}) {
   ctx.register("RefinementUnsupported", { ...coreFunctions.REFINEMENT_UNSUPPORTED, groups: ["Core", "Numerics"] });
   ctx.register("TraitRegister", coreFunctions.TRAIT_REGISTER);
   ctx.register("TypeRegister", coreFunctions.TYPE_REGISTER);
+  ctx.register("IntegerType", { ...piecewiseFunctions.INTEGER_TYPE, groups: ["Core"] });
+  ctx.register("Pieces", { ...piecewiseFunctions.PIECES, groups: ["Core"] });
+  ctx.register("Breaks", { ...piecewiseFunctions.BREAKS, groups: ["Core"] });
   ctx.register("TypeKnown", { ...coreFunctions.TYPE_KNOWN, groups: ["Core"] });
   ctx.register("ImmutableValue", { ...coreFunctions.IMMUTABLE_VALUE, groups: ["Core"] });
   ctx.register("TypeInstall", coreFunctions.TYPE_INSTALL);
@@ -106048,7 +110607,7 @@ function prepareScript(resolvedPath, runtime) {
   } catch (error) {
     throw new Error(`Unable to load script '${resolvedPath}': ${error.message}`);
   }
-  const ast = parse(source, runtime.systemLookup || defaultSystemLookup, {
+  const ast = parse4(source, runtime.systemLookup || defaultSystemLookup, {
     operatorDefinitions: runtime.operatorDefinitions,
     file: resolvedPath
   });
@@ -106316,7 +110875,7 @@ function evaluateScriptImport(spec, context, registry, systemContext) {
     bindScriptInputs(scriptContext, context, spec.inputs || [], prepared.inputContract);
     let finalResult = null;
     for (const node of prepared.bodyIr) {
-      finalResult = evaluate2(node, scriptContext, registry, capabilityFrame.systemContext);
+      finalResult = evaluate4(node, scriptContext, registry, capabilityFrame.systemContext);
     }
     if (!prepared.exportBindings || prepared.exportBindings.length === 0) {
       if (spec.outputs && spec.outputs.length > 0) {
@@ -106377,7 +110936,7 @@ async function evaluateScriptImportAsync(spec, context, registry, systemContext,
     scriptContext.pop();
   }
 }
-function evaluate2(irNode, context, registry, systemContext) {
+function evaluate4(irNode, context, registry, systemContext) {
   if (context?.getEnv?.("__registry__", null) !== registry) {
     context?.setEnv?.("__registry__", registry);
   }
@@ -106402,7 +110961,7 @@ function evaluate2(irNode, context, registry, systemContext) {
     if (fn === "SCRIPT_IMPORT") {
       return evaluateScriptImport(args[0] || {}, context, registry, systemContext);
     }
-    const evalFn = (node) => evaluate2(node, context, registry, systemContext);
+    const evalFn = (node) => evaluate4(node, context, registry, systemContext);
     if (fn === "POSTFIX_CHECK_VALUE") {
       return context.getEnv(POSTFIX_CHECK_VALUE_ENV, null);
     }
@@ -107029,7 +111588,7 @@ async function invokeCallableAsync(fn, callArgs, context, registry, systemContex
   }
   if (typeof fn === "function")
     return (state?.lane || asyncOwner(context).lane).run(() => fn(...callArgs), state?.signal);
-  return await callWithConcreteArgs(fn, callArgs, context, (node) => evaluate2(node, context, registry, systemContext));
+  return await callWithConcreteArgs(fn, callArgs, context, (node) => evaluate4(node, context, registry, systemContext));
 }
 async function invokeTraversalCallbackAsync(fn, callArgs, context, registry, systemContext, state) {
   if (fn && fn.type === "arityCap") {
@@ -107257,7 +111816,7 @@ async function evaluateEvalCapabilityAsync(args, context, registry, systemContex
   } else if (astValue && typeof astValue === "object" && astValue.type === "string") {
     const runtime = context.getEnv("__script_runtime__");
     try {
-      evalNodes = lower(parse(tokenize(astValue.value), runtime?.systemLookup));
+      evalNodes = lower(parse4(tokenize(astValue.value), runtime?.systemLookup));
     } catch (error) {
       throw new Error(`Eval string parse error: ${error.message}`);
     }
@@ -107815,7 +112374,7 @@ async function evaluateAsyncCollectionBody(irNode, context, registry, systemCont
       resolved.push(...await orderedAsyncMap(entries, state, (arg, index) => resolveAsyncCollectionArg(arg, context, registry, systemContext, childBranchState(state, index))));
     }
   }
-  const resolvedEvaluate = (node) => node?.fn && !node.type ? evaluate2(node, context, registry, systemContext) : node;
+  const resolvedEvaluate = (node) => node?.fn && !node.type ? evaluate4(node, context, registry, systemContext) : node;
   if (irNode.fn === "ARRAY" && definition.impl === collectionFunctions.ARRAY.impl && resolved.some((arg) => arg?.fn === "GENERATOR")) {
     const recurrenceState = { ...asyncRootState(context, state), scheduler: null, group: null, admission: null, parallelCollections: false };
     return await createAsyncGeneratorValue(resolved, context, resolvedEvaluate, {
@@ -107907,7 +112466,7 @@ function captureFusedSourceValue(source, entry, value, context, registry, system
   const definition = registry.get(source.fn);
   const resolvedEntry = entry && !entry.fn && entry.expression ? { ...entry, expression: value } : value;
   const args = source.header ? [source.header, resolvedEntry] : [resolvedEntry];
-  const collection = definition.impl(args, context, (node) => node?.fn ? evaluate2(node, context, registry, systemContext) : node, systemContext);
+  const collection = definition.impl(args, context, (node) => node?.fn ? evaluate4(node, context, registry, systemContext) : node, systemContext);
   return collection.values[0];
 }
 async function runAsyncPipeStages(value, index, key, collection, stages, callables, context, registry, systemContext, state, explicitLocator = null) {
@@ -108552,7 +113111,7 @@ async function evaluateOutputTemplateAsync(definition, args, context, registry, 
     }
     const hole = readAsyncTemplateHole(body, index);
     let value = null;
-    for (const node of lower(parse(hole.source))) {
+    for (const node of lower(parse4(hole.source))) {
       value = await evaluateAsyncInternal(node, context, registry, systemContext, state);
     }
     const name = `rixasynctemplatevalue${resolved.size}`;
@@ -108564,7 +113123,7 @@ async function evaluateOutputTemplateAsync(definition, args, context, registry, 
     if (node?.fn === "RETRIEVE" && resolved.has(node.args?.[0])) {
       return resolved.get(node.args[0]);
     }
-    return evaluate2(node, context, registry, systemContext);
+    return evaluate4(node, context, registry, systemContext);
   };
   return definition.impl([rewritten], context, evaluateResolved, systemContext);
 }
@@ -108591,7 +113150,7 @@ async function evaluateBaseLazyAsync(fn, definition, args, context, registry, sy
     await resolve(args[0]);
     await resolve(args[1]);
   }
-  return definition.impl(args, context, (node) => resolved.has(node) ? resolved.get(node) : evaluate2(node, context, registry, systemContext), systemContext);
+  return definition.impl(args, context, (node) => resolved.has(node) ? resolved.get(node) : evaluate4(node, context, registry, systemContext), systemContext);
 }
 async function evaluateSelectedLazyOperandsAsync(definition, args, operands, context, registry, systemContext, state) {
   const resolved = new Map;
@@ -108609,7 +113168,7 @@ async function evaluateSelectedLazyOperandsAsync(definition, args, operands, con
         await prepareAsyncLazyRead(target, index, state);
     }
   }
-  return await definition.impl(args, context, (node) => resolved.has(node) ? resolved.get(node) : evaluate2(node, context, registry, systemContext), systemContext);
+  return await definition.impl(args, context, (node) => resolved.has(node) ? resolved.get(node) : evaluate4(node, context, registry, systemContext), systemContext);
 }
 function bracketLazyOperands(args, { assignment = false } = {}) {
   const specCount = args[1];
@@ -108735,7 +113294,7 @@ async function evaluatePreparedTrialAsync(args, context, registry, systemContext
       const gate = gates[gateIndex] || {};
       const strict = gate.strict === true;
       try {
-        destructureResolvedValue(gate.pattern, candidate, "alias", context, (node) => evaluate2(node, context, registry, systemContext));
+        destructureResolvedValue(gate.pattern, candidate, "alias", context, (node) => evaluate4(node, context, registry, systemContext));
         const prep = Array.isArray(gate.prep) ? gate.prep : [];
         for (let entryIndex = 0;entryIndex < prep.length; entryIndex++) {
           const value = await evaluateAsyncInternal(prep[entryIndex], context, registry, systemContext, state);
@@ -108777,7 +113336,7 @@ async function evaluateAsyncCase(args, context, registry, systemContext, state) 
   const { containerName, bodyArgs } = splitScopedBlockArgs(args);
   try {
     for (const branch of bodyArgs) {
-      const inner = unwrapDefer(branch);
+      const inner = unwrapDefer3(branch);
       if (inner?.fn === "CONDITION") {
         const condition = await evaluateAsyncInternal(inner.args[0], context, registry, systemContext, state);
         if (isTruthyAsync(condition)) {
@@ -108810,7 +113369,7 @@ async function evaluateAsyncLoop(args, context, registry, systemContext, state) 
   } = splitScopedBlockArgs(args);
   if (bodyArgs.length > 5)
     throw new Error(`LOOP expected at most 5 arguments, got ${bodyArgs.length}`);
-  const [rawInit, rawCondition, rawBody, rawUpdate, rawAfter] = bodyArgs.map(unwrapDefer);
+  const [rawInit, rawCondition, rawBody, rawUpdate, rawAfter] = bodyArgs.map(unwrapDefer3);
   const usable = (node) => node?.fn === "HOLE" ? null : node;
   const [initNode, conditionNode, bodyNode, updateNode, afterNode] = [
     rawInit,
@@ -108925,7 +113484,7 @@ async function evaluateAsyncInternal(irNode, context, registry, systemContext, s
     }
     if (fn === "POSTFIX_TYPE_CHECK") {
       const value = await evaluateAsyncInternal(args[0], context, registry, systemContext, state);
-      checkPostfixType(value, args[1], context, registry, (node) => evaluate2(node, context, registry, systemContext));
+      checkPostfixType(value, args[1], context, registry, (node) => evaluate4(node, context, registry, systemContext));
       return value;
     }
     if (fn === "POSTFIX_FINALIZER") {
@@ -109067,11 +113626,11 @@ async function evaluateAsyncInternal(irNode, context, registry, systemContext, s
         values.push(await evalAsync(arg));
       if (state?.signal?.aborted)
         throw state.signal.reason;
-      const capabilityEvaluate = SYNC_REACTIVE_FORMULA_CAPABILITY_IMPLS.has(capability.impl) ? (node) => evaluate2(node, context, registry, systemContext) : evalAsync;
+      const capabilityEvaluate = SYNC_REACTIVE_FORMULA_CAPABILITY_IMPLS.has(capability.impl) ? (node) => evaluate4(node, context, registry, systemContext) : evalAsync;
       return await invokeAsyncCapability(capability, values, context, capabilityEvaluate, registry, systemContext, state);
     }
     if (["SYS_GET", "SYS_OBJ"].includes(fn))
-      return evaluate2(irNode, context, registry, systemContext);
+      return evaluate4(irNode, context, registry, systemContext);
     if (fn === "SEQ") {
       let result = null;
       for (const arg of args)
@@ -109158,21 +113717,21 @@ async function evaluateAsyncInternal(irNode, context, registry, systemContext, s
     }
     if (fn === "DESTRUCTURE_ASSIGN") {
       const value = await evalAsync(args[2]);
-      return coreFunctions.DESTRUCTURE_ASSIGN.impl([args[0], args[1], value], context, (node) => node?.fn ? evaluate2(node, context, registry, systemContext) : node);
+      return coreFunctions.DESTRUCTURE_ASSIGN.impl([args[0], args[1], value], context, (node) => node?.fn ? evaluate4(node, context, registry, systemContext) : node);
     }
     if (["ASSIGN", "ASSIGN_COPY", "ASSIGN_UPDATE", "ASSIGN_DEEP_COPY", "ASSIGN_DEEP_UPDATE", "OUTER_ASSIGN", "OUTER_UPDATE", "GLOBAL"].includes(fn)) {
       const definition = registry.get(fn);
       if (fn === "ASSIGN" && ["RETRIEVE", "OUTER_RETRIEVE"].includes(args[1]?.fn)) {
-        return definition.impl(args, context, (node) => evaluate2(node, context, registry, systemContext));
+        return definition.impl(args, context, (node) => evaluate4(node, context, registry, systemContext));
       }
       const value = await evalAsync(args[1]);
       return definition.impl([args[0], value, ...args.slice(2)], context, (node) => node);
     }
     if (fn === "LAMBDA" || fn === "FUNCDEF") {
-      return markLexicalAsyncCallable(evaluate2(irNode, context, registry, systemContext), state);
+      return markLexicalAsyncCallable(evaluate4(irNode, context, registry, systemContext), state);
     }
     if (fn === "MULTIFUNCDEF") {
-      const multifunction = evaluate2(irNode, context, registry, systemContext);
+      const multifunction = evaluate4(irNode, context, registry, systemContext);
       const enabled = !!state?.scheduler && state.parallelCollections !== false;
       const variant = multifunction.values.at(args[1] === "prepend" ? 0 : -1);
       if (variant)
@@ -109180,7 +113739,7 @@ async function evaluateAsyncInternal(irNode, context, registry, systemContext, s
       return multifunction;
     }
     if (fn === "SYSREF") {
-      return evaluate2(irNode, context, registry, systemContext);
+      return evaluate4(irNode, context, registry, systemContext);
     }
     if (fn === "SELF" || fn === "PARENT_SELF") {
       return registry.get(fn).impl(args, context, (node) => node);
@@ -109232,7 +113791,7 @@ async function evaluateAsyncInternal(irNode, context, registry, systemContext, s
     }
     const definition = registry.get(fn);
     if (!definition)
-      return await evaluate2(irNode, context, registry, systemContext);
+      return await evaluate4(irNode, context, registry, systemContext);
     if (definition.lazy) {
       if (definition.impl === propertyFunctions[fn]?.impl) {
         let operands = null;
@@ -109271,7 +113830,7 @@ async function evaluateAsyncInternal(irNode, context, registry, systemContext, s
       if (["DEFINEBASE", "TOBASE", "TOBASE_EXACT", "CERTIFY_FORMAT", "FROMBASE"].includes(fn) && definition.impl === coreFunctions[fn]?.impl) {
         return await evaluateBaseLazyAsync(fn, definition, args, context, registry, systemContext, state);
       }
-      const invoke = () => definition.impl(args, context, (node) => evaluate2(node, context, registry, systemContext), systemContext);
+      const invoke = () => definition.impl(args, context, (node) => evaluate4(node, context, registry, systemContext), systemContext);
       const result = definition.concurrency === "safe" ? await invoke() : await (state?.lane || asyncOwner(context).lane).run(invoke, state?.signal);
       return fn === "MULTIFUNCTION" ? markLexicalAsyncCallable(result, state) : result;
     }
@@ -109291,7 +113850,7 @@ async function evaluateAsyncInternal(irNode, context, registry, systemContext, s
     if (!definition.holeAware && evaluatedArgs.some(isHole)) {
       throw new Error(`Cannot use undefined/hole value in computation (in ${fn})`);
     }
-    const invoke = () => definition.impl(evaluatedArgs, context, (node) => evaluate2(node, context, registry, systemContext), systemContext);
+    const invoke = () => definition.impl(evaluatedArgs, context, (node) => evaluate4(node, context, registry, systemContext), systemContext);
     return definition.concurrency === "safe" || definition.concurrency === undefined && definition.pure === true ? await invoke() : await (state?.lane || asyncOwner(context).lane).run(invoke, state?.signal);
   } catch (error) {
     const annotated = annotateEvaluationError(error, irNode, context);
@@ -109350,7 +113909,7 @@ function parseAndEvaluate(code, options = {}) {
     context.setEnv("randomFunction", options.rng);
   context.setEnv(SOURCE_ENV_KEY, code);
   context.setEnv(CURRENT_FILE_ENV_KEY, options.file || "<repl>");
-  const ast = parse(code, systemLookup, {
+  const ast = parse4(code, systemLookup, {
     limits: options.sourceLimits,
     operatorDefinitions: runtime.operatorDefinitions,
     operatorOwner: options.operatorOwner || null,
@@ -109364,7 +113923,7 @@ function parseAndEvaluate(code, options = {}) {
       let result = null;
       for (const irNode of irNodes) {
         if (!(options.reactiveReads instanceof Set)) {
-          result = evaluate2(irNode, context, registry, systemContext);
+          result = evaluate4(irNode, context, registry, systemContext);
           continue;
         }
         const reads = new Set;
@@ -109374,7 +113933,7 @@ function parseAndEvaluate(code, options = {}) {
         };
         context.setEnv(REACTIVE_OUTPUT_READ_ENV, (source) => reads.add(source));
         try {
-          result = evaluate2(irNode, context, registry, systemContext);
+          result = evaluate4(irNode, context, registry, systemContext);
         } finally {
           if (previousObserver.has)
             context.setEnv(REACTIVE_OUTPUT_READ_ENV, previousObserver.value);
@@ -109435,7 +113994,7 @@ async function parseAndEvaluateAsync(code, options = {}) {
     context.setEnv("randomFunction", options.rng);
   context.setEnv(SOURCE_ENV_KEY, code);
   context.setEnv(CURRENT_FILE_ENV_KEY, options.file || "<repl>");
-  const ast = parse(code, systemLookup, {
+  const ast = parse4(code, systemLookup, {
     limits: options.sourceLimits,
     operatorDefinitions: runtime.operatorDefinitions,
     operatorOwner: options.operatorOwner || null,
@@ -109568,6 +114127,7 @@ var RIX_LINT_RULES = Object.freeze({
   RX1804: { level: 1, profiles: ["math"], title: "Unchecked divisor" },
   RX1805: { level: 1, profiles: ["math", "plugin"], title: "Polynomial division dependency" },
   RX1806: { level: 1, profiles: ["math", "plugin"], title: "Unbounded refinement" },
+  RX1807: { level: 2, profiles: ["core", "math"], title: "Piecewise arm can never be reached" },
   RX1901: { level: 1, profiles: ["plugin"], title: "Plugin header contract" },
   RX1902: { level: 2, profiles: ["plugin"], title: "Plugin export contract" },
   RX1903: { level: 1, profiles: ["plugin"], title: "Plugin mount contract" },
@@ -110042,7 +114602,7 @@ function lintOptionState(options) {
 function analyzeRix(source, options = {}) {
   const lintOptions = lintOptionState(options);
   const file = options.file || "<input>";
-  const ast = options.ast || parse(source, options.systemLookup, {
+  const ast = options.ast || parse4(source, options.systemLookup, {
     operatorDefinitions: options.operatorDefinitions,
     operatorOwner: options.operatorOwner || null,
     file
@@ -110493,6 +115053,20 @@ function analyzeRix(source, options = {}) {
       const denominator = tight?.type === "ImplicitMultiplication" ? tight.left : tight?.type === "ScientificUnit" || tight?.type === "MathematicalUnit" ? tight.target ?? tight.expression ?? tight.value : null;
       if (isIntegerLiteral(denominator)) {
         emit("RX1709", "warning", node, `'${node.left.value}/${denominator.value}' is not read as a fraction here: what follows the denominator with no space joins the denominator.`, `Add a space after the fraction, as in ${node.left.value}/${denominator.value} x, or parenthesise the denominator if that is what you mean.`);
+      }
+    }
+    if (node.type === "PiecewiseContainer") {
+      let shadowed = [];
+      try {
+        shadowed = shadowedArms(lowerNode(node));
+      } catch {
+        shadowed = [];
+      }
+      for (const { index, coveredBy } of shadowed) {
+        const arm = node.elements?.[index] ?? node;
+        const earlier = coveredBy.map((i) => i + 1).join(", ");
+        const isDefault = !(arm.type === "BinaryOperation" && arm.operator === "?");
+        emit("RX1807", "warning", arm, isDefault ? `This default can never be reached: the arms before it (${earlier}) already cover every input.` : `Arm ${index + 1} can never be reached: earlier arms (${earlier}) already cover its region, and the first arm that holds wins.`, "Remove the arm, or move it before the arms that cover it if it should take priority.");
       }
     }
     if (node.type === "BinaryOperation" && node.unspacedIntervalOperands) {
@@ -112156,8 +116730,8 @@ $${outputName};`;
 var field12 = (v, k) => v instanceof Map ? v.get(k.toLowerCase()) : v?.entries instanceof Map ? v.entries.get(k.toLowerCase()) : v?.[k];
 var list4 = (v) => Array.isArray(v) ? v : v?.values || [];
 var word = (v) => v?.value ?? v;
-var q = (v) => new Rational(v);
-var number2 = (v) => Number(q(v).numerator) / Number(q(v).denominator);
+var q2 = (v) => new Rational(v);
+var number2 = (v) => Number(q2(v).numerator) / Number(q2(v).denominator);
 var limit4 = (v, name) => {
   const n = number2(v);
   if (!Number.isSafeInteger(n) || n < 1)
@@ -112172,7 +116746,7 @@ function queryTrajectoryTime(graphic, time) {
   const check = (v) => {
     if (String(v).length > maxDigits)
       throw Error("maxScrubDigits exceeded");
-    return q(v);
+    return q2(v);
   };
   const interval = (v) => new RationalInterval(check(v.low ?? v), check(v.high ?? v));
   const spend = () => {
@@ -112243,7 +116817,7 @@ function trajectorySliderTime(graphic, step) {
   if (!Number.isSafeInteger(step) || step < 0 || step > steps)
     throw Error("Invalid scrub position");
   const interval = field12(field12(list4(field12(metadata, "panels"))[0], "evidence"), "requestedInterval");
-  return q(interval.low).add(q(interval.high).subtract(q(interval.low)).multiply(new Rational(BigInt(step), BigInt(steps))));
+  return q2(interval.low).add(q2(interval.high).subtract(q2(interval.low)).multiply(new Rational(BigInt(step), BigInt(steps))));
 }
 function installTrajectoryScrubber(root, svg, graphic, navigation) {
   if (!field12(graphic?.metadata, "scrub") || !root.ownerDocument?.createElement)
@@ -112278,7 +116852,7 @@ function installTrajectoryScrubber(root, svg, graphic, navigation) {
           return;
         const config = list4(field12(graphic.metadata, "panelViews"))[i];
         const project = (value, axis) => {
-          const lo = q(field12(config, axis + "min")), hi = q(field12(config, axis + "max"));
+          const lo = q2(field12(config, axis + "min")), hi = q2(field12(config, axis + "max"));
           const margin = number2(field12(config, "margin")), size = number2(field12(config, axis === "x" ? "width" : "height"));
           const fraction = number2(value.subtract(lo).divide(hi.subtract(lo)));
           return axis === "x" ? margin + fraction * (size - 2 * margin) : size - margin - fraction * (size - 2 * margin);
@@ -114440,7 +119014,7 @@ function cross2(left, right) {
     left[0] * right[1] - left[1] * right[0]
   ];
 }
-function normalize5(value, fallback = [1, 0, 0]) {
+function normalize7(value, fallback = [1, 0, 0]) {
   const length = Math.hypot(...value);
   return length > 0.000000000001 ? value.map((entry) => entry / length) : [...fallback];
 }
@@ -114513,9 +119087,9 @@ function orbitScene3DCamera(state, yawDelta, pitchDelta) {
   return state;
 }
 function truckScene3DCamera(state, horizontal, vertical) {
-  const forward = normalize5(subtract4(state.camera.target, state.camera.position), [0, 0, -1]);
-  const right = normalize5(cross2(forward, state.camera.up), [1, 0, 0]);
-  const up = normalize5(cross2(right, forward), [0, 0, 1]);
+  const forward = normalize7(subtract4(state.camera.target, state.camera.position), [0, 0, -1]);
+  const right = normalize7(cross2(forward, state.camera.up), [1, 0, 0]);
+  const up = normalize7(cross2(right, forward), [0, 0, 1]);
   const delta = add5(scale2(right, Number(horizontal || 0)), scale2(up, Number(vertical || 0)));
   state.camera.position = add5(state.camera.position, delta);
   state.camera.target = add5(state.camera.target, delta);
@@ -116914,9 +121488,9 @@ var SPACED_OPERATORS = new Set([
   "##!>"
 ]);
 var TIGHT_OPERATORS = new Set(["/", "//", "%", "^", "**", "..", ".", ":", "@", "'", "~"]);
-var OPENERS = new Set(["(", "[", "{", "{=", "{?", "{;", "{|", "{:", "{@", "{!", "{#", "{$", "{$$"]);
+var OPENERS = new Set(["(", "[", "{", "{=", "{?", "{?:", "{;", "{|", "{:", "{@", "{!", "{#", "{$", "{$$"]);
 var CLOSERS = new Set([")", "]", "}"]);
-var EXPANDABLE_OPENERS = new Set(["{=", "{?", "{;", "{|", "{:", "{@", "{!", "{"]);
+var EXPANDABLE_OPENERS = new Set(["{=", "{?", "{?:", "{;", "{|", "{:", "{@", "{!", "{"]);
 var OPERAND_TYPES = new Set(["Number", "ActiveBaseNumber", "Identifier", "OuterIdentifier", "PlaceHolder"]);
 var POSTFIX_CHECKS = new Set(["##@", "##:", "##!", "##_", "##!>"]);
 var PREFIX_SIGILS = new Set(["@", "@@", "@@@", "$", "$$", "::", ":::"]);
@@ -116965,6 +121539,7 @@ var CHECK_MARKERS = new Map([
 var BRACE_HELP = Object.freeze({
   "{=": "Map container",
   "{?": "Case/conditional container",
+  "{?:": "Piecewise function: {?: /x; n/ region ? rule; ...; default }",
   "{;": "Lexical code block and capture boundary",
   "{|": "Set container",
   "{:": "Tuple or shaped container",
@@ -117004,7 +121579,7 @@ var STATIC_SYSTEM_CATALOG = Object.freeze([
 var LIVE_PUBLICATION_LIMITS = Object.freeze({ maxNodes: 1e4, maxDepth: 64, maxFrames: 120, maxSourceBytes: 1e6 });
 // ../rix/src/eval/rixcel-host.js
 var withheldGroups = new Set(["Async", "Files", "Net", "Random"]);
-export { BaseSystem, Rational, RationalInterval, Fraction, Integer, parseNumber, tokenize, parse, exactExplorationInterval, boundedExactExplorationInterval, createExactNumberLineGraphic, traceExactArithmetic, isReactiveNode, outputValueKind, isOutputValue, createSliderControl, createInputControl, createChoiceControl, createToggleControl, createRangeControl, createResetControl, createActionControl, createHoldControl, createControlPanel, renderGraphicSvg, formatOutputText, renderOutputHtml, encodeOutputJSON, decodeOutputJSON, createOutputBundleHost, irToText, disposeAsyncResources, callWithConcreteArgs, formatValueSource, formatValue, numeralValue, complete, readPluginHeader, PluginCatalog, Context, install, install2, install3, install4, install5, install6, install7, install8, install9, install10, install11, install12, install13, install14, install15, install16, install17, install18, install19, createDefaultRegistry, createDefaultSystemContext, parseAndEvaluate, parseAndEvaluateObserved, parseAndEvaluateObservedAsync, lintRix, createGeometryAuthoringProgram, enhanceGraphicViews, mountOutputWidgets };
+export { __export, __preload, __chunks, BaseSystem, ROUNDING_MODES, isRoundingMode, Rational, RationalInterval, Fraction, Integer, CertifiedApproximation, parseNumber, MultiRegion, Region3, R, rounding, exports_core, tokenize, parse4, exactExplorationInterval, boundedExactExplorationInterval, createExactNumberLineGraphic, traceExactArithmetic, isReactiveNode, outputValueKind, isOutputValue, createSliderControl, createInputControl, createChoiceControl, createToggleControl, createRangeControl, createResetControl, createActionControl, createHoldControl, createControlPanel, renderGraphicSvg, formatOutputText, renderOutputHtml, encodeOutputJSON, decodeOutputJSON, createOutputBundleHost, irToText, disposeAsyncResources, callWithConcreteArgs, formatValueSource, formatValue, numeralValue, complete3, readPluginHeader, PluginCatalog, Context, install2, install3, install4, install5, install6, install7, install8, install9, install10, install11, install12, install13, install14, install15, install16, install17, install18, install19, install20, createDefaultRegistry, createDefaultSystemContext, parseAndEvaluate, parseAndEvaluateObserved, parseAndEvaluateObservedAsync, lintRix, createGeometryAuthoringProgram, enhanceGraphicViews, mountOutputWidgets };
 
-//# debugId=34A256A9553F3CF764756E2164756E21
-//# sourceMappingURL=chunk-k8pbwn3m.js.map
+//# debugId=265C683A2D06E39D64756E2164756E21
+//# sourceMappingURL=chunk-mzfj4et8.js.map

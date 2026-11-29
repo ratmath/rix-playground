@@ -5,7 +5,7 @@ import {
   createDefaultRegistry,
   createDefaultSystemContext,
   parseAndEvaluate
-} from "./chunk-k8pbwn3m.js";
+} from "./chunk-mzfj4et8.js";
 
 // src/rix-stern-brocot-bridge.js
 function mapField(value, name) {
@@ -135,4 +135,4 @@ function createSternBrocotRixBridge() {
 export { createSternBrocotRixBridge };
 
 //# debugId=32C6A25D79EF54BC64756E2164756E21
-//# sourceMappingURL=chunk-wrqf0azg.js.map
+//# sourceMappingURL=chunk-7dkr9m2q.js.map

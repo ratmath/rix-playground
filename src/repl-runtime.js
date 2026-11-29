@@ -23,6 +23,7 @@ import {
 import { normalizeReplSource } from "./repl-source.js";
 import { createBundledPluginCatalog } from "./generated/bundled-plugin-catalog.js";
 import { resolvePluginProfile } from "./plugin-profile.js";
+import { prepareShelfFor } from "./shelf-on-demand.js";
 import {
     expandDeclarativeWebControls,
     installWebControlCapabilities,
@@ -326,6 +327,12 @@ export function createRixRepl({ autoSeparateLines = true, autoLoadPlugins = true
             // select the promise-aware path only when async block syntax is
             // present. This also keeps existing plugin/lazy-form behavior
             // identical while the async evaluator coverage expands.
+            // The RatMath Shelf loads only when a cell asks for it.
+            try {
+                await prepareShelfFor(state, source);
+            } catch (error) {
+                return { type: "error", source, text: `The RatMath Shelf could not load: ${error.message || error}` };
+            }
             const tokens = tokenize(source);
             const usesAsyncTerminal = [...source.matchAll(/\.(ForEach|Reduce|Collect|First|Find|Count|Close|Retry)\s*\(/gi)]
                 .some((match) => match[1].toLowerCase() !== "collect"

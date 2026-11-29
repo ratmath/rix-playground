@@ -1,0 +1,665 @@
+import {
+  Rational
+} from "./chunk-mzfj4et8.js";
+import {
+  refuse3,
+  ZERO2,
+  ONE2,
+  Q2
+} from "./chunk-zd1zpm40.js";
+
+// ../shelf/complex/src/cayley.js
+var QQ = Object.freeze({
+  name: "Q",
+  zero: ZERO2,
+  one: ONE2,
+  add: (a, b) => a.add(b),
+  sub: (a, b) => a.subtract(b),
+  mul: (a, b) => a.multiply(b),
+  div: (a, b) => a.divide(b),
+  neg: (a) => a.negate(),
+  sign: (a) => a.numerator > 0n ? 1 : a.numerator < 0n ? -1 : 0,
+  from: (x) => Q2(x),
+  format: (a) => a.toString()
+});
+function basisTable(dim) {
+  let T = [[[0, 1]]];
+  for (let h = 1;h < dim; h *= 2) {
+    const N = Array.from({ length: 2 * h }, () => Array(2 * h));
+    const cs = (j) => j === 0 ? 1 : -1;
+    for (let i = 0;i < h; i++)
+      for (let j = 0;j < h; j++) {
+        N[i][j] = T[i][j];
+        N[i][h + j] = [h + T[j][i][0], T[j][i][1]];
+        N[h + i][j] = [h + T[i][j][0], cs(j) * T[i][j][1]];
+        N[h + i][h + j] = [T[j][i][0], -cs(j) * T[j][i][1]];
+      }
+    T = N;
+  }
+  return T;
+}
+var NAMES = { 1: "real numbers", 2: "complex numbers", 4: "quaternions", 8: "octonions", 16: "sedenions" };
+var LABELS = { 1: ["1"], 2: ["1", "i"], 4: ["1", "i", "j", "k"] };
+
+class CayleyDickson {
+  constructor(level, field = QQ) {
+    if (!Number.isInteger(level) || level < 0 || level > 8)
+      throw new RangeError("the level must be a whole number from 0 (reals) to 8 (dimension 256)");
+    this.level = level;
+    this.dim = 2 ** level;
+    this.field = field;
+    this.name = NAMES[this.dim] ?? `Cayley–Dickson algebra of dimension ${this.dim}`;
+    this.labels = LABELS[this.dim] ?? Array.from({ length: this.dim }, (_, i) => i === 0 ? "1" : `e${i}`);
+    this.table = basisTable(this.dim);
+    this.zero = new Hyper(this, Array(this.dim).fill(field.zero));
+    this.one = this.basis(0);
+    Object.freeze(this);
+  }
+  basis(i) {
+    const { field: K } = this;
+    return new Hyper(this, Array.from({ length: this.dim }, (_, k) => k === i ? K.one : K.zero));
+  }
+  get units() {
+    return Array.from({ length: this.dim }, (_, i) => this.basis(i));
+  }
+  of(...coeffs) {
+    if (coeffs.length === 1 && coeffs[0] instanceof Hyper) {
+      const h = coeffs[0];
+      if (h.algebra === this)
+        return h;
+      if (h.algebra.dim > this.dim)
+        throw new RangeError(`cannot put an element of the ${h.algebra.name} into the ${this.name}`);
+      coeffs = h.coeffs;
+    } else if (coeffs.length === 1 && Array.isArray(coeffs[0]))
+      coeffs = coeffs[0];
+    else if (coeffs.length === 1 && typeof coeffs[0] === "string" && /[a-z]/i.test(coeffs[0]) && this.field === QQ)
+      return this.parse(coeffs[0]);
+    if (coeffs.length > this.dim)
+      throw new RangeError(`the ${this.name} have ${this.dim} coefficients, not ${coeffs.length}`);
+    const K = this.field;
+    const read = K.from ?? ((x) => x);
+    return new Hyper(this, Array.from({ length: this.dim }, (_, k) => k < coeffs.length ? read(coeffs[k]) : K.zero));
+  }
+  parse(text) {
+    const coeffs = Array(this.dim).fill(null).map(() => ZERO2);
+    const src = text.replace(/\s+/g, "");
+    const re = /([+-]?)(\d+(?:\/\d+)?|\d*\.\d+)?\*?(e\d+|[ijk1])?/gy;
+    let pos = 0;
+    while (pos < src.length) {
+      re.lastIndex = pos;
+      const m = re.exec(src);
+      if (!m || m[0] === "" || m[2] === undefined && m[3] === undefined)
+        throw new SyntaxError(`cannot read ${JSON.stringify(text)} as an element of the ${this.name}`);
+      let label = m[3] ?? "1";
+      let c = m[2] !== undefined ? Q2(m[2]) : ONE2;
+      if (label === "1" && m[2] === undefined)
+        c = ONE2;
+      const idx = label === "1" ? 0 : label[0] === "e" ? Number(label.slice(1)) : "1ijk".indexOf(label);
+      if (idx < 0 || idx >= this.dim)
+        throw new SyntaxError(`${label} is not a unit of the ${this.name}`);
+      coeffs[idx] = coeffs[idx].add(m[1] === "-" ? c.negate() : c);
+      pos = re.lastIndex;
+    }
+    return this.of(coeffs);
+  }
+  properties() {
+    const { dim, table: T } = this;
+    const mul = (a, b) => {
+      const out = new Map;
+      for (const [i, x] of a)
+        for (const [j, y] of b) {
+          const [k, s] = T[i][j];
+          const val = (out.get(k) ?? 0) + s * x * y;
+          if (val)
+            out.set(k, val);
+          else
+            out.delete(k);
+        }
+      return out;
+    };
+    const same = (a, b) => a.size === b.size && [...a].every(([k, x]) => b.get(k) === x);
+    const e = (i) => new Map([[i, 1]]);
+    const basis = Array.from({ length: dim }, (_, i) => e(i));
+    const lim = Math.min(dim, 16);
+    const some = basis.slice(0, lim);
+    const pairs = [];
+    for (let i = 0;i < lim; i++)
+      for (let j = i + 1;j < lim; j++)
+        pairs.push(new Map([[i, 1], [j, 1]]), new Map([[i, 1], [j, -1]]));
+    const commutative = basis.every((a, i) => basis.every((b, j) => T[i][j][0] === T[j][i][0] && T[i][j][1] === T[j][i][1]));
+    let associative = true;
+    outer:
+      for (const a of some)
+        for (const b of some)
+          for (const c of some) {
+            if (!same(mul(mul(a, b), c), mul(a, mul(b, c)))) {
+              associative = false;
+              break outer;
+            }
+          }
+    const xs = [...some, ...pairs.slice(0, 240)];
+    const alternative = associative || xs.every((x) => some.every((y) => same(mul(mul(x, x), y), mul(x, mul(x, y))) && same(mul(y, mul(x, x)), mul(mul(y, x), x))));
+    const flexible = alternative || xs.every((x) => some.every((y) => same(mul(mul(x, y), x), mul(x, mul(y, x)))));
+    let zeroDivisors = null;
+    if (!alternative) {
+      search:
+        for (const a of pairs)
+          for (const b of pairs) {
+            if (mul(a, b).size === 0) {
+              const lift = (m) => this.of(Array.from({ length: dim }, (_, k) => m.get(k) ?? 0));
+              zeroDivisors = [lift(a), lift(b)];
+              break search;
+            }
+          }
+    }
+    const composition = alternative;
+    return { name: this.name, dimension: dim, commutative, associative, alternative, flexible, composition, zeroDivisors };
+  }
+  toString() {
+    return `${this.name} over ${this.field.name ?? "a field"}`;
+  }
+}
+
+class Hyper {
+  constructor(algebra, coeffs) {
+    this.algebra = algebra;
+    this.coeffs = Object.freeze(coeffs);
+    Object.freeze(this);
+  }
+  #lift(o) {
+    return o instanceof Hyper && o.algebra === this.algebra ? o : this.algebra.of(o);
+  }
+  add(o) {
+    o = this.#lift(o);
+    const K = this.algebra.field;
+    return new Hyper(this.algebra, this.coeffs.map((c, i) => K.add(c, o.coeffs[i])));
+  }
+  sub(o) {
+    o = this.#lift(o);
+    const K = this.algebra.field;
+    return new Hyper(this.algebra, this.coeffs.map((c, i) => K.sub(c, o.coeffs[i])));
+  }
+  neg() {
+    const K = this.algebra.field;
+    return new Hyper(this.algebra, this.coeffs.map((c) => K.neg(c)));
+  }
+  mul(o) {
+    o = this.#lift(o);
+    const { field: K, table: T, dim } = this.algebra;
+    const out = Array(dim).fill(K.zero);
+    for (let i = 0;i < dim; i++) {
+      const a = this.coeffs[i];
+      if (K.sign(a) === 0)
+        continue;
+      for (let j = 0;j < dim; j++) {
+        const b = o.coeffs[j];
+        if (K.sign(b) === 0)
+          continue;
+        const [k, s] = T[i][j];
+        const p = K.mul(a, b);
+        out[k] = s > 0 ? K.add(out[k], p) : K.sub(out[k], p);
+      }
+    }
+    return new Hyper(this.algebra, out);
+  }
+  scale(c) {
+    const K = this.algebra.field;
+    c = (K.from ?? ((x) => x))(c);
+    return new Hyper(this.algebra, this.coeffs.map((x) => K.mul(x, c)));
+  }
+  conj() {
+    const K = this.algebra.field;
+    return new Hyper(this.algebra, this.coeffs.map((c, i) => i === 0 ? c : K.neg(c)));
+  }
+  norm() {
+    const K = this.algebra.field;
+    return this.coeffs.reduce((s, c) => K.add(s, K.mul(c, c)), K.zero);
+  }
+  get real() {
+    return this.coeffs[0];
+  }
+  get imaginary() {
+    const K = this.algebra.field;
+    return new Hyper(this.algebra, this.coeffs.map((c, i) => i === 0 ? K.zero : c));
+  }
+  inv() {
+    const K = this.algebra.field;
+    const n = this.norm();
+    if (K.sign(n) === 0)
+      refuse3("division-by-zero", "zero has no inverse");
+    return this.conj().scale(K.div(K.one, n));
+  }
+  rightDivide(b) {
+    b = this.#lift(b);
+    const x = this.mul(b.inv());
+    if (this.algebra.dim > 8 && !x.mul(b).equals(this))
+      refuse3("no-quotient", "this division has no answer of the form a·b⁻¹: the algebra is not alternative");
+    return x;
+  }
+  leftDivide(b) {
+    b = this.#lift(b);
+    const x = b.inv().mul(this);
+    if (this.algebra.dim > 8 && !b.mul(x).equals(this))
+      refuse3("no-quotient", "this division has no answer of the form b⁻¹·a: the algebra is not alternative");
+    return x;
+  }
+  pow(n) {
+    if (!Number.isInteger(n))
+      throw new RangeError("a whole-number power is needed");
+    if (n < 0)
+      return this.inv().pow(-n);
+    let result = this.algebra.one;
+    let base = this;
+    while (n > 0) {
+      if (n & 1)
+        result = result.mul(base);
+      n >>= 1;
+      if (n)
+        base = base.mul(base);
+    }
+    return result;
+  }
+  commutator(o) {
+    o = this.#lift(o);
+    return this.mul(o).sub(o.mul(this));
+  }
+  associator(b, c) {
+    b = this.#lift(b);
+    c = this.#lift(c);
+    return this.mul(b).mul(c).sub(this.mul(b.mul(c)));
+  }
+  isZero() {
+    const K = this.algebra.field;
+    return this.coeffs.every((c) => K.sign(c) === 0);
+  }
+  equals(o) {
+    return this.sub(this.#lift(o)).isZero();
+  }
+  toString() {
+    const { field: K, labels } = this.algebra;
+    const f = K.format ?? String;
+    let out = "";
+    this.coeffs.forEach((c, i) => {
+      const s = K.sign(c);
+      if (s === 0)
+        return;
+      const negative = s < 0 || s !== 1 && /^-/.test(f(c));
+      const mag = f(negative ? K.neg(c) : c);
+      const isOne = mag === "1";
+      const wrapped = /[+\- ]/.test(mag) ? `(${mag})` : mag;
+      const body = i === 0 ? wrapped : isOne ? labels[i] : `${wrapped}${labels[i].length > 1 ? " " : ""}${labels[i]}`;
+      out += out ? ` ${negative ? "-" : "+"} ${body}` : `${negative ? "-" : ""}${body}`;
+    });
+    return out || "0";
+  }
+  toJSON() {
+    return this.coeffs.map((c) => (this.algebra.field.format ?? String)(c));
+  }
+}
+var cache = new Map;
+function cayleyDickson(level, field = QQ) {
+  if (field !== QQ)
+    return new CayleyDickson(level, field);
+  if (!cache.has(level))
+    cache.set(level, new CayleyDickson(level, QQ));
+  return cache.get(level);
+}
+var quaternions = cayleyDickson(2);
+var octonions = cayleyDickson(3);
+var sedenions = cayleyDickson(4);
+var quaternion = (w = 0, x = 0, y = 0, z = 0) => typeof w === "string" && /[ijk]/.test(w) ? quaternions.parse(w) : quaternions.of(w, x, y, z);
+var octonion = (...c) => c.length === 1 && typeof c[0] === "string" && /e\d/.test(c[0]) ? octonions.parse(c[0]) : octonions.of(...c);
+var big = (x) => typeof x === "bigint" ? x : BigInt(x);
+var absB = (x) => x < 0n ? -x : x;
+var asQuat = (q) => q instanceof Hyper && q.algebra.dim === 4 ? q : Array.isArray(q) ? quaternions.of(q) : typeof q === "string" ? quaternions.parse(q) : quaternions.of(q);
+var vec = (v) => v.map(Q2);
+function rotationMatrix(q) {
+  const [w, x, y, z] = asQuat(q).coeffs;
+  const n = asQuat(q).norm();
+  if (n.numerator === 0n)
+    refuse3("division-by-zero", "the zero quaternion is not a rotation");
+  const m = (a, b) => a.multiply(b);
+  const two = new Rational(2n);
+  const d = (a) => a.divide(n);
+  return [
+    [d(m(w, w).add(m(x, x)).subtract(m(y, y)).subtract(m(z, z))), d(two.multiply(m(x, y).subtract(m(w, z)))), d(two.multiply(m(x, z).add(m(w, y))))],
+    [d(two.multiply(m(x, y).add(m(w, z)))), d(m(w, w).subtract(m(x, x)).add(m(y, y)).subtract(m(z, z))), d(two.multiply(m(y, z).subtract(m(w, x))))],
+    [d(two.multiply(m(x, z).subtract(m(w, y)))), d(two.multiply(m(y, z).add(m(w, x)))), d(m(w, w).subtract(m(x, x)).subtract(m(y, y)).add(m(z, z)))]
+  ];
+}
+function rotate(q, v) {
+  q = asQuat(q);
+  const [a, b, c] = vec(v);
+  const r = q.mul(quaternions.of(ZERO2, a, b, c)).mul(q.inv());
+  return r.coeffs.slice(1);
+}
+function fromAxis(axis, t = 1) {
+  const [a, b, c] = vec(axis);
+  t = Q2(t);
+  return quaternions.of(ONE2, a.multiply(t), b.multiply(t), c.multiply(t));
+}
+function rotationOf(q) {
+  q = asQuat(q);
+  const [w, x, y, z] = q.coeffs;
+  const v2 = x.multiply(x).add(y.multiply(y)).add(z.multiply(z));
+  const w2 = w.multiply(w);
+  return { axis: [x, y, z], cos: w2.subtract(v2).divide(w2.add(v2)), tanHalfSquared: w2.numerator === 0n ? null : v2.divide(w2) };
+}
+var gcdB = (a, b) => {
+  a = absB(a);
+  b = absB(b);
+  while (b)
+    [a, b] = [b, a % b];
+  return a;
+};
+function primitive(q) {
+  q = asQuat(q);
+  if (q.isZero())
+    return q;
+  const den = q.coeffs.reduce((l, c) => l * c.denominator / gcdB(l, c.denominator), 1n);
+  const ints = q.coeffs.map((c) => c.numerator * den / c.denominator);
+  const g = ints.reduce(gcdB, 0n);
+  const lead = ints.find((x) => x !== 0n);
+  return quaternions.of(ints.map((x) => new Rational((lead < 0n ? -x : x) / g)));
+}
+function fromRotationMatrix(M) {
+  const m = M.map((row) => vec(row));
+  const dot = (a, b) => a.reduce((s, x, i) => s.add(x.multiply(b[i])), ZERO2);
+  for (let i = 0;i < 3; i++)
+    for (let j = i;j < 3; j++)
+      if (!dot(m[i], m[j]).equals(i === j ? ONE2 : ZERO2))
+        refuse3("not-a-rotation", "the matrix is not orthogonal");
+  const tr = m[0][0].add(m[1][1]).add(m[2][2]);
+  const cands = [
+    [ONE2.add(tr), m[2][1].subtract(m[1][2]), m[0][2].subtract(m[2][0]), m[1][0].subtract(m[0][1])],
+    [m[2][1].subtract(m[1][2]), ONE2.add(m[0][0]).subtract(m[1][1]).subtract(m[2][2]), m[0][1].add(m[1][0]), m[0][2].add(m[2][0])],
+    [m[0][2].subtract(m[2][0]), m[0][1].add(m[1][0]), ONE2.subtract(m[0][0]).add(m[1][1]).subtract(m[2][2]), m[1][2].add(m[2][1])],
+    [m[1][0].subtract(m[0][1]), m[0][2].add(m[2][0]), m[1][2].add(m[2][1]), ONE2.subtract(m[0][0]).subtract(m[1][1]).add(m[2][2])]
+  ];
+  const c = cands.find((k) => k.some((x) => x.numerator !== 0n));
+  const q = primitive(quaternions.of(c));
+  const back = rotationMatrix(q);
+  if (!back.every((row, i) => row.every((x, j) => x.equals(m[i][j]))))
+    refuse3("not-a-rotation", "the matrix is orthogonal but has determinant −1 (a reflection)");
+  return q;
+}
+function interpolate(q0, q1, t) {
+  q0 = asQuat(q0);
+  q1 = asQuat(q1);
+  t = Q2(t);
+  const dot = q0.coeffs.reduce((s, c, i) => s.add(c.multiply(q1.coeffs[i])), ZERO2);
+  if (dot.numerator < 0n)
+    q1 = q1.neg();
+  return q0.scale(ONE2.subtract(t)).add(q1.scale(t));
+}
+var sameParity = (v) => v.every((x) => (x % 2n + 2n) % 2n === (v[0] % 2n + 2n) % 2n);
+
+class Hurwitz {
+  constructor(doubled) {
+    const v = doubled.map(big);
+    if (v.length !== 4 || !sameParity(v))
+      throw new RangeError("a Hurwitz quaternion has coordinates that are all whole numbers or all halves of odd numbers");
+    this.d = Object.freeze(v);
+    Object.freeze(this);
+  }
+  static from(x, ...rest) {
+    if (x instanceof Hurwitz)
+      return x;
+    const cs = x instanceof Hyper ? x.coeffs : Array.isArray(x) ? x : [x, ...rest];
+    const q = Array.from({ length: 4 }, (_, i) => (cs[i] === undefined ? ZERO2 : Q2(cs[i])).multiply(new Rational(2n)));
+    if (q.some((c) => c.denominator !== 1n))
+      throw new RangeError("a Hurwitz quaternion has coordinates that are whole numbers or halves");
+    return new Hurwitz(q.map((c) => c.numerator));
+  }
+  get isLipschitz() {
+    return this.d[0] % 2n === 0n;
+  }
+  norm() {
+    return this.d.reduce((s, x) => s + x * x, 0n) / 4n;
+  }
+  conj() {
+    const [a, b, c, d] = this.d;
+    return new Hurwitz([a, -b, -c, -d]);
+  }
+  neg() {
+    return new Hurwitz(this.d.map((x) => -x));
+  }
+  add(o) {
+    o = Hurwitz.from(o);
+    return new Hurwitz(this.d.map((x, i) => x + o.d[i]));
+  }
+  sub(o) {
+    o = Hurwitz.from(o);
+    return new Hurwitz(this.d.map((x, i) => x - o.d[i]));
+  }
+  mul(o) {
+    o = Hurwitz.from(o);
+    const [a, b, c, d] = this.d;
+    const [e, f, g, h] = o.d;
+    return new Hurwitz([a * e - b * f - c * g - d * h, a * f + b * e + c * h - d * g, a * g - b * h + c * e + d * f, a * h + b * g - c * f + d * e].map((x) => x / 2n));
+  }
+  divmod(b) {
+    b = Hurwitz.from(b);
+    const n = b.norm();
+    if (n === 0n)
+      refuse3("division-by-zero", "division by zero");
+    const t = this.mul(b.conj()).d;
+    const roundTo = (parity) => t.map((x) => {
+      const f = floorDiv(x - parity * n, 2n * n);
+      const lo = 2n * f + parity;
+      return absB(x - lo * n) <= absB(x - (lo + 2n) * n) ? lo : lo + 2n;
+    });
+    const dist = (m) => m.reduce((s, v, i) => s + (t[i] - v * n) ** 2n, 0n);
+    const even = roundTo(0n);
+    const odd = roundTo(1n);
+    const q = new Hurwitz(dist(even) <= dist(odd) ? even : odd);
+    return { quotient: q, remainder: this.sub(q.mul(b)) };
+  }
+  isZero() {
+    return this.d.every((x) => x === 0n);
+  }
+  equals(o) {
+    o = Hurwitz.from(o);
+    return this.d.every((x, i) => x === o.d[i]);
+  }
+  toQuaternion() {
+    return quaternions.of(this.d.map((x) => new Rational(x, 2n)));
+  }
+  toIntegers() {
+    if (!this.isLipschitz)
+      throw new RangeError("this Hurwitz quaternion has half-integer coordinates");
+    return this.d.map((x) => x / 2n);
+  }
+  toString() {
+    return this.toQuaternion().toString();
+  }
+}
+var floorDiv = (a, b) => {
+  const q = a / b;
+  return a % b !== 0n && a < 0n !== b < 0n ? q - 1n : q;
+};
+var hurwitz = (...c) => Hurwitz.from(...c);
+function hurwitzUnits() {
+  const out = [];
+  for (let i = 0;i < 4; i++)
+    for (const s of [2n, -2n])
+      out.push(new Hurwitz([0n, 0n, 0n, 0n].map((_, k) => k === i ? s : 0n)));
+  for (let m = 0;m < 16; m++)
+    out.push(new Hurwitz([0, 1, 2, 3].map((k) => m >> k & 1 ? -1n : 1n)));
+  return out;
+}
+function hurwitzGcd(a, b) {
+  a = Hurwitz.from(a);
+  b = Hurwitz.from(b);
+  while (!b.isZero())
+    [a, b] = [b, a.divmod(b).remainder];
+  return a;
+}
+var modpow = (b, e, m) => {
+  let r = 1n;
+  b %= m;
+  while (e > 0n) {
+    if (e & 1n)
+      r = r * b % m;
+    b = b * b % m;
+    e >>= 1n;
+  }
+  return r;
+};
+function isPrime(n) {
+  if (n < 2n)
+    return false;
+  const small = [2n, 3n, 5n, 7n, 11n, 13n, 17n, 19n, 23n, 29n, 31n, 37n];
+  for (const p of small)
+    if (n % p === 0n)
+      return n === p;
+  let d = n - 1n;
+  let s = 0;
+  while (d % 2n === 0n) {
+    d /= 2n;
+    s++;
+  }
+  next:
+    for (const a of small) {
+      let x = modpow(a, d, n);
+      if (x === 1n || x === n - 1n)
+        continue;
+      for (let i = 1;i < s; i++) {
+        x = x * x % n;
+        if (x === n - 1n)
+          continue next;
+      }
+      return false;
+    }
+  return true;
+}
+function sqrtMod(a, p) {
+  a = (a % p + p) % p;
+  if (a === 0n)
+    return 0n;
+  if (modpow(a, (p - 1n) / 2n, p) !== 1n)
+    return null;
+  if (p % 4n === 3n)
+    return modpow(a, (p + 1n) / 4n, p);
+  let q = p - 1n;
+  let s = 0n;
+  while (q % 2n === 0n) {
+    q /= 2n;
+    s++;
+  }
+  let z = 2n;
+  while (modpow(z, (p - 1n) / 2n, p) !== p - 1n)
+    z++;
+  let m = s;
+  let c = modpow(z, q, p);
+  let t = modpow(a, q, p);
+  let r = modpow(a, (q + 1n) / 2n, p);
+  while (t !== 1n) {
+    let i = 0n;
+    let u = t;
+    while (u !== 1n) {
+      u = u * u % p;
+      i++;
+    }
+    const b = modpow(c, 1n << m - i - 1n, p);
+    m = i;
+    c = b * b % p;
+    t = t * c % p;
+    r = r * b % p;
+  }
+  return r;
+}
+function factorSmall(n) {
+  const out = [];
+  let p = 2n;
+  while (p * p <= n && p < 1000000n) {
+    while (n % p === 0n) {
+      out.push(p);
+      n /= p;
+    }
+    p += p === 2n ? 1n : 2n;
+  }
+  if (n > 1n) {
+    if (!isPrime(n))
+      refuse3("too-large", `cannot factor ${n} here: it has no prime factor below a million and is not prime`);
+    out.push(n);
+  }
+  return out;
+}
+function quaternionOfNorm(p) {
+  p = big(p);
+  if (!isPrime(p))
+    throw new RangeError(`${p} is not prime`);
+  if (p === 2n)
+    return new Hurwitz([2n, 2n, 0n, 0n]);
+  let x = 0n;
+  let y = null;
+  for (;; x++) {
+    y = sqrtMod(-1n - x * x, p);
+    if (y !== null)
+      break;
+  }
+  let g = hurwitzGcd(new Hurwitz([2n * x, 2n * y, 2n, 0n]), new Hurwitz([2n * p, 0n, 0n, 0n]));
+  if (!g.isLipschitz)
+    g = hurwitzUnits().map((u) => u.mul(g)).find((h) => h.isLipschitz);
+  return g;
+}
+function fourSquares(n) {
+  n = big(n);
+  if (n < 0n)
+    throw new RangeError("a sum of squares is not negative");
+  if (n === 0n)
+    return [0n, 0n, 0n, 0n];
+  let q = new Hurwitz([2n, 0n, 0n, 0n]);
+  for (const p of factorSmall(n))
+    q = q.mul(quaternionOfNorm(p));
+  return q.toIntegers().map(absB).sort((a, b) => a < b ? 1 : a > b ? -1 : 0);
+}
+function fourSquaresCount(n) {
+  n = big(n);
+  if (n < 0n)
+    return 0n;
+  if (n === 0n)
+    return 1n;
+  const ps = factorSmall(n);
+  const exps = new Map;
+  for (const p of ps)
+    exps.set(p, (exps.get(p) ?? 0) + 1);
+  let divisors = [1n];
+  for (const [p, e] of exps) {
+    const next = [];
+    for (const d of divisors)
+      for (let k = 0, pk = 1n;k <= e; k++, pk *= p)
+        next.push(d * pk);
+    divisors = next;
+  }
+  return 8n * divisors.filter((d) => d % 4n !== 0n).reduce((s, d) => s + d, 0n);
+}
+export {
+  CayleyDickson,
+  Hurwitz,
+  Hyper,
+  QQ,
+  cayleyDickson,
+  fourSquares,
+  fourSquaresCount,
+  fromAxis,
+  fromRotationMatrix,
+  hurwitz,
+  hurwitzGcd,
+  hurwitzUnits,
+  interpolate,
+  octonion,
+  octonions,
+  primitive,
+  quaternion,
+  quaternionOfNorm,
+  quaternions,
+  rotate,
+  rotationMatrix,
+  rotationOf,
+  sedenions
+};
+
+//# debugId=F98B7AF23E77FE8464756E2164756E21
+//# sourceMappingURL=chunk-5w4wj893.js.map
