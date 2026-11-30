@@ -1,14 +1,15 @@
 import {
+  __chunks,
   decodeOutputJSON,
   formatValue,
   readPluginHeader,
   PluginCatalog,
   lintRix,
   mountOutputWidgets
-} from "./chunk-k8pbwn3m.js";
+} from "./chunk-mzfj4et8.js";
 import {
   createRixRepl
-} from "./chunk-9zc7p0hf.js";
+} from "./chunk-bvddaytn.js";
 import {
   replayTutorialSourcesAsync,
   tutorialSectionCells
@@ -16,6 +17,7 @@ import {
 import {
   mountTutorialNavigation
 } from "./chunk-s8cxq4tx.js";
+__chunks(import.meta.url,["zjzd793s","mzfj4et8","bvddaytn","5ywpssbc","s8cxq4tx","qmz4wqgp","e3kt4w0p","bf234f2h","mg8dwkbg","t00dwawx","j3n4bxw3","2q0hzhye","8emk9yxy","3pasqzpk","c65g26t2","nt23qwkh","5w4wj893","5zy9vj6h","d5sw4bdv","e24afe9e","0z0ykj72","tgw27eg9","trb16qfs","7m566av4","99zmykgk","85h2406b","43kj7vem","00hahggr","hjpdfrwc","tppmq2h2","y5hqxkz0","rjtwqr0k","jhsjbanc","wavkh0np","krph4kqg","3qny96z0","q0t6nvbg","9xp6m604","bj5c2jrz","46q28g1z","x96478qt","e4ct7nvv","236k1veb","sywcxrg6","zd1zpm40","jd3f32ev","r4mdgpy0","eky9dg1a","99wa91nm","c2frg2b8","48tcs111","4saseq3h","zbx4p0p8","e064wt9f","m0ttyex1","5eqgz37x","e7vct5vq","f4s31n8j","14bmsspr","v2ks5y28","cgz8d1mx","c363d8dw","m3zt7v98","cbv3bcfv","g6zhzx8a","6kwdvxp1","gbd06bxx","jxr9v655","5vnmq6t1","n93rj5qd","kxwvm2pq","wcrzbxrd","wwvgrbrf"],[["./tutorial-runner.js",1,2,3,4],["./chunk-mzfj4et8.js"],["./chunk-bvddaytn.js",1],["./chunk-5ywpssbc.js"],["./chunk-s8cxq4tx.js"],["./chunk-qmz4wqgp.js",1,41],["./chunk-e3kt4w0p.js"],["./chunk-bf234f2h.js"],["./chunk-mg8dwkbg.js",42],["./chunk-t00dwawx.js"],["./chunk-j3n4bxw3.js",1,43,44,45,46],["./chunk-2q0hzhye.js"],["./chunk-8emk9yxy.js",1,47,48,49,50,51,52,53,45,54,55,56,57,46],["./chunk-3pasqzpk.js"],["./chunk-c65g26t2.js",1,58,59,45,46],["./chunk-nt23qwkh.js"],["./chunk-5w4wj893.js",1,44],["./chunk-5zy9vj6h.js"],["./chunk-d5sw4bdv.js",1,42,59,54,46],["./chunk-e24afe9e.js"],["./chunk-0z0ykj72.js",1,58,59,60,52,53,45],["./chunk-tgw27eg9.js"],["./chunk-trb16qfs.js",1,61,62,63,55,64,56,57,46],["./chunk-7m566av4.js",1,47,65,48,51,52,53,45,66,46],["./chunk-99zmykgk.js"],["./chunk-85h2406b.js",65,48,45,41,67,46],["./chunk-43kj7vem.js",1,49,68,50,69,54,62,63,55,56,57,46],["./chunk-00hahggr.js"],["./chunk-hjpdfrwc.js",1,68,50,45,63,57,46],["./chunk-tppmq2h2.js"],["./chunk-y5hqxkz0.js",1,43,44,53,45],["./chunk-rjtwqr0k.js",70],["./chunk-jhsjbanc.js",41,70,71,61,67,55,56,57,46],["./chunk-wavkh0np.js",1,60,51,52,53,45,66],["./chunk-krph4kqg.js"],["./chunk-3qny96z0.js",45,41],["./chunk-q0t6nvbg.js",1,72,66,69,54,62,63,55,64,56,57,46],["./chunk-9xp6m604.js"],["./chunk-bj5c2jrz.js",41,70,71,72,67,64,56,57,46],["./chunk-46q28g1z.js",71,41,67,70,46],["./chunk-x96478qt.js",69,54,62,63,55,64,56,57,46],["./chunk-e4ct7nvv.js",1],["./chunk-236k1veb.js",1],["./chunk-sywcxrg6.js",1,44,45,66],["./chunk-zd1zpm40.js",1],["./chunk-jd3f32ev.js",1,66],["./chunk-r4mdgpy0.js",1],["./chunk-eky9dg1a.js",1,48,51,45,66],["./chunk-99wa91nm.js",1,45],["./chunk-c2frg2b8.js",1,50,54],["./chunk-48tcs111.js",1,57,46],["./chunk-4saseq3h.js",1,52,53,45],["./chunk-zbx4p0p8.js",1,53,45],["./chunk-e064wt9f.js",1,45],["./chunk-m0ttyex1.js"],["./chunk-5eqgz37x.js",46],["./chunk-e7vct5vq.js",1,46],["./chunk-f4s31n8j.js",1,46],["./chunk-14bmsspr.js",1,59,45],["./chunk-v2ks5y28.js",1],["./chunk-cgz8d1mx.js",1,52,45],["./chunk-c363d8dw.js",1,57,46],["./chunk-m3zt7v98.js",63,57,46],["./chunk-cbv3bcfv.js",1,57,46],["./chunk-g6zhzx8a.js",46],["./chunk-6kwdvxp1.js",1,48,45,66,46],["./chunk-gbd06bxx.js"],["./chunk-jxr9v655.js",41],["./chunk-5vnmq6t1.js",50],["./chunk-n93rj5qd.js",54,63,46],["./chunk-kxwvm2pq.js"],["./chunk-wcrzbxrd.js",1,41,70,67,46],["./chunk-wwvgrbrf.js",1,66,64,56,57,46]],0);
 
 // src/tutorial-object-help.js
 var objectHelp = {
@@ -480,5 +482,5 @@ function openObjectHelp(name, requestedFunction = null) {
   dialog.showModal();
 }
 
-//# debugId=007110810A29F38064756E2164756E21
+//# debugId=41989532238D69EB64756E2164756E21
 //# sourceMappingURL=tutorial-runner.js.map

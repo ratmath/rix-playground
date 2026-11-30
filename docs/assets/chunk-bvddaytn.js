@@ -1,9 +1,10 @@
 import {
+  __preload,
   Rational,
   RationalInterval,
   Integer,
   tokenize,
-  parse,
+  parse4,
   exactExplorationInterval,
   traceExactArithmetic,
   isReactiveNode,
@@ -25,10 +26,9 @@ import {
   callWithConcreteArgs,
   formatValueSource,
   formatValue,
-  complete,
+  complete3,
   PluginCatalog,
   Context,
-  install,
   install2,
   install3,
   install4,
@@ -47,12 +47,13 @@ import {
   install17,
   install18,
   install19,
+  install20,
   createDefaultRegistry,
   createDefaultSystemContext,
   parseAndEvaluate,
   parseAndEvaluateObserved,
   parseAndEvaluateObservedAsync
-} from "./chunk-k8pbwn3m.js";
+} from "./chunk-mzfj4et8.js";
 
 // src/repl-source.js
 var statementClosers = new Set([")", "]", "}", "|}", ";}", "@}", "!}", ":}"]);
@@ -142,7 +143,7 @@ function collection() {
   }
   return { type: "map", entries, _ext: extension };
 }
-function install20({ systemContext }) {
+function install({ systemContext }) {
   const value = collection();
   systemContext.registerHostCallableValue("arrayJs", value, {
     impl(args) {
@@ -4816,7 +4817,7 @@ calculusNamespace._proto = {=
 .Host.RegisterValue("calculus",calculusNamespace,"Portable abstract functions, exact derivative graphs, obligations, and linked evaluation",["Calculus","Analysis","Symbolic","Exact"]);
 `, sourcePath: "bundled:calculus", kind: "rix" });
   catalog.addMetadata({ id: "canvas", description: "Serializable Canvas 2D drawing plans for Graphics and projected Scene3D snapshots.", kind: "host", mount: "canvas", exports: ["Render"], groups: ["Renderers"], permissions: [], provides: ["rix.renderer.canvas@1", "rix.renderer.canvas@2", "rix.viewport@1", "rix.selection@1"], schemas: ["rix.canvas-plan@1", "rix.canvas-accessibility@1", "rix.viewport@1", "rix.selection@1"], targets: ["canvas", "application/vnd.rix.canvas+json"], snapshot: true, deterministic: true, defaultEnabled: false, operatorDefinitions: [], aliases: [], requires: [], optional: [], operatorFiles: [], ignore: false, sourcePath: "bundled:canvas" }, { sourcePath: "bundled:canvas", kind: "host" });
-  catalog.registerInstaller("canvas", install8);
+  catalog.registerInstaller("canvas", install9);
   catalog.addMetadata({ id: "cas", description: "Browser-safe course-level symbolic simplification, polynomial forms, and exact integration with checked replay.", kind: "rix", mount: "cas", exports: ["Rewrite", "CheckRewrite", "AbsDomain", "CheckDomain", "Definite", "CheckDefinite", "Simplify", "CheckSimplification", "NormalizePolynomial", "Expand", "Collect", "Factor", "Integrate", "CheckIntegral", "Capabilities"], groups: ["Algebra", "Calculus", "CAS", "Exact", "Symbolic"], permissions: [], requires: ["rix.numerics@2", "rix.calculus@1", "rix.polynomial@1", "rix.rational-function@1"], provides: ["rix.cas@1", "rix.cas.rewrite@1", "rix.cas.integral@1"], schemas: ["rix.cas.rewrite@1", "rix.cas.integral@1", "rix.cas.definite@1", "rix.cas.course-rewrite@1", "rix.cas.domain-graph@1"], snapshot: false, deterministic: true, defaultEnabled: false, operatorDefinitions: [], aliases: [], optional: [], targets: [], operatorFiles: [], ignore: false, sourcePath: "bundled:cas" }, { source: `/**
 id: cas
 description: Browser-safe course-level symbolic simplification, polynomial forms, and exact integration with checked replay.
@@ -9980,13 +9981,13 @@ continuedFractionNamespace._proto = {=
 );
 `, sourcePath: "bundled:continued-fraction", kind: "rix" });
   catalog.addMetadata({ id: "csv", description: "Schema-aware CSV/TSV import and export with exact numeric, sidecar, and streaming-row policies.", kind: "host", mount: "csv", exports: ["Render", "Parse", "ParseStream", "Collect", "Sidecar"], groups: ["Renderers", "Data"], permissions: [], provides: ["rix.renderer.csv@1", "rix.renderer.csv@2", "rix.csv.import@1", "rix.csv.sidecar@1"], schemas: ["rix.csv.import@1", "rix.csv.sidecar@1", "rix.data.relation@1", "rix.data.row-source@1"], targets: ["csv", "text/csv", "tsv", "text/tab-separated-values"], snapshot: false, deterministic: true, defaultEnabled: false, operatorDefinitions: [], aliases: [], requires: [], optional: [], operatorFiles: [], ignore: false, sourcePath: "bundled:csv" }, { sourcePath: "bundled:csv", kind: "host" });
-  catalog.registerInstaller("csv", install18);
+  catalog.registerInstaller("csv", install19);
   catalog.addMetadata({ id: "data", description: "Immutable typed relations with exact aggregation, bounded row sources, and deterministic tagged JSONL interchange.", kind: "host", mount: "data", exports: ["Relation", "Project", "Rename", "Distinct", "Filter", "Sort", "Join", "Group", "Aggregate", "Frequency", "Contingency", "Calculate", "Missing", "RowSource", "ParseJSONL", "RenderJSONL", "Collect", "TableView", "Schema", "Rows", "EncodeJSON", "DecodeJSON", "RenderJSONLDocument", "ParseJSONLDocument", "RenderCSV", "ParseCSV"], groups: ["Data"], permissions: [], provides: ["rix.data.relation@1", "rix.data.groups@1", "rix.data.contingency@1", "rix.data.row-source@1", "rix.data.relation-document@1"], schemas: ["rix.data.relation@1", "rix.data.groups@1", "rix.data.contingency@1", "rix.data.row-source@1", "rix.data.relation-document@1"], snapshot: false, deterministic: true, defaultEnabled: false, operatorDefinitions: [], aliases: [], requires: [], optional: [], targets: [], operatorFiles: [], ignore: false, sourcePath: "bundled:data" }, { sourcePath: "bundled:data", kind: "host" });
-  catalog.registerInstaller("data", install4);
+  catalog.registerInstaller("data", install5);
   catalog.addMetadata({ id: "document", description: "Portable report templates with citations, assets, numbering policies, and safe target-specific nodes.", kind: "host", mount: "document", exports: ["Report", "Label", "Ref", "Theme", "References", "Bibliography", "Citation", "AssetManifest", "Asset", "Numbering", "Header", "Footer", "Template", "ApplyTemplate", "TargetMarkup", "Snapshot", "EncodeJSON", "DecodeJSON", "NumericPolicy", "Present", "PublicationPlan", "Publish", "Project"], groups: ["Documents"], permissions: [], provides: ["rix.document.report@1", "rix.document.report@2", "rix.document.template@1", "rix.document.assets@1", "rix.output.document@1"], schemas: ["rix.document.report@1", "rix.document.theme@1", "rix.document.bibliography@1", "rix.document.citation@1", "rix.document.assets@1", "rix.document.numbering@1", "rix.document.template@1", "rix.document.target-markup@1", "rix.output.document@1", "rix.numeric-presentation@1", "rix.publication-plan@1", "rix.publication-project@1"], snapshot: true, deterministic: true, defaultEnabled: false, operatorDefinitions: [], aliases: [], requires: [], optional: [], targets: [], operatorFiles: [], ignore: false, sourcePath: "bundled:document" }, { sourcePath: "bundled:document", kind: "host" });
-  catalog.registerInstaller("document", install5);
+  catalog.registerInstaller("document", install6);
   catalog.addMetadata({ id: "draw", description: "Convenient 2D drawing helpers that produce core Graphics nodes.", kind: "host", mount: "draw", exports: ["Line", "Polyline", "Polygon", "Arrow", "Arc", "Ellipse", "Dimension", "Grid", "Label", "Box", "Circle", "Style", "Viewport", "ViewportPoint", "Bounds", "Anchor", "From", "Trim", "Marker", "Symbol", "UseSymbol", "PlaceLabels"], groups: ["Draw"], permissions: [], provides: ["rix.draw@1", "rix.draw.drawable@1"], schemas: ["rix.draw.symbol@1", "rix.draw.adapter-result@1", "rix.draw.label-layout@1"], snapshot: true, deterministic: true, defaultEnabled: false, operatorDefinitions: [], aliases: [], requires: [], optional: [], targets: [], operatorFiles: [], ignore: false, sourcePath: "bundled:draw" }, { sourcePath: "bundled:draw", kind: "host" });
-  catalog.registerInstaller("draw", install);
+  catalog.registerInstaller("draw", install2);
   catalog.addMetadata({ id: "exact-algebras", description: "Exact rational quaternion and octonion values.", kind: "rix", mount: "exactAlgebras", exports: ["Quaternion", "Octonion", "Components", "Conjugate", "NormSquared", "Inverse"], groups: ["Exact"], permissions: [], provides: ["rix.exact-algebras@1"], schemas: ["rix.exact-cayley-dickson@1"], snapshot: true, deterministic: true, defaultEnabled: false, operatorDefinitions: [], aliases: [], requires: [], optional: [], targets: [], operatorFiles: [], ignore: false, sourcePath: "bundled:exact-algebras" }, { source: `/**
 id: exact-algebras
 description: Exact rational quaternion and octonion values.
@@ -10205,7 +10206,7 @@ exactAlgebrasNamespace._proto = {=
 .Host.RegisterValue("exactAlgebras", exactAlgebrasNamespace, "Exact rational quaternion and octonion constructors and operations", ["Exact"]);
 `, sourcePath: "bundled:exact-algebras", kind: "rix" });
   catalog.addMetadata({ id: "example-array-js", description: "Teaching JavaScript plugin demonstrating array sum, summary text, and reversal.", kind: "host", mount: "arrayJs", exports: ["Sum", "Describe", "Reverse"], groups: ["Examples"], permissions: [], defaultEnabled: false, operatorDefinitions: [], aliases: [], requires: [], optional: [], provides: [], schemas: [], targets: [], snapshot: false, deterministic: false, operatorFiles: [], ignore: false, sourcePath: "bundled:example-array-js" }, { sourcePath: "bundled:example-array-js", kind: "host" });
-  catalog.registerInstaller("example-array-js", install20);
+  catalog.registerInstaller("example-array-js", install);
   catalog.addMetadata({ id: "example-array-rix", description: "Teaching RiX plugin demonstrating array sum, summary text, and reversal.", kind: "rix", mount: "arrayRix", exports: ["arrayRixSum", "arrayRixDescribe", "arrayRixReverse"], groups: ["Examples"], permissions: [], defaultEnabled: false, operatorDefinitions: [], aliases: [], requires: [], optional: [], provides: [], schemas: [], targets: [], snapshot: false, deterministic: false, operatorFiles: [], ignore: false, sourcePath: "bundled:example-array-rix" }, { source: `/**
 id: example-array-rix
 description: Teaching RiX plugin demonstrating array sum, summary text, and reversal.
@@ -10222,9 +10223,9 @@ defaultEnabled: false
 .Host.Register("arrayRixReverse", (values) -> values.Reverse(), "Reverse an array", ["Examples"]);
 `, sourcePath: "bundled:example-array-rix", kind: "rix" });
   catalog.addMetadata({ id: "float", description: "Configurable IEEE-754 binary32/binary64 conversion, diagnostics, and optional approximate math.", kind: "host", mount: "float", exports: ["Tensor", "ToShaped", "MatMul", "Float", "Binary32", "Binary64", "Format", "Classify", "Diagnostics", "NextUp", "NextDown", "NextAfter", "Interval", "Round", "Floor", "Ceiling", "Abs", "Sqrt", "Sin", "Cos", "Tan", "Asin", "Acos", "Atan", "Atan2", "Log", "Ln", "Log10", "Exp", "Sum", "Dot", "Complex", "ComplexAdd", "ComplexSub", "ComplexMul", "ComplexDiv", "ComplexConjugate", "ComplexAbs"], groups: ["ApproximateMath", "Float"], provides: ["rix.float@2"], schemas: ["rix.float.tensor@1", "rix.float.classification@1", "rix.float.algorithm-result@1", "rix.float.error-estimate@1", "rix.float.complex@1"], permissions: [], defaultEnabled: false, operatorDefinitions: [], aliases: [], requires: [], optional: [], targets: [], snapshot: false, deterministic: false, operatorFiles: [], ignore: false, sourcePath: "bundled:float" }, { sourcePath: "bundled:float", kind: "host" });
-  catalog.registerInstaller("float", install2);
+  catalog.registerInstaller("float", install3);
   catalog.addMetadata({ id: "fracfun", description: "Form-preserving callable polynomial and rational expressions with explicit transformations and canonical projections.", kind: "host", mount: "fracfun", aliases: ["fractionFunction", "ff"], exports: ["FractionFunction", "Parse", "Var", "Fun", "Factor", "SquareFree", "PartialFractions", "PoleZeroEvidence", "RemovableHoleEvidence", "TransformationGrid"], groups: ["Algebra", "Exact", "Symbolic"], permissions: [], requires: ["rix.fraction@1", "rix.rational-function@1"], provides: ["rix.fraction-function@1", "rix.fraction-function.presentation@1", "rix.fraction-function.divisor-evidence@1", "rix.fraction-function.removable-hole-evidence@1"], schemas: ["rix.fraction-function@1", "rix.fraction-function.presentation@1", "rix.fraction-function.square-free-pair@1", "rix.fraction-function.divisor-evidence@1", "rix.fraction-function.removable-hole-evidence@1"], snapshot: false, deterministic: true, defaultEnabled: false, operatorDefinitions: [], optional: [], targets: [], operatorFiles: [], ignore: false, sourcePath: "bundled:fracfun" }, { sourcePath: "bundled:fracfun", kind: "host" });
-  catalog.registerInstaller("fracfun", install3);
+  catalog.registerInstaller("fracfun", install4);
   catalog.addMetadata({ id: "fractals", description: "Pure-RiX iteration, bifurcation, cobweb, and escape-time mathematics with portable Graphics lowering.", kind: "rix", mount: "fractals", exports: ["Orbit", "Iterate", "DetectPeriod", "Multiplier", "Stability", "Logistic", "Tent", "Quadratic", "Bifurcation", "LogisticBifurcation", "BifurcationGraphic", "Cobweb", "CobwebGraphic", "Escape", "EscapeGrid", "Mandelbrot", "Julia", "EscapeGraphic", "MandelbrotGraphic", "JuliaGraphic"], groups: ["Chaos", "Fractals", "Graphics", "Exact"], permissions: [], provides: ["rix.chaos@1", "rix.fractals@1"], schemas: ["rix.fractals.orbit@1", "rix.fractals.period@1", "rix.fractals.multiplier@1", "rix.fractals.bifurcation@1", "rix.fractals.bifurcation-graphic@1", "rix.fractals.cobweb@1", "rix.fractals.cobweb-graphic@1", "rix.fractals.escape@1", "rix.fractals.escape-grid@1", "rix.fractals.escape-graphic@1"], snapshot: true, deterministic: true, defaultEnabled: false, operatorDefinitions: [], aliases: [], requires: [], optional: [], targets: [], operatorFiles: [], ignore: false, sourcePath: "bundled:fractals" }, { source: `/**
 id: fractals
 description: Pure-RiX iteration, bifurcation, cobweb, and escape-time mathematics with portable Graphics lowering.
@@ -13320,9 +13321,9 @@ geometryNamespace._proto = {=
 .Host.RegisterValue("geometry", geometryNamespace, "Exact geometry, transformations, conics, constraints, and bounded Graphics refinement", ["Geometry", "Graphics", "Exact"]);
 `, sourcePath: "bundled:geometry", kind: "rix" });
   catalog.addMetadata({ id: "gif", description: "Deterministic animated GIF rendering from Slides, Timelines, or Snapshots through PNG frames.", kind: "host", mount: "gif", exports: ["Render"], groups: ["Renderers"], permissions: ["process", "files"], requires: ["rix.renderer.png@1"], provides: ["rix.renderer.gif@1", "rix.renderer.gif@2", "rix.renderer.gif-frames@1"], schemas: ["rix.gif.render@1", "rix.gif.render@2", "rix.animation-export@1"], targets: ["gif", "image/gif", "gif-frames"], snapshot: true, deterministic: true, defaultEnabled: false, operatorDefinitions: [], aliases: [], optional: [], operatorFiles: [], ignore: false, sourcePath: "bundled:gif" }, { sourcePath: "bundled:gif", kind: "host" });
-  catalog.registerInstaller("gif", install19);
+  catalog.registerInstaller("gif", install20);
   catalog.addMetadata({ id: "gltf", description: "Browser-safe glTF 2.0 JSON exporter for retained Scene3D values.", kind: "host", mount: "gltf", exports: ["Render"], groups: ["Renderers", "Scene3D"], permissions: [], requires: ["rix.scene3d@1"], provides: ["rix.renderer.gltf@1"], targets: ["gltf", "model/gltf+json"], snapshot: true, deterministic: true, defaultEnabled: false, operatorDefinitions: [], aliases: [], optional: [], schemas: [], operatorFiles: [], ignore: false, sourcePath: "bundled:gltf" }, { sourcePath: "bundled:gltf", kind: "host" });
-  catalog.registerInstaller("gltf", install17);
+  catalog.registerInstaller("gltf", install18);
   catalog.addMetadata({ id: "graph", description: "Exact validated weighted graphs with shortest paths, traversal, components, and topological sorting.", kind: "rix", mount: "graph", exports: ["Weighted", "ShortestPaths", "ShortestPath", "BreadthFirst", "ConnectedComponents", "TopologicalSort", "CheckCertificate"], groups: ["Graph", "Algorithms", "Exact"], permissions: [], provides: ["rix.graph@1", "rix.graph.algorithms@1"], schemas: ["rix.graph@1", "rix.graph.shortest-paths@1", "rix.graph.shortest-path@1", "rix.graph.certificate@1", "rix.graph.traversal@1", "rix.graph.components@1", "rix.graph.topological-sort@1"], snapshot: true, deterministic: true, defaultEnabled: false, operatorDefinitions: [], aliases: [], requires: [], optional: [], targets: [], operatorFiles: [], ignore: false, sourcePath: "bundled:graph" }, { source: `/**
 id: graph
 description: Exact validated weighted graphs with shortest paths, traversal, components, and topological sorting.
@@ -13605,9 +13606,9 @@ graphNamespace._proto={=
 .Host.RegisterValue("graph",graphNamespace,"Exact validated weighted graphs and graph algorithms",["Graph","Algorithms","Exact"]);
 `, sourcePath: "bundled:graph", kind: "rix" });
   catalog.addMetadata({ id: "html", description: "Standalone semantic HTML renderer for portable RiX output trees.", kind: "host", mount: "html", exports: ["Render"], groups: ["Renderers"], permissions: [], provides: ["rix.renderer.html@1", "rix.renderer.html@2"], schemas: ["rix.html.render@2"], targets: ["html", "text/html"], snapshot: true, deterministic: true, defaultEnabled: false, operatorDefinitions: [], aliases: [], requires: [], optional: [], operatorFiles: [], ignore: false, sourcePath: "bundled:html" }, { sourcePath: "bundled:html", kind: "host" });
-  catalog.registerInstaller("html", install12);
+  catalog.registerInstaller("html", install13);
   catalog.addMetadata({ id: "latex", description: "Standalone LaTeX renderer for portable RiX documents and figures.", kind: "host", mount: "latex", exports: ["Render"], groups: ["Renderers"], permissions: [], provides: ["rix.renderer.latex@1", "rix.renderer.latex@2"], schemas: ["rix.latex.render@2"], targets: ["latex", "text/x-tex"], snapshot: true, deterministic: true, defaultEnabled: false, operatorDefinitions: [], aliases: [], requires: [], optional: [], operatorFiles: [], ignore: false, sourcePath: "bundled:latex" }, { sourcePath: "bundled:latex", kind: "host" });
-  catalog.registerInstaller("latex", install14);
+  catalog.registerInstaller("latex", install15);
   catalog.addMetadata({ id: "linalg", description: "Pure-RiX exact linear algebra, Rational spectral evidence and finite-support tensors.", kind: "rix", mount: "linalg", exports: ["VerifyProjection", "SparseCoordinates", "RestoreCoordinates", "VerifyCoordinates", "CharacteristicPolynomial", "MinimalPolynomial", "RationalEigenspaces", "VerifySpectral", "Rref", "Rank", "Determinant", "Inverse", "Solve", "Bareiss", "LU", "LDU", "QR", "DeterminantCertificate", "RowSpace", "ColumnSpace", "NullSpace", "VectorSpace", "DualSpace", "DualFrame", "Metric", "Frame", "Tensor", "Vector", "Covector", "LinearMap", "Compose", "Pushforward", "Pullback", "TensorProduct", "Contract", "PolynomialSpace", "Realize", "Reconstruct", "SameSource", "ScalarField", "CoordinateStorage", "ExportGraph", "ImportGraph", "Serialize", "ChangeMatrix", "Transform", "Transform!", "Components", "Pair", "SameTensor"], groups: ["LinearAlgebra", "Exact"], permissions: [], requires: ["rix.polynomial@1"], provides: ["rix.linear-algebra@2", "rix.linear-algebra@1", "rix.tensor@1", "rix.linear-realization@1"], schemas: ["rix.linalg.polynomial-projection@1", "rix.linalg.spectral@1", "rix.linalg.result@1", "rix.linalg.bareiss@1", "rix.linalg.factorization@1", "rix.linalg.qr@1", "rix.linalg.determinant-certificate@1", "rix.linalg.subspace@1", "rix.linalg.vector-space@1", "rix.linalg.frame@1", "rix.linalg.metric@1", "rix.linalg.tensor@1", "rix.linalg.linear-map@1", "rix.linalg.linear-realization@1", "rix.linalg.polynomial-space@1", "rix.linalg.identity-record@1", "rix.linalg.identity-graph@1", "rix.scalar-field@1", "rix.coordinate-storage@1"], snapshot: false, deterministic: true, defaultEnabled: false, operatorDefinitions: [], aliases: [], optional: [], targets: [], operatorFiles: [], ignore: false, sourcePath: "bundled:linalg" }, { source: `/**
 id: linalg
 description: Pure-RiX exact linear algebra, Rational spectral evidence and finite-support tensors.
@@ -17355,7 +17356,7 @@ logicNamespace._proto = {=
 .Host.RegisterValue("logic",logicNamespace,"Portable propositional logic, scoped natural deduction, and educational trees",["Logic","Education","Exact"]);
 `, sourcePath: "bundled:logic", kind: "rix" });
   catalog.addMetadata({ id: "markdown", description: "CommonMark-oriented renderer for portable RiX documents.", kind: "host", mount: "markdown", exports: ["Render"], groups: ["Renderers"], permissions: [], provides: ["rix.renderer.markdown@1", "rix.renderer.markdown@2"], schemas: ["rix.markdown.render@2"], targets: ["markdown", "text/markdown"], snapshot: true, deterministic: true, defaultEnabled: false, operatorDefinitions: [], aliases: [], requires: [], optional: [], operatorFiles: [], ignore: false, sourcePath: "bundled:markdown" }, { sourcePath: "bundled:markdown", kind: "host" });
-  catalog.registerInstaller("markdown", install11);
+  catalog.registerInstaller("markdown", install12);
   catalog.addMetadata({ id: "nd", description: "Pure-RiX exact n-dimensional geometry with affine and Cayley projection records and explicit Scene3D adaptation.", kind: "rix", mount: "nd", exports: ["ImplicitRegion", "CheckRegion", "RefineRegion", "ImplicitSlice", "ProjectRegion", "RegionScene", "LinkedRegions", "Point", "Polyline", "Polytope", "Hypercube", "Projection", "CoordinateProjection", "CayleyRotation", "Compose", "Project", "Field", "Evaluate", "SampleField", "AffineSlice", "Parameterize", "Hyperplane", "Section", "Fiber", "ProjectionFamily", "ProjectionAt", "ToPlot", "ToScene3D"], groups: ["Geometry", "Scene3D", "Exact"], permissions: [], requires: ["rix.scene3d@1", "rix.plot@1"], provides: ["rix.geometry.implicit-region@1", "rix.nd.projected-region@1", "rix.nd.region-view@1", "rix.nd@1", "rix.nd@2", "rix.nd.projection@1", "rix.nd.field@1", "rix.nd.slice@1", "rix.nd.fiber@1", "rix.nd.projection-family@1"], schemas: ["rix.geometry.implicit-region@1", "rix.nd.projected-region@1", "rix.nd.region-view@1", "rix.nd@1", "rix.nd.projection@1", "rix.nd.field@1", "rix.nd.slice@1", "rix.nd.hyperplane@1", "rix.nd.fiber@1", "rix.nd.projection-family@1"], snapshot: true, deterministic: true, defaultEnabled: false, operatorDefinitions: [], aliases: [], optional: [], targets: [], operatorFiles: [], ignore: false, sourcePath: "bundled:nd" }, { source: `/**
 id: nd
 description: Pure-RiX exact n-dimensional geometry with affine and Cayley projection records and explicit Scene3D adaptation.
@@ -28782,7 +28783,7 @@ oracleNamespace._proto = {=
 .Host.RegisterValue("oracle", oracleNamespace, "Exact rational-betweenness oracles, certified refinement funnels, and coarse eta-resolution models", ["Numerics", "Exact"]);
 `, sourcePath: "bundled:oracle", kind: "rix" });
   catalog.addMetadata({ id: "pdf", description: "PDF document and figure renderer orchestrated through LaTeX.", kind: "host", mount: "pdf", exports: ["Render"], groups: ["Renderers"], permissions: ["process", "files"], provides: ["rix.renderer.pdf@1", "rix.renderer.pdf@2"], schemas: ["rix.pdf.render@2"], targets: ["pdf", "application/pdf"], snapshot: true, deterministic: false, defaultEnabled: false, operatorDefinitions: [], aliases: [], requires: [], optional: [], operatorFiles: [], ignore: false, sourcePath: "bundled:pdf" }, { sourcePath: "bundled:pdf", kind: "host" });
-  catalog.registerInstaller("pdf", install16);
+  catalog.registerInstaller("pdf", install17);
   catalog.addMetadata({ id: "plot", description: "Pure-RiX exact and numerics-backed 2D plotting that lowers to portable core Graphics scenes.", kind: "rix", mount: "plot", exports: ["Polynomial", "PolynomialPOI", "Function", "Parametric", "Scatter", "Line", "Bar", "Step", "Polar", "ErrorBand", "Interval", "CertifiedRegions", "Trajectory", "PhasePortrait", "EventTrajectory", "EventPhasePortrait", "LinkedTrajectory", "LinkedEvents", "Implicit", "Inequality", "Contour", "HeatMap", "VectorField", "ColorScale", "Downsample", "BoundedLine", "Stream", "StreamAppend", "StreamLine", "HeatMapData"], groups: ["Plot", "Graphics", "Exact"], permissions: [], requires: ["rix.numerics@1"], provides: ["rix.plot@1", "rix.plot.poi@1", "rix.plot.refinement-policy@1"], schemas: ["rix.plot.samples@1", "rix.plot.stream@1", "rix.plot.sampling-budget@1", "rix.plot@1", "rix.plot.poi@1", "rix.plot.band-evidence@1", "rix.color-scale@1", "rix.plot.linked-trajectory@1"], snapshot: true, deterministic: true, defaultEnabled: false, operatorDefinitions: [], aliases: [], optional: [], targets: [], operatorFiles: [], ignore: false, sourcePath: "bundled:plot" }, { source: `/**
 id: plot
 description: Pure-RiX exact and numerics-backed 2D plotting that lowers to portable core Graphics scenes.
@@ -30533,7 +30534,7 @@ plotNamespace._proto = {=
 .Host.RegisterValue("plot", plotNamespace, "Exact and numerics-backed 2D plots lowered into portable Graphics", ["Plot", "Graphics", "Exact"]);
 `, sourcePath: "bundled:plot", kind: "rix" });
   catalog.addMetadata({ id: "png", description: "PNG renderer for Graphics and projected Scene3D snapshots through a host rasterizer.", kind: "host", mount: "png", exports: ["Render"], groups: ["Renderers"], permissions: ["process"], provides: ["rix.renderer.png@1"], targets: ["png", "image/png"], snapshot: true, deterministic: true, defaultEnabled: false, operatorDefinitions: [], aliases: [], requires: [], optional: [], schemas: [], operatorFiles: [], ignore: false, sourcePath: "bundled:png" }, { sourcePath: "bundled:png", kind: "host" });
-  catalog.registerInstaller("png", install15);
+  catalog.registerInstaller("png", install16);
   catalog.addMetadata({ id: "poly", description: "Semantic callable univariate polynomials with structural and symbolic entry forms.", kind: "rix", mount: "poly", aliases: ["polynomial", "p"], exports: ["Polynomial", "Parse", "Var", "Fun", "Divide", "SyntheticDivide", "Gcd", "Lcm", "SquareFreeDecomposition", "RationalRoots", "FactorEvidence", "Resultant", "SignAt", "SignEvidence", "SturmSequence", "RootCount", "RootCountEvidence"], groups: ["Algebra", "Exact", "Symbolic"], permissions: [], provides: ["rix.polynomial@1", "rix.polynomial.algorithms@1", "rix.exact-sign@1", "rix.root-count@1"], schemas: ["rix.polynomial@1", "rix.polynomial.division@1", "rix.polynomial.square-free@1", "rix.polynomial.factor-evidence@1", "rix.exact.sign-witness@1", "rix.exact.root-count@1"], snapshot: false, deterministic: true, defaultEnabled: false, operatorDefinitions: [], requires: [], optional: [], targets: [], operatorFiles: [], ignore: false, sourcePath: "bundled:poly" }, { source: `/**
 id: poly
 description: Semantic callable univariate polynomials with structural and symbolic entry forms.
@@ -32885,7 +32886,7 @@ probabilityNamespace._proto = {=
 .Host.RegisterValue("probability",probabilityNamespace,"Exact finite probability, certified normal laws, and scoped simulation",["Probability","Exact","Random"]);
 `, sourcePath: "bundled:probability", kind: "rix" });
   catalog.addMetadata({ id: "quarto", description: "Quarto Markdown renderer with front matter and portable figure lowering.", kind: "host", mount: "quarto", exports: ["Render"], groups: ["Renderers"], permissions: [], provides: ["rix.renderer.quarto@1", "rix.renderer.quarto@2"], schemas: ["rix.quarto.project@1", "rix.quarto.render@2"], targets: ["quarto", "text/x-quarto"], snapshot: true, deterministic: true, defaultEnabled: false, operatorDefinitions: [], aliases: [], requires: [], optional: [], operatorFiles: [], ignore: false, sourcePath: "bundled:quarto" }, { sourcePath: "bundled:quarto", kind: "host" });
-  catalog.registerInstaller("quarto", install13);
+  catalog.registerInstaller("quarto", install14);
   catalog.addMetadata({ id: "quaternion", description: "Certified quaternion facade with order-aware arithmetic and intrinsic slice functions.", kind: "rix", mount: "quaternion", exports: ["Quaternion", "FromCayley", "FromExactAlgebra", "Components", "Scalar", "Vector", "Basis", "Conjugate", "NormSquared", "Inverse", "LeftDivide", "RightDivide", "Enclose", "Refine", "ZeroStatus", "Direction", "Exp", "Log", "LogResult", "Root", "RootResult", "Power", "Sin", "Cos", "Tan", "Sinh", "Cosh"], groups: ["Exact", "Numerics"], permissions: [], requires: ["rix.cayley@2", "rix.float@2"], provides: ["rix.quaternion@2", "rix.enclosable-quaternion@1"], schemas: ["rix.quaternion.value@1", "rix.quaternion.function-result@1"], snapshot: false, deterministic: true, defaultEnabled: false, operatorDefinitions: [], aliases: [], optional: [], targets: [], operatorFiles: [], ignore: false, sourcePath: "bundled:quaternion" }, { source: `/**
 id: quaternion
 description: Certified quaternion facade with order-aware arithmetic and intrinsic slice functions.
@@ -38302,7 +38303,7 @@ defaultEnabled: false
 }
 `, sourcePath: "bundled:stern-brocot", kind: "rix" });
   catalog.addMetadata({ id: "svg", description: "Portable SVG renderer with outward-safe exact and certified coordinate lowering.", kind: "host", mount: "svg", exports: ["Render"], groups: ["Renderers"], permissions: [], provides: ["rix.graphics.source-evidence@1", "rix.renderer.svg@1", "rix.renderer.svg@2", "rix.svg.coordinate-lowering@1", "rix.svg.optimization@1", "rix.viewport@1", "rix.selection@1"], schemas: ["rix.graphics.source-evidence@1", "rix.svg.coordinate-lowering@1", "rix.svg.optimization@1", "rix.viewport@1", "rix.selection@1"], targets: ["svg", "image/svg+xml"], snapshot: true, deterministic: true, defaultEnabled: false, operatorDefinitions: [], aliases: [], requires: [], optional: [], operatorFiles: [], ignore: false, sourcePath: "bundled:svg" }, { sourcePath: "bundled:svg", kind: "host" });
-  catalog.registerInstaller("svg", install7);
+  catalog.registerInstaller("svg", install8);
   catalog.addMetadata({ id: "symbolic", description: "Meta-plugin joining representation-sensitive FractionFunction work with portable abstract Calculus expressions.", kind: "rix", mount: "symbolic", exports: ["Fraction", "FractionDerivation", "FractionFunction", "CalculusExpression", "Evaluate", "EvaluateResult", "SimplifyResult", "CheckSimplification", "RewriteResult", "CheckRewrite", "Differentiate", "DifferentiateResult", "DifferentiateN", "DifferentiateNResult", "Partial", "PartialResult", "Gradient", "GradientResult", "Jacobian", "JacobianResult", "Hessian", "HessianResult", "SelectedPrimitive", "AntiderivativeFamily", "DefiniteIntegral", "Obligations", "Transformations", "FindTransformations", "Transformation", "Services"], groups: ["Algebra", "Calculus", "Analysis", "Exact", "Symbolic"], permissions: [], requires: ["rix.fraction-function@1", "rix.calculus@1"], provides: ["rix.symbolic.formal@1", "rix.symbolic.transformations@1"], schemas: ["rix.symbolic.transformation-descriptor@1", "rix.symbolic.fraction-derivation@1"], snapshot: false, deterministic: true, defaultEnabled: false, operatorDefinitions: [], aliases: [], optional: [], targets: [], operatorFiles: [], ignore: false, sourcePath: "bundled:symbolic" }, { source: `/**
 id: symbolic
 description: Meta-plugin joining representation-sensitive FractionFunction work with portable abstract Calculus expressions.
@@ -38575,11 +38576,11 @@ symbolicNamespace._proto = {=
 .Host.RegisterValue("symbolic",symbolicNamespace,"Representation-sensitive symbolic and abstract Calculus workspace",["Algebra","Calculus","Analysis","Exact","Symbolic"]);
 `, sourcePath: "bundled:symbolic", kind: "rix" });
   catalog.addMetadata({ id: "terminal-ascii", description: "Deterministic strict-ASCII fallback with explicit Unicode and ANSI terminal capability profiles.", kind: "host", mount: "terminalAscii", exports: ["Render"], groups: ["Renderers"], permissions: [], provides: ["rix.renderer.terminal-ascii@1", "rix.renderer.terminal-rich@1"], targets: ["terminal-ascii", "terminal", "ascii", "txt", "text/plain"], snapshot: true, deterministic: true, defaultEnabled: false, operatorDefinitions: [], aliases: [], requires: [], optional: [], schemas: [], operatorFiles: [], ignore: false, sourcePath: "bundled:terminal-ascii" }, { sourcePath: "bundled:terminal-ascii", kind: "host" });
-  catalog.registerInstaller("terminal-ascii", install6);
+  catalog.registerInstaller("terminal-ascii", install7);
   catalog.addMetadata({ id: "tikz", description: "Editable TikZ/PGF source renderer for core Graphics scenes.", kind: "host", mount: "tikz", exports: ["Render"], groups: ["Renderers"], permissions: [], provides: ["rix.renderer.tikz@1", "rix.tikz.dependencies@1"], schemas: ["rix.tikz.dependencies@1"], targets: ["tikz", "text/x-tikz"], snapshot: true, deterministic: true, defaultEnabled: false, operatorDefinitions: [], aliases: [], requires: [], optional: [], operatorFiles: [], ignore: false, sourcePath: "bundled:tikz" }, { sourcePath: "bundled:tikz", kind: "host" });
-  catalog.registerInstaller("tikz", install10);
+  catalog.registerInstaller("tikz", install11);
   catalog.addMetadata({ id: "webgl", description: "Browser-safe executable WebGL plans for retained Scene3D values.", kind: "host", mount: "webgl", exports: ["Render"], groups: ["Renderers", "Scene3D"], permissions: [], requires: ["rix.scene3d@1"], provides: ["rix.renderer.webgl@1", "rix.webgl-plan@1"], schemas: ["rix.webgl-plan@1"], targets: ["webgl", "application/vnd.rix.webgl+json"], snapshot: true, deterministic: true, defaultEnabled: false, operatorDefinitions: [], aliases: [], optional: [], operatorFiles: [], ignore: false, sourcePath: "bundled:webgl" }, { sourcePath: "bundled:webgl", kind: "host" });
-  catalog.registerInstaller("webgl", install9);
+  catalog.registerInstaller("webgl", install10);
   return catalog;
 }
 
@@ -38684,6 +38685,25 @@ function stripMarkedPluginProfile(source, expectedProfileSource = null) {
     return String(source);
   return String(source).replace(marked.matchedSource, `
 `).replace(/^\s+/, "");
+}
+
+// src/shelf-on-demand.js
+var SHELF_SOURCE = /\.shelf\b|ratmath-shelf/;
+var bridge = null;
+function mentionsShelf(source) {
+  return SHELF_SOURCE.test(String(source ?? ""));
+}
+async function prepareShelfFor(state, source) {
+  if (!mentionsShelf(source))
+    return false;
+  bridge ??= (__preload("qmz4wqgp"), import("./chunk-qmz4wqgp.js"));
+  const { prepareShelf } = await bridge;
+  await prepareShelf(state.pluginCatalog, source);
+  if (!state.shelfLoaded) {
+    parseAndEvaluate('.Plugin.Load("ratmath-shelf");', { ...state, file: "<ratmath-shelf>" });
+    state.shelfLoaded = true;
+  }
+  return true;
 }
 
 // src/web-control-capabilities.js
@@ -39173,7 +39193,7 @@ function createRixRepl({ autoSeparateLines = true, autoLoadPlugins = true, plugi
   const readExactLeaf = (source) => {
     if (typeof source !== "string" || source.length > 8192)
       throw new Error("Exact inspection source exceeds 8192 characters");
-    const nodes = parse(source);
+    const nodes = parse4(source);
     const node = nodes.length === 1 ? nodes[0] : null;
     if (node?.type === "Number")
       return parseAndEvaluate(source, { ...state, file: "<exact-inspection-literal>" });
@@ -39214,6 +39234,11 @@ function createRixRepl({ autoSeparateLines = true, autoLoadPlugins = true, plugi
       }
     },
     async runAsync(source) {
+      try {
+        await prepareShelfFor(state, source);
+      } catch (error) {
+        return { type: "error", source, text: `The RatMath Shelf could not load: ${error.message || error}` };
+      }
       const tokens = tokenize(source);
       const usesAsyncTerminal = [...source.matchAll(/\.(ForEach|Reduce|Collect|First|Find|Count|Close|Retry)\s*\(/gi)].some((match) => match[1].toLowerCase() !== "collect" || !/(?:\.data|\.csv|\.cas)$/i.test(source.slice(0, match.index)));
       const usesAsyncEvaluation = tokens.some((token) => token.value === "{$" || token.value === "{$$") || tokens.some((token) => token.value === "|>_" || token.value === "|>!") || usesAsyncTerminal;
@@ -39334,7 +39359,7 @@ function createRixRepl({ autoSeparateLines = true, autoLoadPlugins = true, plugi
       return applyNumberConfig(config);
     },
     complete(source, cursor = String(source).length) {
-      return complete(source, cursor, {
+      return complete3(source, cursor, {
         context: state.context,
         systemContext: state.systemContext,
         formatValue: (value) => formatValue(value, { context: state.context, evaluate: null })
@@ -39363,5 +39388,5 @@ function createRixRepl({ autoSeparateLines = true, autoLoadPlugins = true, plugi
 
 export { pluginProfileFromUrl, stripMarkedPluginProfile, findHelp, createRixRepl };
 
-//# debugId=93DDEC3E019C464E64756E2164756E21
-//# sourceMappingURL=chunk-9zc7p0hf.js.map
+//# debugId=262C857EEBDB254364756E2164756E21
+//# sourceMappingURL=chunk-bvddaytn.js.map

@@ -8,7 +8,7 @@ import {
   createDefaultRegistry,
   createDefaultSystemContext,
   parseAndEvaluate
-} from "./chunk-k8pbwn3m.js";
+} from "./chunk-mzfj4et8.js";
 
 // src/numeral-playground-model.js
 var field = (value, key) => value.entries.get(key.toLowerCase());

@@ -1,0 +1,10 @@
+{
+  "version": 3,
+  "sources": ["../../../rix-bridge/src/host.js"],
+  "sourcesContent": [
+    "/**\n * Shared pieces for the hand-tuned calls: option maps, a value tag that RiX\n * prints with .Type, and a way to carry a library object on a RiX value.\n */\n\nimport { fromRix, rixString } from \"./convert.js\";\n\n/** A RiX map {= digits=10 } as a library's camelCase options, whole numbers as JS numbers. */\nexport function options(value, names = []) {\n    if (!value || value.type !== \"map\") return {};\n    const out = {};\n    for (const [key, entry] of value.entries) {\n        const name = names.find((n) => n.toLowerCase() === String(key).toLowerCase()) ?? key;\n        const v = fromRix(entry);\n        out[name] = v && typeof v === \"object\" && \"numerator\" in v && v.denominator === 1n ? Number(v.numerator) : v;\n    }\n    return out;\n}\n\n/** Tag a RiX value with a type name, as RiX's own records do. */\nexport function tagged(value, typeName) {\n    if (!(value._ext instanceof Map)) value._ext = new Map();\n    value._ext.set(\"__type\", rixString(typeName));\n    return value;\n}\n\n/** Attach a library object to a RiX value without it showing in output. */\nexport function carry(value, key, object) {\n    Object.defineProperty(value, key, { value: object, enumerable: false });\n    return value;\n}\n"
+  ],
+  "mappings": ";;;;;;AAQO,SAAS,OAAO,CAAC,OAAO,QAAQ,CAAC,GAAG;AAAA,EACvC,IAAI,CAAC,SAAS,MAAM,SAAS;AAAA,IAAO,OAAO,CAAC;AAAA,EAC5C,MAAM,MAAM,CAAC;AAAA,EACb,YAAY,KAAK,UAAU,MAAM,SAAS;AAAA,IACtC,MAAM,OAAO,MAAM,KAAK,CAAC,MAAM,EAAE,YAAY,MAAM,OAAO,GAAG,EAAE,YAAY,CAAC,KAAK;AAAA,IACjF,MAAM,IAAI,QAAQ,KAAK;AAAA,IACvB,IAAI,QAAQ,KAAK,OAAO,MAAM,YAAY,eAAe,KAAK,EAAE,gBAAgB,KAAK,OAAO,EAAE,SAAS,IAAI;AAAA,EAC/G;AAAA,EACA,OAAO;AAAA;AAIJ,SAAS,MAAM,CAAC,OAAO,UAAU;AAAA,EACpC,IAAI,EAAE,MAAM,gBAAgB;AAAA,IAAM,MAAM,OAAO,IAAI;AAAA,EACnD,MAAM,KAAK,IAAI,UAAU,UAAU,QAAQ,CAAC;AAAA,EAC5C,OAAO;AAAA;AAIJ,SAAS,KAAK,CAAC,OAAO,KAAK,QAAQ;AAAA,EACtC,OAAO,eAAe,OAAO,KAAK,EAAE,OAAO,QAAQ,YAAY,MAAM,CAAC;AAAA,EACtE,OAAO;AAAA;",
+  "debugId": "9C708402775DC20664756E2164756E21",
+  "names": []
+}
